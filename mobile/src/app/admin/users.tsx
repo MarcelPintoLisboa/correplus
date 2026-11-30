@@ -19,7 +19,7 @@ const ROLES: { value: UserRole; label: string; help: string; color: string }[] =
   { value: 'admin', label: 'Gestor', help: 'Cria as próprias corridas, publica o conteúdo e associa os corredores', color: colors.lime },
 ]);
 
-/** Controle de acesso (st_usuarios): o admin geral vê todos e cria gestores; o gestor vê só os próprios corredores */
+/** Controle de acesso (corre_usuarios): o admin geral vê todos e cria gestores; o gestor vê só os próprios corredores */
 export default function UsersScreen() {
   const { isAdmin, isAdminGeral, session, refreshProfile } = useAuth();
   const [search, setSearch] = useState('');
@@ -31,7 +31,7 @@ export default function UsersScreen() {
   const [editing, setEditing] = useState<Profile | null>(null);
   // acesso recém-criado: mostra os dados e as opções de envio
   const [created, setCreated] = useState<{ email: string; password: string; name: string } | null>(null);
-  const q = useAsync(async () => unwrap(await supabase.from('st_usuarios').select('*').order('criado_em', { ascending: false })) as Profile[], []);
+  const q = useAsync(async () => unwrap(await supabase.from('corre_usuarios').select('*').order('criado_em', { ascending: false })) as Profile[], []);
 
   if (!isAdmin) {
     return (
@@ -49,7 +49,7 @@ export default function UsersScreen() {
     .filter((u) => `${u.full_name ?? ''} ${u.email ?? ''}`.toLowerCase().includes(search.toLowerCase()));
 
   async function update(u: Profile, patch: Partial<Profile>) {
-    const { error } = await supabase.from('st_usuarios').update(patch).eq('id', u.id);
+    const { error } = await supabase.from('corre_usuarios').update(patch).eq('id', u.id);
     if (error) return Alert.alert(t('Não foi possível alterar'), t(error.message));
     q.setData(all.map((x) => (x.id === u.id ? { ...x, ...patch } : x)));
     if (u.user_id === session?.user.id) refreshProfile();
@@ -62,7 +62,7 @@ export default function UsersScreen() {
         text: t('Remover'),
         style: 'destructive',
         onPress: async () => {
-          const { error } = await supabase.from('st_usuarios').delete().eq('id', u.id);
+          const { error } = await supabase.from('corre_usuarios').delete().eq('id', u.id);
           if (error) return Alert.alert(t('Erro'), t(error.message));
           q.setData(all.filter((x) => x.id !== u.id));
         },
@@ -282,7 +282,7 @@ function EditUser({ user, canEditRole, onClose, onSaved }: {
       ...(canEditRole ? { role: f.role } : {}),
     };
     setSaving(true);
-    const { error } = await supabase.from('st_usuarios').update(patch).eq('id', user.id);
+    const { error } = await supabase.from('corre_usuarios').update(patch).eq('id', user.id);
     setSaving(false);
     if (error) {
       return Alert.alert(t('Não foi possível alterar'), /duplicate|unique/i.test(error.message) ? t('Este e-mail já está cadastrado.') : t(error.message));

@@ -26,7 +26,7 @@ export function AnamneseCard({ onChanged, compact }: { onChanged?: () => void; c
   const q = useAsync(async () => {
     if (!event || !session) return null;
     const { data, error } = await supabase
-      .from('st_anamneses')
+      .from('corre_anamneses')
       .select('safety_state, plan_id, updated_at')
       .eq('event_id', event.id)
       .eq('user_id', session.user.id)

@@ -38,7 +38,7 @@ export default function HomeScreen() {
     if (!eventIds.length) return { posts: [] as Post[], pickups: [] as KitPickup[] };
     const [posts, pickups] = await Promise.all([
       supabase
-        .from('st_posts')
+        .from('corre_posts')
         .select('*')
         .in('event_id', eventIds)
         .eq('published', true)
@@ -46,7 +46,7 @@ export default function HomeScreen() {
         .order('published_at', { ascending: false })
         .limit(6)
         .then(unwrap),
-      supabase.from('st_kit_pickups').select('*').in('event_id', eventIds).gte('ends_at', new Date().toISOString()).order('starts_at').limit(4).then(unwrap),
+      supabase.from('corre_kit_pickups').select('*').in('event_id', eventIds).gte('ends_at', new Date().toISOString()).order('starts_at').limit(4).then(unwrap),
     ]);
     return { posts: posts as Post[], pickups: pickups as KitPickup[] };
   }, [eventIds.join(',')]);

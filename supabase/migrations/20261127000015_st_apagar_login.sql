@@ -1,9 +1,9 @@
 -- =====================================================================================
 -- Apagar um cadastro do Corre+ apaga também o login (auth.users)
 --
--- Antes: removendo a pessoa de st_usuarios, o login continuava em auth.users e o
+-- Antes: removendo a pessoa de corre_usuarios, o login continuava em auth.users e o
 -- e-mail não podia ser cadastrado de novo ("Este e-mail já possui cadastro").
--- Agora, ao apagar de st_usuarios, o login também é apagado — desde que seja um
+-- Agora, ao apagar de corre_usuarios, o login também é apagado — desde que seja um
 -- login do Corre+ (app = 'Corre+') e não esteja em uso por outro sistema do projeto
 -- (Assistência ML / Imobiliário). Os dados do Corre+ ligados ao login saem junto.
 -- =====================================================================================
@@ -26,13 +26,13 @@ begin
 end;
 $function$;
 
-drop trigger if exists st_apagar_login_corre on public.st_usuarios;
+drop trigger if exists st_apagar_login_corre on public.corre_usuarios;
 create trigger st_apagar_login_corre
-  after delete on public.st_usuarios
+  after delete on public.corre_usuarios
   for each row execute function public.st_apagar_login_corre();
 
--- limpa logins do Corre+ que ficaram sem cadastro em st_usuarios (apagados antes desta regra)
+-- limpa logins do Corre+ que ficaram sem cadastro em corre_usuarios (apagados antes desta regra)
 delete from auth.users a
  where a.raw_user_meta_data ->> 'app' = 'Corre+'
-   and not exists (select 1 from public.st_usuarios s where s.user_id = a.id or lower(s.email) = lower(a.email))
+   and not exists (select 1 from public.corre_usuarios s where s.user_id = a.id or lower(s.email) = lower(a.email))
    and public.st_login_corre_eh_exclusivo(a.id);

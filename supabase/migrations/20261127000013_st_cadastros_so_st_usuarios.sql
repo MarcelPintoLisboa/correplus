@@ -1,5 +1,5 @@
 -- =====================================================================================
--- Cadastros do Corre+ ficam só em st_usuarios (não em public.usuarios).
+-- Cadastros do Corre+ ficam só em corre_usuarios (não em public.usuarios).
 --
 -- Este projeto Supabase é compartilhado com o Assistência ML, que tem os gatilhos
 -- ml_novo_usuario / ml_usuario_atualizado em auth.users copiando todo login novo
@@ -23,7 +23,7 @@ declare
   v_role  public.st_papel := p_role;
   v_uid   uuid;
   v_status text := 'criado';
-  v_u public.st_usuarios;
+  v_u public.corre_usuarios;
 begin
   if not public.st_is_admin() then
     raise exception 'Somente administradores cadastram usuários';
@@ -32,7 +32,7 @@ begin
     v_role := 'athlete';  -- gestor cadastra apenas corredores
   end if;
   if v_email !~ '^\S+@\S+\.\S+$' then raise exception 'E-mail inválido'; end if;
-  if exists (select 1 from public.st_usuarios where email = v_email) then
+  if exists (select 1 from public.corre_usuarios where email = v_email) then
     raise exception 'Este e-mail já está cadastrado.';
   end if;
 
@@ -61,7 +61,7 @@ begin
     v_status := 'ja_tinha_conta';  -- não mexe na senha de quem já tem login
   end if;
 
-  insert into public.st_usuarios (email, full_name, role, criado_por, user_id, trocar_senha)
+  insert into public.corre_usuarios (email, full_name, role, criado_por, user_id, trocar_senha)
   values (v_email, v_name, v_role, auth.uid(), v_uid, v_status = 'criado')
   returning * into v_u;
 
@@ -75,7 +75,7 @@ create or replace function public.ml_novo_usuario()
 returns trigger language plpgsql security definer set search_path to '' as $function$
 begin
   if coalesce(new.raw_user_meta_data ->> 'app', '') = 'Corre+' then
-    return new;  -- cadastro do Corre+: fica só em public.st_usuarios
+    return new;  -- cadastro do Corre+: fica só em public.corre_usuarios
   end if;
   insert into public.usuarios (id, email, app_cadastro, criado_em, ultimo_login)
   values (new.id, new.email, nullif(new.raw_user_meta_data ->> 'app', ''), new.created_at, new.last_sign_in_at)
@@ -84,10 +84,10 @@ begin
 end;
 $function$;
 
--- logins antigos do Corre+ (cadastrados pelo admin ou que já estão em st_usuarios) ganham a marca
+-- logins antigos do Corre+ (cadastrados pelo admin ou que já estão em corre_usuarios) ganham a marca
 update auth.users a
    set raw_user_meta_data = coalesce(a.raw_user_meta_data, '{}'::jsonb) || '{"app":"Corre+"}'::jsonb
-  from public.st_usuarios s
+  from public.corre_usuarios s
  where s.user_id = a.id
    and coalesce(a.raw_user_meta_data ->> 'app', '') = ''
    and lower(a.email) <> 'mapl11@hotmail.com';  -- admin geral usa os dois sistemas

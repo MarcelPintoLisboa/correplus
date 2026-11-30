@@ -28,7 +28,7 @@ export default function AdminHome() {
   const { isAdmin } = useAuth();
   // Admin organiza e vê todas as corridas (rascunhos inclusive)
   const q = useAsync(
-    async () => unwrap(await supabase.from('st_events').select('*').order('event_date', { ascending: false })) as RaceEvent[],
+    async () => unwrap(await supabase.from('corre_events').select('*').order('event_date', { ascending: false })) as RaceEvent[],
     [isAdmin],
   );
 
@@ -49,7 +49,7 @@ export default function AdminHome() {
         text: t('Excluir'),
         style: 'destructive',
         onPress: async () => {
-          const { error } = await supabase.from('st_events').delete().eq('id', e.id);
+          const { error } = await supabase.from('corre_events').delete().eq('id', e.id);
           if (error) return Alert.alert(t('Erro'), error.message);
           q.reload();
         },

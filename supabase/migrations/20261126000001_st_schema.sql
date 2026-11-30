@@ -1,10 +1,10 @@
 -- =====================================================================================
 -- STREET RUNNING — schema completo (todas as tabelas, funções e tipos com prefixo st_)
 -- Como aplicar: Supabase > SQL Editor > New query > cole este arquivo inteiro > Run.
--- Pode rodar mais de uma vez. O banco começa vazio: tudo é cadastrado pelo app.
+-- Pode rodar mais de uma vez. Depois rode supabase/st_seed.sql (dados de teste).
 --
 -- Controle de acesso (mesmo modelo do assistencia_usuarios):
---  * st_usuarios: um registro por pessoa que usa o app (e-mail, nome, papel, ativo).
+--  * corre_usuarios: um registro por pessoa que usa o app (e-mail, nome, papel, ativo).
 --  * Administrador geral fixo: mapl11@hotmail.com (sempre admin).
 --  * O admin pode cadastrar um acesso pelo e-mail ANTES de a pessoa criar a conta;
 --    quando ela entra no app, st_minha_conta() liga o registro ao login.
@@ -66,9 +66,9 @@ create or replace function public.st_set_updated_at()
 returns trigger language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
 
 -- -------------------------------------------------------------------------------------
--- 2) ST_USUARIOS — controle de acesso
+-- 2) CORRE_USUARIOS — controle de acesso
 -- -------------------------------------------------------------------------------------
-create table if not exists public.st_usuarios (
+create table if not exists public.corre_usuarios (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid unique references auth.users(id) on delete set null,   -- preenchido no 1º login
   email       text not null unique check (email = lower(email)),
@@ -85,17 +85,17 @@ create table if not exists public.st_usuarios (
   criado_em   timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
-comment on table public.st_usuarios is 'Controle de acesso do Street Running: quem pode entrar e com qual papel';
-comment on column public.st_usuarios.role is 'athlete = corredor | admin = administrador (organiza as corridas e gerencia tudo)';
-comment on column public.st_usuarios.ativo is 'false = acesso bloqueado';
-drop trigger if exists trg_st_usuarios_updated on public.st_usuarios;
-create trigger trg_st_usuarios_updated before update on public.st_usuarios for each row execute function public.st_set_updated_at();
+comment on table public.corre_usuarios is 'Controle de acesso do Street Running: quem pode entrar e com qual papel';
+comment on column public.corre_usuarios.role is 'athlete = corredor | admin = administrador (organiza as corridas e gerencia tudo)';
+comment on column public.corre_usuarios.ativo is 'false = acesso bloqueado';
+drop trigger if exists trg_st_usuarios_updated on public.corre_usuarios;
+create trigger trg_st_usuarios_updated before update on public.corre_usuarios for each row execute function public.st_set_updated_at();
 
 -- Administrador geral (se a conta já existir no auth)
-insert into public.st_usuarios (user_id, email, full_name, role)
+insert into public.corre_usuarios (user_id, email, full_name, role)
 select u.id, lower(u.email), coalesce(u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'nome', 'Marcel Lisboa'), 'admin'
 from auth.users u where lower(u.email) = 'mapl11@hotmail.com'
-on conflict (email) do update set role = 'admin', ativo = true, user_id = coalesce(public.st_usuarios.user_id, excluded.user_id);
+on conflict (email) do update set role = 'admin', ativo = true, user_id = coalesce(public.corre_usuarios.user_id, excluded.user_id);
 
 -- -------------------------------------------------------------------------------------
 -- 3) FUNÇÕES DE ACESSO
@@ -113,7 +113,7 @@ $$;
 create or replace function public.st_is_admin()
 returns boolean language sql stable security definer set search_path = public as $$
   select public.st_is_admin_geral()
-      or exists (select 1 from public.st_usuarios where user_id = auth.uid() and role = 'admin' and ativo)
+      or exists (select 1 from public.corre_usuarios where user_id = auth.uid() and role = 'admin' and ativo)
 $$;
 
 
@@ -121,7 +121,7 @@ $$;
 create or replace function public.st_is_active()
 returns boolean language sql stable security definer set search_path = public as $$
   select public.st_is_admin_geral()
-      or exists (select 1 from public.st_usuarios where user_id = auth.uid() and ativo)
+      or exists (select 1 from public.corre_usuarios where user_id = auth.uid() and ativo)
 $$;
 
 -- Chamado pelo app ao entrar: liga o cadastro feito pelo admin ao login (ou cria o de corredor)
@@ -129,15 +129,15 @@ $$;
 create or replace function public.st_minha_conta(p_full_name text default null, p_phone text default null)
 returns json language plpgsql volatile security definer set search_path = public as $$
 declare
-  r public.st_usuarios;
+  r public.corre_usuarios;
   v_email text := public.st_email();
 begin
   if auth.uid() is null then return null; end if;
 
-  select * into r from public.st_usuarios where user_id = auth.uid();
+  select * into r from public.corre_usuarios where user_id = auth.uid();
   if not found then
     -- cadastro feito antes pelo admin (pelo e-mail)
-    update public.st_usuarios set user_id = auth.uid(),
+    update public.corre_usuarios set user_id = auth.uid(),
            full_name = case when full_name = '' then coalesce(p_full_name, full_name) else full_name end,
            phone = coalesce(phone, p_phone)
      where email = v_email and user_id is null
@@ -145,7 +145,7 @@ begin
   end if;
   if r.id is null then
     -- novo corredor (cadastro pelo próprio app)
-    insert into public.st_usuarios (user_id, email, full_name, phone, role)
+    insert into public.corre_usuarios (user_id, email, full_name, phone, role)
     values (auth.uid(), v_email,
             coalesce(p_full_name, (select raw_user_meta_data->>'full_name' from auth.users where id = auth.uid()), split_part(v_email, '@', 1)),
             coalesce(p_phone, (select raw_user_meta_data->>'phone' from auth.users where id = auth.uid())),
@@ -183,13 +183,13 @@ begin
   new.email := lower(new.email);
   return new;
 end $$;
-drop trigger if exists trg_st_protect_usuario on public.st_usuarios;
-create trigger trg_st_protect_usuario before update on public.st_usuarios for each row execute function public.st_protect_usuario();
+drop trigger if exists trg_st_protect_usuario on public.corre_usuarios;
+create trigger trg_st_protect_usuario before update on public.corre_usuarios for each row execute function public.st_protect_usuario();
 
 -- -------------------------------------------------------------------------------------
 -- 4) CORRIDAS
 -- -------------------------------------------------------------------------------------
-create table if not exists public.st_events (
+create table if not exists public.corre_events (
   id                  uuid primary key default gen_random_uuid(),
   organizer_id        uuid references auth.users(id) on delete set null,
   name                text not null,
@@ -218,15 +218,15 @@ create table if not exists public.st_events (
   created_at          timestamptz not null default now(),
   updated_at          timestamptz not null default now()
 );
-create index if not exists idx_st_events_date on public.st_events(event_date);
-drop trigger if exists trg_st_events_updated on public.st_events;
-create trigger trg_st_events_updated before update on public.st_events for each row execute function public.st_set_updated_at();
+create index if not exists idx_st_events_date on public.corre_events(event_date);
+drop trigger if exists trg_st_events_updated on public.corre_events;
+create trigger trg_st_events_updated before update on public.corre_events for each row execute function public.st_set_updated_at();
 
 drop table if exists public.st_event_staff cascade;
 
-create table if not exists public.st_event_distances (
+create table if not exists public.corre_event_distances (
   id               uuid primary key default gen_random_uuid(),
-  event_id         uuid not null references public.st_events(id) on delete cascade,
+  event_id         uuid not null references public.corre_events(id) on delete cascade,
   label            text not null,
   distance_km      numeric(6,2) not null,
   start_time       timestamptz,
@@ -234,16 +234,16 @@ create table if not exists public.st_event_distances (
   sort_order       int not null default 0,
   created_at       timestamptz not null default now()
 );
-create index if not exists idx_st_distances_event on public.st_event_distances(event_id);
+create index if not exists idx_st_distances_event on public.corre_event_distances(event_id);
 
-create table if not exists public.st_kit_purchases (
+create table if not exists public.corre_kit_purchases (
   id             uuid primary key default gen_random_uuid(),
-  event_id       uuid not null references public.st_events(id) on delete cascade,
+  event_id       uuid not null references public.corre_events(id) on delete cascade,
   order_code     text not null,
   buyer_name     text,
   buyer_email    text,
   buyer_document text,
-  distance_id    uuid references public.st_event_distances(id) on delete set null,
+  distance_id    uuid references public.corre_event_distances(id) on delete set null,
   shirt_size     text,
   kit_type       text default 'standard',
   claimed_by     uuid references auth.users(id) on delete set null,
@@ -252,9 +252,9 @@ create table if not exists public.st_kit_purchases (
   unique (event_id, order_code)
 );
 
-create table if not exists public.st_kit_pickups (
+create table if not exists public.corre_kit_pickups (
   id             uuid primary key default gen_random_uuid(),
-  event_id       uuid not null references public.st_events(id) on delete cascade,
+  event_id       uuid not null references public.corre_events(id) on delete cascade,
   location_name  text not null,
   address        text,
   maps_url       text,
@@ -264,14 +264,14 @@ create table if not exists public.st_kit_pickups (
   notes          text,
   created_at     timestamptz not null default now()
 );
-create index if not exists idx_st_pickups_event on public.st_kit_pickups(event_id);
+create index if not exists idx_st_pickups_event on public.corre_kit_pickups(event_id);
 
-create table if not exists public.st_registrations (
+create table if not exists public.corre_registrations (
   id                    uuid primary key default gen_random_uuid(),
-  event_id              uuid not null references public.st_events(id) on delete cascade,
+  event_id              uuid not null references public.corre_events(id) on delete cascade,
   user_id               uuid not null references auth.users(id) on delete cascade,
-  distance_id           uuid references public.st_event_distances(id) on delete set null,
-  kit_purchase_id       uuid references public.st_kit_purchases(id) on delete set null,
+  distance_id           uuid references public.corre_event_distances(id) on delete set null,
+  kit_purchase_id       uuid references public.corre_kit_purchases(id) on delete set null,
   bib_number            text,
   shirt_size            text,
   level                 public.st_runner_level not null default 'beginner',
@@ -283,12 +283,12 @@ create table if not exists public.st_registrations (
   created_at            timestamptz not null default now(),
   unique (event_id, user_id)
 );
-create index if not exists idx_st_reg_user on public.st_registrations(user_id);
+create index if not exists idx_st_reg_user on public.corre_registrations(user_id);
 
-create table if not exists public.st_training_plans (
+create table if not exists public.corre_training_plans (
   id               uuid primary key default gen_random_uuid(),
-  event_id         uuid not null references public.st_events(id) on delete cascade,
-  distance_id      uuid references public.st_event_distances(id) on delete cascade,
+  event_id         uuid not null references public.corre_events(id) on delete cascade,
+  distance_id      uuid references public.corre_event_distances(id) on delete cascade,
   level            public.st_runner_level not null default 'beginner',
   name             text not null,
   description      text,
@@ -297,11 +297,11 @@ create table if not exists public.st_training_plans (
   weeks            int not null default 8,
   created_at       timestamptz not null default now()
 );
-create index if not exists idx_st_plans_event on public.st_training_plans(event_id);
+create index if not exists idx_st_plans_event on public.corre_training_plans(event_id);
 
-create table if not exists public.st_training_sessions (
+create table if not exists public.corre_training_sessions (
   id            uuid primary key default gen_random_uuid(),
-  plan_id       uuid not null references public.st_training_plans(id) on delete cascade,
+  plan_id       uuid not null references public.corre_training_plans(id) on delete cascade,
   week          int not null,
   day_of_week   int not null,
   title         text not null,
@@ -312,13 +312,13 @@ create table if not exists public.st_training_sessions (
   description   text,
   created_at    timestamptz not null default now()
 );
-create index if not exists idx_st_sessions_plan on public.st_training_sessions(plan_id, week, day_of_week);
+create index if not exists idx_st_sessions_plan on public.corre_training_sessions(plan_id, week, day_of_week);
 
-create table if not exists public.st_workouts (
+create table if not exists public.corre_workouts (
   id                uuid primary key default gen_random_uuid(),
   user_id           uuid not null references auth.users(id) on delete cascade,
-  event_id          uuid references public.st_events(id) on delete set null,
-  session_id        uuid references public.st_training_sessions(id) on delete set null,
+  event_id          uuid references public.corre_events(id) on delete set null,
+  session_id        uuid references public.corre_training_sessions(id) on delete set null,
   performed_at      timestamptz not null default now(),
   title             text,
   distance_km       numeric(6,2) not null,
@@ -333,11 +333,11 @@ create table if not exists public.st_workouts (
   shared_instagram  boolean not null default false,
   created_at        timestamptz not null default now()
 );
-create index if not exists idx_st_workouts_user on public.st_workouts(user_id, performed_at desc);
+create index if not exists idx_st_workouts_user on public.corre_workouts(user_id, performed_at desc);
 
-create table if not exists public.st_tips (
+create table if not exists public.corre_tips (
   id                uuid primary key default gen_random_uuid(),
-  event_id          uuid not null references public.st_events(id) on delete cascade,
+  event_id          uuid not null references public.corre_events(id) on delete cascade,
   category          public.st_tip_category not null default 'training',
   title             text not null,
   body              text not null,
@@ -348,11 +348,11 @@ create table if not exists public.st_tips (
   published         boolean not null default true,
   created_at        timestamptz not null default now()
 );
-create index if not exists idx_st_tips_event on public.st_tips(event_id);
+create index if not exists idx_st_tips_event on public.corre_tips(event_id);
 
-create table if not exists public.st_sponsors (
+create table if not exists public.corre_sponsors (
   id              uuid primary key default gen_random_uuid(),
-  event_id        uuid not null references public.st_events(id) on delete cascade,
+  event_id        uuid not null references public.corre_events(id) on delete cascade,
   name            text not null,
   tier            public.st_sponsor_tier not null default 'support',
   logo_url        text,
@@ -368,20 +368,20 @@ create table if not exists public.st_sponsors (
   active          boolean not null default true,
   created_at      timestamptz not null default now()
 );
-create index if not exists idx_st_sponsors_event on public.st_sponsors(event_id);
+create index if not exists idx_st_sponsors_event on public.corre_sponsors(event_id);
 
-create table if not exists public.st_sponsor_interactions (
+create table if not exists public.corre_sponsor_interactions (
   id          uuid primary key default gen_random_uuid(),
-  sponsor_id  uuid not null references public.st_sponsors(id) on delete cascade,
+  sponsor_id  uuid not null references public.corre_sponsors(id) on delete cascade,
   user_id     uuid references auth.users(id) on delete set null,
   kind        text not null check (kind in ('impression', 'click', 'coupon_copy')),
   created_at  timestamptz not null default now()
 );
-create index if not exists idx_st_sponsor_int on public.st_sponsor_interactions(sponsor_id, kind);
+create index if not exists idx_st_sponsor_int on public.corre_sponsor_interactions(sponsor_id, kind);
 
-create table if not exists public.st_posts (
+create table if not exists public.corre_posts (
   id            uuid primary key default gen_random_uuid(),
-  event_id      uuid not null references public.st_events(id) on delete cascade,
+  event_id      uuid not null references public.corre_events(id) on delete cascade,
   type          public.st_post_type not null default 'news',
   title         text not null,
   body          text,
@@ -394,11 +394,11 @@ create table if not exists public.st_posts (
   created_by    uuid references auth.users(id) on delete set null,
   created_at    timestamptz not null default now()
 );
-create index if not exists idx_st_posts_event on public.st_posts(event_id, published_at desc);
+create index if not exists idx_st_posts_event on public.corre_posts(event_id, published_at desc);
 
-create table if not exists public.st_leads (
+create table if not exists public.corre_leads (
   id                uuid primary key default gen_random_uuid(),
-  event_id          uuid references public.st_events(id) on delete cascade,
+  event_id          uuid references public.corre_events(id) on delete cascade,
   user_id           uuid references auth.users(id) on delete set null,
   name              text not null,
   email             text,
@@ -414,40 +414,40 @@ create table if not exists public.st_leads (
   created_at        timestamptz not null default now(),
   updated_at        timestamptz not null default now()
 );
-create unique index if not exists uq_st_leads_event_email on public.st_leads(event_id, lower(email)) where email is not null;
-create index if not exists idx_st_leads_event_status on public.st_leads(event_id, status);
-drop trigger if exists trg_st_leads_updated on public.st_leads;
-create trigger trg_st_leads_updated before update on public.st_leads for each row execute function public.st_set_updated_at();
+create unique index if not exists uq_st_leads_event_email on public.corre_leads(event_id, lower(email)) where email is not null;
+create index if not exists idx_st_leads_event_status on public.corre_leads(event_id, status);
+drop trigger if exists trg_st_leads_updated on public.corre_leads;
+create trigger trg_st_leads_updated before update on public.corre_leads for each row execute function public.st_set_updated_at();
 
-create table if not exists public.st_lead_interactions (
+create table if not exists public.corre_lead_interactions (
   id          uuid primary key default gen_random_uuid(),
-  lead_id     uuid not null references public.st_leads(id) on delete cascade,
+  lead_id     uuid not null references public.corre_leads(id) on delete cascade,
   type        text not null check (type in ('note', 'email', 'whatsapp', 'call', 'status_change')),
   content     text,
   created_by  uuid references auth.users(id) on delete set null,
   created_at  timestamptz not null default now()
 );
-create index if not exists idx_st_lead_int on public.st_lead_interactions(lead_id, created_at desc);
+create index if not exists idx_st_lead_int on public.corre_lead_interactions(lead_id, created_at desc);
 
-create table if not exists public.st_community_posts (
+create table if not exists public.corre_community_posts (
   id              uuid primary key default gen_random_uuid(),
-  event_id        uuid not null references public.st_events(id) on delete cascade,
+  event_id        uuid not null references public.corre_events(id) on delete cascade,
   user_id         uuid not null references auth.users(id) on delete cascade,
   author_name     text,
   author_avatar   text,
   body            text,
   image_url       text,
-  workout_id      uuid references public.st_workouts(id) on delete set null,
+  workout_id      uuid references public.corre_workouts(id) on delete set null,
   workout_km      numeric(6,2),
   workout_seconds int,
   workout_pace    int,
   created_at      timestamptz not null default now(),
   constraint st_community_post_not_empty check (coalesce(nullif(trim(body), ''), image_url, workout_id::text) is not null)
 );
-create index if not exists idx_st_community_event on public.st_community_posts(event_id, created_at desc);
+create index if not exists idx_st_community_event on public.corre_community_posts(event_id, created_at desc);
 
-create table if not exists public.st_community_likes (
-  post_id    uuid not null references public.st_community_posts(id) on delete cascade,
+create table if not exists public.corre_community_likes (
+  post_id    uuid not null references public.corre_community_posts(id) on delete cascade,
   user_id    uuid not null references auth.users(id) on delete cascade,
   created_at timestamptz not null default now(),
   primary key (post_id, user_id)
@@ -465,7 +465,7 @@ $$;
 create or replace function public.st_is_registered(p_event_id uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select public.st_is_active()
-     and exists (select 1 from public.st_registrations r where r.event_id = p_event_id and r.user_id = auth.uid());
+     and exists (select 1 from public.corre_registrations r where r.event_id = p_event_id and r.user_id = auth.uid());
 $$;
 
 -- Participante não altera nº de peito, retirada de kit nem tempo oficial
@@ -480,45 +480,45 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists trg_st_protect_registration on public.st_registrations;
-create trigger trg_st_protect_registration before update on public.st_registrations for each row execute function public.st_protect_registration();
+drop trigger if exists trg_st_protect_registration on public.corre_registrations;
+create trigger trg_st_protect_registration before update on public.corre_registrations for each row execute function public.st_protect_registration();
 
 -- Inscrição do corredor na corrida (valida o código do kit quando exigido)
 create or replace function public.st_register_for_event(
   p_event_id uuid, p_distance_id uuid,
   p_level public.st_runner_level default 'beginner', p_goal_time_seconds int default null,
   p_weekly_runs int default 3, p_shirt_size text default null, p_order_code text default null
-) returns public.st_registrations
+) returns public.corre_registrations
 language plpgsql security definer set search_path = public as $$
 declare
-  v_event public.st_events; v_kit public.st_kit_purchases; v_reg public.st_registrations; v_user public.st_usuarios;
+  v_event public.corre_events; v_kit public.corre_kit_purchases; v_reg public.corre_registrations; v_user public.corre_usuarios;
 begin
   if auth.uid() is null then raise exception 'Faça login para se inscrever'; end if;
   if not public.st_is_active() then raise exception 'Seu acesso está desativado. Fale com a organização.'; end if;
 
-  select * into v_event from public.st_events where id = p_event_id and status = 'published';
+  select * into v_event from public.corre_events where id = p_event_id and status = 'published';
   if not found then raise exception 'Corrida não encontrada ou não publicada'; end if;
 
   if v_event.require_order_code or nullif(trim(p_order_code), '') is not null then
-    select * into v_kit from public.st_kit_purchases where event_id = p_event_id and upper(order_code) = upper(trim(p_order_code));
+    select * into v_kit from public.corre_kit_purchases where event_id = p_event_id and upper(order_code) = upper(trim(p_order_code));
     if not found then raise exception 'Código do pedido/kit inválido'; end if;
     if v_kit.claimed_by is not null and v_kit.claimed_by <> auth.uid() then raise exception 'Este kit já foi vinculado a outro participante'; end if;
-    update public.st_kit_purchases set claimed_by = auth.uid(), claimed_at = now() where id = v_kit.id;
+    update public.corre_kit_purchases set claimed_by = auth.uid(), claimed_at = now() where id = v_kit.id;
   end if;
 
-  insert into public.st_registrations (event_id, user_id, distance_id, kit_purchase_id, shirt_size, level, goal_time_seconds, weekly_runs)
+  insert into public.corre_registrations (event_id, user_id, distance_id, kit_purchase_id, shirt_size, level, goal_time_seconds, weekly_runs)
   values (p_event_id, auth.uid(), coalesce(v_kit.distance_id, p_distance_id), v_kit.id, coalesce(v_kit.shirt_size, p_shirt_size), p_level, p_goal_time_seconds, p_weekly_runs)
   on conflict (event_id, user_id) do update set
     distance_id = excluded.distance_id, level = excluded.level, goal_time_seconds = excluded.goal_time_seconds,
     weekly_runs = excluded.weekly_runs,
-    shirt_size = coalesce(excluded.shirt_size, public.st_registrations.shirt_size),
-    kit_purchase_id = coalesce(excluded.kit_purchase_id, public.st_registrations.kit_purchase_id)
+    shirt_size = coalesce(excluded.shirt_size, public.corre_registrations.shirt_size),
+    kit_purchase_id = coalesce(excluded.kit_purchase_id, public.corre_registrations.kit_purchase_id)
   returning * into v_reg;
 
-  select * into v_user from public.st_usuarios where user_id = auth.uid();
-  insert into public.st_leads (event_id, user_id, name, email, phone, city, source, status, interest, score, consent_marketing)
+  select * into v_user from public.corre_usuarios where user_id = auth.uid();
+  insert into public.corre_leads (event_id, user_id, name, email, phone, city, source, status, interest, score, consent_marketing)
   values (p_event_id, auth.uid(), coalesce(nullif(v_user.full_name, ''), public.st_email()), public.st_email(), v_user.phone, v_user.city,
-          'app', 'converted', (select label from public.st_event_distances where id = v_reg.distance_id), 100, true)
+          'app', 'converted', (select label from public.corre_event_distances where id = v_reg.distance_id), 100, true)
   on conflict (event_id, lower(email)) where email is not null
   do update set status = 'converted', user_id = excluded.user_id, score = 100, interest = excluded.interest;
 
@@ -532,12 +532,12 @@ create or replace function public.st_capture_lead(
 ) returns uuid language plpgsql security definer set search_path = public as $$
 declare v_id uuid;
 begin
-  insert into public.st_leads (event_id, user_id, name, email, phone, interest, source, consent_marketing, score)
+  insert into public.corre_leads (event_id, user_id, name, email, phone, interest, source, consent_marketing, score)
   values (p_event_id, auth.uid(), p_name, lower(trim(p_email)), p_phone, p_interest, p_source, p_consent, 30)
   on conflict (event_id, lower(email)) where email is not null
-  do update set score = least(public.st_leads.score + 10, 99),
-                phone = coalesce(excluded.phone, public.st_leads.phone),
-                interest = coalesce(excluded.interest, public.st_leads.interest)
+  do update set score = least(public.corre_leads.score + 10, 99),
+                phone = coalesce(excluded.phone, public.corre_leads.phone),
+                interest = coalesce(excluded.interest, public.corre_leads.interest)
   returning id into v_id;
   return v_id;
 end $$;
@@ -549,19 +549,19 @@ declare result json;
 begin
   if not public.st_can_manage_event(p_event_id) then raise exception 'Sem permissão'; end if;
   select json_build_object(
-    'registrations',       (select count(*) from public.st_registrations where event_id = p_event_id),
-    'kits_picked_up',      (select count(*) from public.st_registrations where event_id = p_event_id and kit_picked_up),
-    'leads_total',         (select count(*) from public.st_leads where event_id = p_event_id),
-    'leads_new',           (select count(*) from public.st_leads where event_id = p_event_id and status = 'new'),
-    'leads_converted',     (select count(*) from public.st_leads where event_id = p_event_id and status = 'converted'),
-    'workouts',            (select count(*) from public.st_workouts where event_id = p_event_id),
-    'km_total',            (select coalesce(sum(distance_km), 0) from public.st_workouts where event_id = p_event_id),
-    'instagram_shares',    (select count(*) from public.st_workouts where event_id = p_event_id and shared_instagram),
-    'sponsor_impressions', (select count(*) from public.st_sponsor_interactions si join public.st_sponsors s on s.id = si.sponsor_id where s.event_id = p_event_id and si.kind = 'impression'),
-    'sponsor_clicks',      (select count(*) from public.st_sponsor_interactions si join public.st_sponsors s on s.id = si.sponsor_id where s.event_id = p_event_id and si.kind in ('click','coupon_copy')),
+    'registrations',       (select count(*) from public.corre_registrations where event_id = p_event_id),
+    'kits_picked_up',      (select count(*) from public.corre_registrations where event_id = p_event_id and kit_picked_up),
+    'leads_total',         (select count(*) from public.corre_leads where event_id = p_event_id),
+    'leads_new',           (select count(*) from public.corre_leads where event_id = p_event_id and status = 'new'),
+    'leads_converted',     (select count(*) from public.corre_leads where event_id = p_event_id and status = 'converted'),
+    'workouts',            (select count(*) from public.corre_workouts where event_id = p_event_id),
+    'km_total',            (select coalesce(sum(distance_km), 0) from public.corre_workouts where event_id = p_event_id),
+    'instagram_shares',    (select count(*) from public.corre_workouts where event_id = p_event_id and shared_instagram),
+    'sponsor_impressions', (select count(*) from public.corre_sponsor_interactions si join public.corre_sponsors s on s.id = si.sponsor_id where s.event_id = p_event_id and si.kind = 'impression'),
+    'sponsor_clicks',      (select count(*) from public.corre_sponsor_interactions si join public.corre_sponsors s on s.id = si.sponsor_id where s.event_id = p_event_id and si.kind in ('click','coupon_copy')),
     'by_distance',         (select coalesce(json_agg(x), '[]'::json) from (
-                              select d.label, count(r.id) as total from public.st_event_distances d
-                              left join public.st_registrations r on r.distance_id = d.id
+                              select d.label, count(r.id) as total from public.corre_event_distances d
+                              left join public.corre_registrations r on r.distance_id = d.id
                               where d.event_id = p_event_id group by d.label, d.sort_order order by d.sort_order) x)
   ) into result;
   return result;
@@ -576,25 +576,25 @@ declare
   v_plan_id uuid; v_count int := 0; d record; l record;
 begin
   if not public.st_can_manage_event(p_event_id) then raise exception 'Sem permissão para gerar treinos desta corrida'; end if;
-  if not exists (select 1 from public.st_event_distances where event_id = p_event_id) then
+  if not exists (select 1 from public.corre_event_distances where event_id = p_event_id) then
     raise exception 'Cadastre as distâncias da corrida antes de gerar os treinos';
   end if;
-  if p_replace then delete from public.st_training_plans where event_id = p_event_id; end if;
+  if p_replace then delete from public.corre_training_plans where event_id = p_event_id; end if;
 
-  for d in select * from public.st_event_distances where event_id = p_event_id order by sort_order loop
+  for d in select * from public.corre_event_distances where event_id = p_event_id order by sort_order loop
     for l in select * from (values
         ('beginner'::public.st_runner_level, 'Iniciante', 0.8),
         ('intermediate'::public.st_runner_level, 'Intermediário', 1.0),
         ('advanced'::public.st_runner_level, 'Avançado', 1.25)) as x(level, label, factor) loop
-      if exists (select 1 from public.st_training_plans where event_id = p_event_id and distance_id = d.id and level = l.level) then continue; end if;
+      if exists (select 1 from public.corre_training_plans where event_id = p_event_id and distance_id = d.id and level = l.level) then continue; end if;
 
-      insert into public.st_training_plans (event_id, distance_id, level, name, description, coach_name, weeks)
+      insert into public.corre_training_plans (event_id, distance_id, level, name, description, coach_name, weeks)
       values (p_event_id, d.id, l.level, d.label || ' — ' || l.label,
               format('Plano de %s semanas até o dia da prova, montado pela organização para você completar os %s com o melhor rendimento.', v_weeks, d.label),
               p_coach_name, v_weeks)
       returning id into v_plan_id;
 
-      insert into public.st_training_sessions (plan_id, week, day_of_week, title, type, distance_km, duration_min, target_pace, description)
+      insert into public.corre_training_sessions (plan_id, week, day_of_week, title, type, distance_km, duration_min, target_pace, description)
       select v_plan_id, w.week, s.dow, s.title, s.type::public.st_session_type,
         case when s.type in ('rest', 'strength') then null
              else round((s.base * least(d.distance_km, 21.1) / 10.0 * l.factor
@@ -621,7 +621,7 @@ begin
       where not (w.week = v_weeks and s.dow in (5, 6))
         and not (l.level = 'beginner' and s.type = 'interval');
 
-      insert into public.st_training_sessions (plan_id, week, day_of_week, title, type, distance_km, description)
+      insert into public.corre_training_sessions (plan_id, week, day_of_week, title, type, distance_km, description)
       values (v_plan_id, v_weeks, 7, 'DIA DA PROVA 🏁', 'race', d.distance_km, 'Chegou o grande dia! Café da manhã testado, aquecimento de 10 min e boa prova!');
       v_count := v_count + 1;
     end loop;
@@ -632,12 +632,12 @@ end $$;
 -- Autor e dados do treino das publicações vêm do banco (não dá para falsificar)
 create or replace function public.st_fill_community_post()
 returns trigger language plpgsql security definer set search_path = public as $$
-declare w public.st_workouts;
+declare w public.corre_workouts;
 begin
   new.user_id := auth.uid();
-  select nullif(full_name, ''), avatar_url into new.author_name, new.author_avatar from public.st_usuarios where user_id = new.user_id;
+  select nullif(full_name, ''), avatar_url into new.author_name, new.author_avatar from public.corre_usuarios where user_id = new.user_id;
   if new.workout_id is not null then
-    select * into w from public.st_workouts where id = new.workout_id and user_id = new.user_id;
+    select * into w from public.corre_workouts where id = new.workout_id and user_id = new.user_id;
     if found then
       new.workout_km := w.distance_km; new.workout_seconds := w.duration_seconds; new.workout_pace := w.avg_pace_seconds;
     else
@@ -646,8 +646,8 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists trg_st_fill_community_post on public.st_community_posts;
-create trigger trg_st_fill_community_post before insert on public.st_community_posts for each row execute function public.st_fill_community_post();
+drop trigger if exists trg_st_fill_community_post on public.corre_community_posts;
+create trigger trg_st_fill_community_post before insert on public.corre_community_posts for each row execute function public.st_fill_community_post();
 
 -- -------------------------------------------------------------------------------------
 -- 6) RLS
@@ -655,9 +655,9 @@ create trigger trg_st_fill_community_post before insert on public.st_community_p
 do $$
 declare t text;
 begin
-  foreach t in array array['st_usuarios','st_events','st_event_distances','st_kit_purchases','st_kit_pickups',
-    'st_registrations','st_training_plans','st_training_sessions','st_workouts','st_tips','st_sponsors','st_sponsor_interactions',
-    'st_posts','st_leads','st_lead_interactions','st_community_posts','st_community_likes'] loop
+  foreach t in array array['corre_usuarios','corre_events','corre_event_distances','corre_kit_purchases','corre_kit_pickups',
+    'corre_registrations','corre_training_plans','corre_training_sessions','corre_workouts','corre_tips','corre_sponsors','corre_sponsor_interactions',
+    'corre_posts','corre_leads','corre_lead_interactions','corre_community_posts','corre_community_likes'] loop
     execute format('alter table public.%I enable row level security', t);
     -- recria as policies do zero (script pode rodar mais de uma vez)
     execute (select coalesce(string_agg(format('drop policy if exists %I on public.%I;', policyname, t), ' '), 'select 1')
@@ -665,70 +665,70 @@ begin
   end loop;
 end $$;
 
--- st_usuarios: cada um vê/edita o próprio; organizador vê todos; admin gerencia todos
-create policy "st_usuarios: ler" on public.st_usuarios for select using (user_id = auth.uid() or public.st_is_admin());
-create policy "st_usuarios: editar" on public.st_usuarios for update using (user_id = auth.uid() or public.st_is_admin());
-create policy "st_usuarios: admin cadastra" on public.st_usuarios for insert with check (public.st_is_admin());
-create policy "st_usuarios: admin remove" on public.st_usuarios for delete using (public.st_is_admin() and email <> 'mapl11@hotmail.com');
+-- corre_usuarios: cada um vê/edita o próprio; organizador vê todos; admin gerencia todos
+create policy "corre_usuarios: ler" on public.corre_usuarios for select using (user_id = auth.uid() or public.st_is_admin());
+create policy "corre_usuarios: editar" on public.corre_usuarios for update using (user_id = auth.uid() or public.st_is_admin());
+create policy "corre_usuarios: admin cadastra" on public.corre_usuarios for insert with check (public.st_is_admin());
+create policy "corre_usuarios: admin remove" on public.corre_usuarios for delete using (public.st_is_admin() and email <> 'mapl11@hotmail.com');
 
 -- corridas: todos veem as publicadas; gestores veem/editam as suas
-create policy "st_events: ler" on public.st_events for select using (status in ('published','finished') or public.st_can_manage_event(id));
-create policy "st_events: criar" on public.st_events for insert with check (public.st_is_admin());
-create policy "st_events: editar" on public.st_events for update using (public.st_can_manage_event(id));
-create policy "st_events: excluir" on public.st_events for delete using (public.st_is_admin());
+create policy "corre_events: ler" on public.corre_events for select using (status in ('published','finished') or public.st_can_manage_event(id));
+create policy "corre_events: criar" on public.corre_events for insert with check (public.st_is_admin());
+create policy "corre_events: editar" on public.corre_events for update using (public.st_can_manage_event(id));
+create policy "corre_events: excluir" on public.corre_events for delete using (public.st_is_admin());
 
 
 -- conteúdo público da corrida
-create policy "st_event_distances: ler" on public.st_event_distances for select using (true);
-create policy "st_event_distances: gerir" on public.st_event_distances for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
-create policy "st_kit_pickups: ler" on public.st_kit_pickups for select using (true);
-create policy "st_kit_pickups: gerir" on public.st_kit_pickups for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
-create policy "st_sponsors: ler" on public.st_sponsors for select using (active or public.st_can_manage_event(event_id));
-create policy "st_sponsors: gerir" on public.st_sponsors for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
-create policy "st_posts: ler" on public.st_posts for select using ((published and published_at <= now()) or public.st_can_manage_event(event_id));
-create policy "st_posts: gerir" on public.st_posts for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
+create policy "corre_event_distances: ler" on public.corre_event_distances for select using (true);
+create policy "corre_event_distances: gerir" on public.corre_event_distances for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
+create policy "corre_kit_pickups: ler" on public.corre_kit_pickups for select using (true);
+create policy "corre_kit_pickups: gerir" on public.corre_kit_pickups for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
+create policy "corre_sponsors: ler" on public.corre_sponsors for select using (active or public.st_can_manage_event(event_id));
+create policy "corre_sponsors: gerir" on public.corre_sponsors for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
+create policy "corre_posts: ler" on public.corre_posts for select using ((published and published_at <= now()) or public.st_can_manage_event(event_id));
+create policy "corre_posts: gerir" on public.corre_posts for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
 
 -- treinos e dicas: só inscritos (ou gestores)
-create policy "st_training_plans: ler" on public.st_training_plans for select using (public.st_is_registered(event_id) or public.st_can_manage_event(event_id));
-create policy "st_training_plans: gerir" on public.st_training_plans for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
-create policy "st_training_sessions: ler" on public.st_training_sessions for select
-  using (exists (select 1 from public.st_training_plans p where p.id = plan_id and (public.st_is_registered(p.event_id) or public.st_can_manage_event(p.event_id))));
-create policy "st_training_sessions: gerir" on public.st_training_sessions for all
-  using (exists (select 1 from public.st_training_plans p where p.id = plan_id and public.st_can_manage_event(p.event_id)))
-  with check (exists (select 1 from public.st_training_plans p where p.id = plan_id and public.st_can_manage_event(p.event_id)));
-create policy "st_tips: ler" on public.st_tips for select using ((published and public.st_is_registered(event_id)) or public.st_can_manage_event(event_id));
-create policy "st_tips: gerir" on public.st_tips for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
+create policy "corre_training_plans: ler" on public.corre_training_plans for select using (public.st_is_registered(event_id) or public.st_can_manage_event(event_id));
+create policy "corre_training_plans: gerir" on public.corre_training_plans for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
+create policy "corre_training_sessions: ler" on public.corre_training_sessions for select
+  using (exists (select 1 from public.corre_training_plans p where p.id = plan_id and (public.st_is_registered(p.event_id) or public.st_can_manage_event(p.event_id))));
+create policy "corre_training_sessions: gerir" on public.corre_training_sessions for all
+  using (exists (select 1 from public.corre_training_plans p where p.id = plan_id and public.st_can_manage_event(p.event_id)))
+  with check (exists (select 1 from public.corre_training_plans p where p.id = plan_id and public.st_can_manage_event(p.event_id)));
+create policy "corre_tips: ler" on public.corre_tips for select using ((published and public.st_is_registered(event_id)) or public.st_can_manage_event(event_id));
+create policy "corre_tips: gerir" on public.corre_tips for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
 
 -- compras de kit: só gestores (o corredor vincula pela função de inscrição)
-create policy "st_kit_purchases: ler" on public.st_kit_purchases for select using (claimed_by = auth.uid() or public.st_can_manage_event(event_id));
-create policy "st_kit_purchases: gerir" on public.st_kit_purchases for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
+create policy "corre_kit_purchases: ler" on public.corre_kit_purchases for select using (claimed_by = auth.uid() or public.st_can_manage_event(event_id));
+create policy "corre_kit_purchases: gerir" on public.corre_kit_purchases for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
 
 -- inscrições
-create policy "st_registrations: ler" on public.st_registrations for select using (user_id = auth.uid() or public.st_can_manage_event(event_id));
-create policy "st_registrations: editar" on public.st_registrations for update using (user_id = auth.uid() or public.st_can_manage_event(event_id));
-create policy "st_registrations: excluir" on public.st_registrations for delete using (user_id = auth.uid() or public.st_can_manage_event(event_id));
+create policy "corre_registrations: ler" on public.corre_registrations for select using (user_id = auth.uid() or public.st_can_manage_event(event_id));
+create policy "corre_registrations: editar" on public.corre_registrations for update using (user_id = auth.uid() or public.st_can_manage_event(event_id));
+create policy "corre_registrations: excluir" on public.corre_registrations for delete using (user_id = auth.uid() or public.st_can_manage_event(event_id));
 
 -- treinos realizados: dono (ativo); gestores da corrida leem
-create policy "st_workouts: dono" on public.st_workouts for all using (user_id = auth.uid() and public.st_is_active()) with check (user_id = auth.uid() and public.st_is_active());
-create policy "st_workouts: gestor le" on public.st_workouts for select using (event_id is not null and public.st_can_manage_event(event_id));
+create policy "corre_workouts: dono" on public.corre_workouts for all using (user_id = auth.uid() and public.st_is_active()) with check (user_id = auth.uid() and public.st_is_active());
+create policy "corre_workouts: gestor le" on public.corre_workouts for select using (event_id is not null and public.st_can_manage_event(event_id));
 
-create policy "st_sponsor_interactions: registrar" on public.st_sponsor_interactions for insert with check (auth.uid() is not null);
-create policy "st_sponsor_interactions: ler" on public.st_sponsor_interactions for select
-  using (exists (select 1 from public.st_sponsors s where s.id = sponsor_id and public.st_can_manage_event(s.event_id)));
+create policy "corre_sponsor_interactions: registrar" on public.corre_sponsor_interactions for insert with check (auth.uid() is not null);
+create policy "corre_sponsor_interactions: ler" on public.corre_sponsor_interactions for select
+  using (exists (select 1 from public.corre_sponsors s where s.id = sponsor_id and public.st_can_manage_event(s.event_id)));
 
 -- leads: só gestores
-create policy "st_leads: gerir" on public.st_leads for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
-create policy "st_lead_interactions: gerir" on public.st_lead_interactions for all
-  using (exists (select 1 from public.st_leads l where l.id = lead_id and public.st_can_manage_event(l.event_id)))
-  with check (exists (select 1 from public.st_leads l where l.id = lead_id and public.st_can_manage_event(l.event_id)));
+create policy "corre_leads: gerir" on public.corre_leads for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
+create policy "corre_lead_interactions: gerir" on public.corre_lead_interactions for all
+  using (exists (select 1 from public.corre_leads l where l.id = lead_id and public.st_can_manage_event(l.event_id)))
+  with check (exists (select 1 from public.corre_leads l where l.id = lead_id and public.st_can_manage_event(l.event_id)));
 
 -- mural dos corredores: inscritos e gestores
-create policy "st_community_posts: ler" on public.st_community_posts for select using (public.st_is_registered(event_id) or public.st_can_manage_event(event_id));
-create policy "st_community_posts: publicar" on public.st_community_posts for insert with check (public.st_is_registered(event_id) or public.st_can_manage_event(event_id));
-create policy "st_community_posts: apagar" on public.st_community_posts for delete using (user_id = auth.uid() or public.st_can_manage_event(event_id));
-create policy "st_community_likes: ler" on public.st_community_likes for select
-  using (exists (select 1 from public.st_community_posts p where p.id = post_id and (public.st_is_registered(p.event_id) or public.st_can_manage_event(p.event_id))));
-create policy "st_community_likes: proprio" on public.st_community_likes for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "corre_community_posts: ler" on public.corre_community_posts for select using (public.st_is_registered(event_id) or public.st_can_manage_event(event_id));
+create policy "corre_community_posts: publicar" on public.corre_community_posts for insert with check (public.st_is_registered(event_id) or public.st_can_manage_event(event_id));
+create policy "corre_community_posts: apagar" on public.corre_community_posts for delete using (user_id = auth.uid() or public.st_can_manage_event(event_id));
+create policy "corre_community_likes: ler" on public.corre_community_likes for select
+  using (exists (select 1 from public.corre_community_posts p where p.id = post_id and (public.st_is_registered(p.event_id) or public.st_can_manage_event(p.event_id))));
+create policy "corre_community_likes: proprio" on public.corre_community_likes for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- -------------------------------------------------------------------------------------
 -- 7) PERMISSÕES DAS FUNÇÕES

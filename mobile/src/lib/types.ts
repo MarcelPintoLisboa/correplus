@@ -8,7 +8,7 @@ export type PostType = 'news' | 'alert' | 'promo' | 'schedule';
 export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'converted' | 'lost';
 export type LeadSource = 'app' | 'instagram' | 'sponsor' | 'landing' | 'referral' | 'event' | 'import';
 
-/** Linha de st_usuarios (controle de acesso) */
+/** Linha de corre_usuarios (controle de acesso) */
 export interface Profile {
   id: string;
   user_id: string | null;

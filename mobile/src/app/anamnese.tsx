@@ -48,7 +48,7 @@ export default function AnamneseScreen() {
   useEffect(() => {
     if (!event || !session) return;
     supabase
-      .from('st_anamneses')
+      .from('corre_anamneses')
       .select('answers, route, health')
       .eq('event_id', event.id)
       .eq('user_id', session.user.id)
@@ -144,7 +144,7 @@ export default function AnamneseScreen() {
     const state = safetyState(data);
     setBusy('save');
     try {
-      const { error: e1 } = await supabase.from('st_anamneses').upsert(
+      const { error: e1 } = await supabase.from('corre_anamneses').upsert(
         { user_id: session.user.id, event_id: event.id, answers: data, route: route === 'connected' ? 'connected' : 'manual', health: route === 'connected' ? healthSum : null, safety_state: state },
         { onConflict: 'user_id,event_id' },
       );

@@ -50,7 +50,7 @@ export default function HealthImportScreen() {
       const since = new Date(Date.now() - (DAYS + 1) * 86400_000).toISOString();
       const [list, existing] = await Promise.all([
         source === 'strava' ? strava.listRuns(DAYS) : health.listRuns(DAYS),
-        supabase.from('st_workouts').select('source,external_id,performed_at').eq('user_id', uid!).gte('performed_at', since),
+        supabase.from('corre_workouts').select('source,external_id,performed_at').eq('user_id', uid!).gte('performed_at', since),
       ]);
       const rows = (existing.data ?? []) as { source: string | null; external_id: string | null; performed_at: string }[];
       setRuns(list);
@@ -165,7 +165,7 @@ export default function HealthImportScreen() {
 
   async function importRun(r: HealthRun) {
     const s = matchSession(r);
-    const { error } = await supabase.from('st_workouts').insert({
+    const { error } = await supabase.from('corre_workouts').insert({
       user_id: uid,
       event_id: event?.id ?? null,
       session_id: s?.id ?? null,

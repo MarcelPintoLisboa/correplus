@@ -54,7 +54,7 @@ export function useUpdates(registrations: Registration[], limit = 30) {
 
   const q = useAsync(async () => {
     if (!ids.length) return [] as Atualizacao[];
-    const { data, error } = await supabase.from('st_atualizacoes').select('*').in('event_id', ids).order('quando', { ascending: false }).limit(limit);
+    const { data, error } = await supabase.from('corre_atualizacoes').select('*').in('event_id', ids).order('quando', { ascending: false }).limit(limit);
     return error ? ([] as Atualizacao[]) : (data as Atualizacao[]);
   }, [ids.join(','), limit]);
 

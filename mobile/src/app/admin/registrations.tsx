@@ -44,29 +44,29 @@ export default function RegistrationsScreen() {
   const q = useAsync(async () => {
     const [regs, pending, distances] = await Promise.all([
       supabase
-        .from('st_registrations')
-        .select('id,user_id,bib_number,shirt_size,level,kit_picked_up,distance:st_event_distances(label)')
+        .from('corre_registrations')
+        .select('id,user_id,bib_number,shirt_size,level,kit_picked_up,distance:corre_event_distances(label)')
         .eq('event_id', eventId)
         .order('created_at', { ascending: false })
         .then(unwrap) as unknown as Promise<Omit<Row, 'profile'>[]>,
       supabase
-        .from('st_inscricoes_pendentes')
-        .select('id,level,usuario:st_usuarios(full_name,email),distance:st_event_distances(label)')
+        .from('corre_inscricoes_pendentes')
+        .select('id,level,usuario:corre_usuarios(full_name,email),distance:corre_event_distances(label)')
         .eq('event_id', eventId)
         .order('criado_em', { ascending: false })
         .then((r) => (r.error ? [] : (r.data as unknown as Pending[]))),
       api.distances(eventId),
     ]);
-    // nomes vêm do controle de acesso (st_usuarios)
+    // nomes vêm do controle de acesso (corre_usuarios)
     const ids = regs.map((r) => r.user_id);
     const users = ids.length
-      ? (unwrap(await supabase.from('st_usuarios').select('user_id,full_name,email,phone,role').in('user_id', ids)) as {
+      ? (unwrap(await supabase.from('corre_usuarios').select('user_id,full_name,email,phone,role').in('user_id', ids)) as {
           user_id: string; full_name: string | null; email: string | null; phone: string | null; role: string;
         }[])
       : [];
     const byId = new Map(users.map((u) => [u.user_id, u]));
     // anamneses (sem a migração 0009 a consulta falha e simplesmente não mostra o selo)
-    const anam = await supabase.from('st_anamneses').select('user_id,safety_state').eq('event_id', eventId);
+    const anam = await supabase.from('corre_anamneses').select('user_id,safety_state').eq('event_id', eventId);
     const anamBy = new Map(((anam.data ?? []) as { user_id: string; safety_state: string }[]).map((a) => [a.user_id, a.safety_state]));
     return { rows: regs.map((r) => ({ ...r, profile: byId.get(r.user_id) ?? null, anamnese: anamBy.get(r.user_id) ?? null })) as Row[], pending, distances };
   }, [eventId]);
@@ -80,7 +80,7 @@ export default function RegistrationsScreen() {
   });
 
   async function update(id: string, patch: Partial<Row> & { kit_picked_up_at?: string | null }) {
-    const { error } = await supabase.from('st_registrations').update(patch).eq('id', id);
+    const { error } = await supabase.from('corre_registrations').update(patch).eq('id', id);
     if (error) return Alert.alert(t('Erro'), t(error.message));
     q.setData({ ...q.data!, rows: all.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
   }
@@ -92,7 +92,7 @@ export default function RegistrationsScreen() {
         text: t('Remover'),
         style: 'destructive',
         onPress: async () => {
-          const { error } = await supabase.from('st_registrations').delete().eq('id', r.id);
+          const { error } = await supabase.from('corre_registrations').delete().eq('id', r.id);
           if (error) return Alert.alert(t('Erro'), t(error.message));
           q.reload();
         },
@@ -101,7 +101,7 @@ export default function RegistrationsScreen() {
   }
 
   async function removePending(p: Pending) {
-    const { error } = await supabase.from('st_inscricoes_pendentes').delete().eq('id', p.id);
+    const { error } = await supabase.from('corre_inscricoes_pendentes').delete().eq('id', p.id);
     if (error) return Alert.alert(t('Erro'), t(error.message));
     q.reload();
   }
@@ -217,7 +217,7 @@ function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, 
   const [level, setLevel] = useState<(typeof LEVELS)[number]>('beginner');
   const [saving, setSaving] = useState(false);
   const users = useAsync(
-    async () => (visible ? (unwrap(await supabase.from('st_usuarios').select('*').eq('ativo', true).order('full_name')) as Profile[]) : []),
+    async () => (visible ? (unwrap(await supabase.from('corre_usuarios').select('*').eq('ativo', true).order('full_name')) as Profile[]) : []),
     [visible],
   );
 

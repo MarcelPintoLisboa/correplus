@@ -15,8 +15,8 @@
 -- Rode no SQL Editor depois do 0004. Pode rodar de novo.
 -- =====================================================================
 
-alter table public.st_usuarios add column if not exists trocar_senha boolean not null default false;
-comment on column public.st_usuarios.trocar_senha is 'true = entrou com senha provisória e precisa criar a própria senha';
+alter table public.corre_usuarios add column if not exists trocar_senha boolean not null default false;
+comment on column public.corre_usuarios.trocar_senha is 'true = entrou com senha provisória e precisa criar a própria senha';
 
 create or replace function public.st_criar_usuario(
   p_email text,
@@ -31,7 +31,7 @@ declare
   v_role  public.st_papel := p_role;
   v_uid   uuid;
   v_status text := 'criado';
-  v_u public.st_usuarios;
+  v_u public.corre_usuarios;
 begin
   if not public.st_is_admin() then
     raise exception 'Somente administradores cadastram usuários';
@@ -40,7 +40,7 @@ begin
     v_role := 'athlete';  -- gestor cadastra apenas corredores
   end if;
   if v_email !~ '^\S+@\S+\.\S+$' then raise exception 'E-mail inválido'; end if;
-  if exists (select 1 from public.st_usuarios where email = v_email) then
+  if exists (select 1 from public.corre_usuarios where email = v_email) then
     raise exception 'Este e-mail já está cadastrado.';
   end if;
 
@@ -69,7 +69,7 @@ begin
     v_status := 'ja_tinha_conta';  -- não mexe na senha de quem já tem login
   end if;
 
-  insert into public.st_usuarios (email, full_name, role, criado_por, user_id, trocar_senha)
+  insert into public.corre_usuarios (email, full_name, role, criado_por, user_id, trocar_senha)
   values (v_email, v_name, v_role, auth.uid(), v_uid, v_status = 'criado')
   returning * into v_u;
 
@@ -83,7 +83,7 @@ grant execute on function public.st_criar_usuario(text, text, public.st_papel, t
 -- chamado pelo app depois que a pessoa cria a própria senha
 create or replace function public.st_senha_trocada()
 returns void language sql security definer set search_path = public as $$
-  update public.st_usuarios set trocar_senha = false where user_id = auth.uid();
+  update public.corre_usuarios set trocar_senha = false where user_id = auth.uid();
 $$;
 revoke all on function public.st_senha_trocada() from public, anon;
 grant execute on function public.st_senha_trocada() to authenticated;

@@ -15,60 +15,60 @@
 -- =====================================================================
 
 -- ------------------------------------------------------------------ plano pessoal
-alter table public.st_training_plans add column if not exists user_id uuid references auth.users(id) on delete cascade;
-comment on column public.st_training_plans.user_id is 'Preenchido = plano pessoal (anamnese) daquele corredor; vazio = plano geral da corrida';
-create index if not exists idx_st_plans_pessoal on public.st_training_plans(event_id, user_id);
-create unique index if not exists idx_st_plans_um_pessoal on public.st_training_plans(event_id, user_id) where user_id is not null;
+alter table public.corre_training_plans add column if not exists user_id uuid references auth.users(id) on delete cascade;
+comment on column public.corre_training_plans.user_id is 'Preenchido = plano pessoal (anamnese) daquele corredor; vazio = plano geral da corrida';
+create index if not exists idx_st_plans_pessoal on public.corre_training_plans(event_id, user_id);
+create unique index if not exists idx_st_plans_um_pessoal on public.corre_training_plans(event_id, user_id) where user_id is not null;
 
-drop policy if exists "st_training_plans: ler" on public.st_training_plans;
-create policy "st_training_plans: ler" on public.st_training_plans for select using (
+drop policy if exists "corre_training_plans: ler" on public.corre_training_plans;
+create policy "corre_training_plans: ler" on public.corre_training_plans for select using (
   public.st_can_manage_event(event_id)
   or (user_id is null and public.st_is_registered(event_id))
   or user_id = auth.uid()
 );
 
-drop policy if exists "st_training_sessions: ler" on public.st_training_sessions;
-create policy "st_training_sessions: ler" on public.st_training_sessions for select using (
-  exists (select 1 from public.st_training_plans p where p.id = plan_id and (
+drop policy if exists "corre_training_sessions: ler" on public.corre_training_sessions;
+create policy "corre_training_sessions: ler" on public.corre_training_sessions for select using (
+  exists (select 1 from public.corre_training_plans p where p.id = plan_id and (
     public.st_can_manage_event(p.event_id)
     or (p.user_id is null and public.st_is_registered(p.event_id))
     or p.user_id = auth.uid()))
 );
 
 -- ------------------------------------------------------------------ anamnese
-create table if not exists public.st_anamneses (
+create table if not exists public.corre_anamneses (
   id            uuid primary key default gen_random_uuid(),
   user_id       uuid not null references auth.users(id) on delete cascade,
-  event_id      uuid not null references public.st_events(id) on delete cascade,
+  event_id      uuid not null references public.corre_events(id) on delete cascade,
   answers       jsonb not null default '{}'::jsonb,
   health        jsonb,            -- resumo do relógio (corridas, km, maior distância, pace, FC repouso, VO2 máx.)
   route         text not null default 'manual' check (route in ('manual', 'connected')),
   safety_state  text not null check (safety_state in ('eligible', 'pending', 'review', 'urgency')),
-  plan_id       uuid references public.st_training_plans(id) on delete set null,
+  plan_id       uuid references public.corre_training_plans(id) on delete set null,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now(),
   unique (user_id, event_id)
 );
-comment on table public.st_anamneses is 'Anamnese do corredor por corrida (base do plano de treino pessoal)';
+comment on table public.corre_anamneses is 'Anamnese do corredor por corrida (base do plano de treino pessoal)';
 
-alter table public.st_anamneses enable row level security;
-drop policy if exists "st_anamneses: ler" on public.st_anamneses;
-drop policy if exists "st_anamneses: inserir" on public.st_anamneses;
-drop policy if exists "st_anamneses: editar" on public.st_anamneses;
-drop policy if exists "st_anamneses: apagar" on public.st_anamneses;
-create policy "st_anamneses: ler" on public.st_anamneses for select
+alter table public.corre_anamneses enable row level security;
+drop policy if exists "corre_anamneses: ler" on public.corre_anamneses;
+drop policy if exists "corre_anamneses: inserir" on public.corre_anamneses;
+drop policy if exists "corre_anamneses: editar" on public.corre_anamneses;
+drop policy if exists "corre_anamneses: apagar" on public.corre_anamneses;
+create policy "corre_anamneses: ler" on public.corre_anamneses for select
   using (user_id = auth.uid() or public.st_can_manage_event(event_id));
-create policy "st_anamneses: inserir" on public.st_anamneses for insert
+create policy "corre_anamneses: inserir" on public.corre_anamneses for insert
   with check (user_id = auth.uid() and public.st_is_registered(event_id));
-create policy "st_anamneses: editar" on public.st_anamneses for update
+create policy "corre_anamneses: editar" on public.corre_anamneses for update
   using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "st_anamneses: apagar" on public.st_anamneses for delete using (user_id = auth.uid());
-grant select, insert, update, delete on public.st_anamneses to authenticated;
+create policy "corre_anamneses: apagar" on public.corre_anamneses for delete using (user_id = auth.uid());
+grant select, insert, update, delete on public.corre_anamneses to authenticated;
 
 create or replace function public.st_anamnese_touch() returns trigger language plpgsql as $$
 begin new.updated_at := now(); return new; end $$;
-drop trigger if exists trg_st_anamnese_touch on public.st_anamneses;
-create trigger trg_st_anamnese_touch before update on public.st_anamneses for each row execute function public.st_anamnese_touch();
+drop trigger if exists trg_st_anamnese_touch on public.corre_anamneses;
+create trigger trg_st_anamnese_touch before update on public.corre_anamneses for each row execute function public.st_anamnese_touch();
 
 -- ------------------------------------------------------------------ grava o plano pessoal gerado pelo app
 -- p_plan:     { name, description, level, weeks }
@@ -79,33 +79,33 @@ returns uuid language plpgsql security definer set search_path = public as $fn$
 declare
   v_uid uuid := auth.uid();
   v_state text;
-  v_reg public.st_registrations;
+  v_reg public.corre_registrations;
   v_plan uuid;
   v_weeks int := greatest(1, least(coalesce((p_plan->>'weeks')::int, 8), 30));
 begin
   if v_uid is null or not public.st_is_registered(p_event_id) then
     raise exception 'Você não está associado a esta corrida';
   end if;
-  select safety_state into v_state from public.st_anamneses where user_id = v_uid and event_id = p_event_id;
+  select safety_state into v_state from public.corre_anamneses where user_id = v_uid and event_id = p_event_id;
   if v_state is null then raise exception 'Responda a anamnese antes de gerar o plano'; end if;
   if v_state <> 'eligible' then raise exception 'Plano bloqueado pela triagem de saúde'; end if;
   if jsonb_typeof(p_sessions) <> 'array' or jsonb_array_length(p_sessions) = 0 then
     raise exception 'Plano sem sessões';
   end if;
 
-  select * into v_reg from public.st_registrations where user_id = v_uid and event_id = p_event_id limit 1;
+  select * into v_reg from public.corre_registrations where user_id = v_uid and event_id = p_event_id limit 1;
 
   -- um plano pessoal por corredor/corrida: o novo substitui o anterior
-  delete from public.st_training_plans where event_id = p_event_id and user_id = v_uid;
+  delete from public.corre_training_plans where event_id = p_event_id and user_id = v_uid;
 
-  insert into public.st_training_plans (event_id, distance_id, level, name, description, weeks, user_id)
+  insert into public.corre_training_plans (event_id, distance_id, level, name, description, weeks, user_id)
   values (p_event_id, v_reg.distance_id,
           coalesce(nullif(p_plan->>'level', '')::public.st_runner_level, v_reg.level, 'beginner'),
           coalesce(nullif(p_plan->>'name', ''), 'Meu plano'),
           p_plan->>'description', v_weeks, v_uid)
   returning id into v_plan;
 
-  insert into public.st_training_sessions (plan_id, week, day_of_week, title, type, distance_km, duration_min,
+  insert into public.corre_training_sessions (plan_id, week, day_of_week, title, type, distance_km, duration_min,
                                            duration_max_min, target_pace, description, warmup, steps, treadmill_notes)
   select v_plan, s.week, s.day_of_week, s.title, s.type::public.st_session_type, s.distance_km, s.duration_min,
          s.duration_max_min, s.target_pace, s.description, s.warmup, coalesce(s.steps, '[]'::jsonb), s.treadmill_notes
@@ -114,7 +114,7 @@ begin
     duration_max_min int, target_pace text, description text, warmup text, steps jsonb, treadmill_notes text)
   where s.week between 1 and v_weeks and s.day_of_week between 1 and 7;
 
-  update public.st_anamneses set plan_id = v_plan where user_id = v_uid and event_id = p_event_id;
+  update public.corre_anamneses set plan_id = v_plan where user_id = v_uid and event_id = p_event_id;
   return v_plan;
 end;
 $fn$;
@@ -130,25 +130,25 @@ declare
   v_plan_id uuid; v_count int := 0; d record; l record;
 begin
   if not public.st_can_manage_event(p_event_id) then raise exception 'Sem permissão para gerar treinos desta corrida'; end if;
-  if not exists (select 1 from public.st_event_distances where event_id = p_event_id) then
+  if not exists (select 1 from public.corre_event_distances where event_id = p_event_id) then
     raise exception 'Cadastre as distâncias da corrida antes de gerar os treinos';
   end if;
-  if p_replace then delete from public.st_training_plans where event_id = p_event_id and user_id is null; end if;
+  if p_replace then delete from public.corre_training_plans where event_id = p_event_id and user_id is null; end if;
 
-  for d in select * from public.st_event_distances where event_id = p_event_id order by sort_order loop
+  for d in select * from public.corre_event_distances where event_id = p_event_id order by sort_order loop
     for l in select * from (values
         ('beginner'::public.st_runner_level, 'Iniciante', 0.8),
         ('intermediate'::public.st_runner_level, 'Intermediário', 1.0),
         ('advanced'::public.st_runner_level, 'Avançado', 1.25)) as x(level, label, factor) loop
-      if exists (select 1 from public.st_training_plans where event_id = p_event_id and distance_id = d.id and level = l.level and user_id is null) then continue; end if;
+      if exists (select 1 from public.corre_training_plans where event_id = p_event_id and distance_id = d.id and level = l.level and user_id is null) then continue; end if;
 
-      insert into public.st_training_plans (event_id, distance_id, level, name, description, coach_name, weeks)
+      insert into public.corre_training_plans (event_id, distance_id, level, name, description, coach_name, weeks)
       values (p_event_id, d.id, l.level, d.label || ' — ' || l.label,
               format('Plano de %s semanas até o dia da prova, montado pela organização para você completar os %s com o melhor rendimento.', v_weeks, d.label),
               p_coach_name, v_weeks)
       returning id into v_plan_id;
 
-      insert into public.st_training_sessions (plan_id, week, day_of_week, title, type, distance_km, duration_min, target_pace, description)
+      insert into public.corre_training_sessions (plan_id, week, day_of_week, title, type, distance_km, duration_min, target_pace, description)
       select v_plan_id, w.week, s.dow, s.title, s.type::public.st_session_type,
         case when s.type in ('rest', 'strength') then null
              else round((s.base * least(d.distance_km, 21.1) / 10.0 * l.factor
@@ -175,7 +175,7 @@ begin
       where not (w.week = v_weeks and s.dow in (5, 6))
         and not (l.level = 'beginner' and s.type = 'interval');
 
-      insert into public.st_training_sessions (plan_id, week, day_of_week, title, type, distance_km, description)
+      insert into public.corre_training_sessions (plan_id, week, day_of_week, title, type, distance_km, description)
       values (v_plan_id, v_weeks, 7, 'DIA DA PROVA 🏁', 'race', d.distance_km, 'Chegou o grande dia! Café da manhã testado, aquecimento de 10 min e boa prova!');
       v_count := v_count + 1;
     end loop;
@@ -199,63 +199,63 @@ declare
   v_data timestamptz;
 begin
   if tg_op = 'DELETE' then
-    if tg_table_name = 'st_training_sessions' then return old; end if;
-    delete from public.st_atualizacoes where tabela = tg_table_name and ref_id = old.id;
+    if tg_table_name = 'corre_training_sessions' then return old; end if;
+    delete from public.corre_atualizacoes where tabela = tg_table_name and ref_id = old.id;
     return old;
   end if;
 
   r := to_jsonb(new);
   -- plano pessoal (gerado pela anamnese do corredor) não é anunciado para a corrida
-  if tg_table_name = 'st_training_plans' and (r->>'user_id') is not null then return new; end if;
-  if tg_table_name = 'st_training_sessions' and exists (
-       select 1 from public.st_training_plans p where p.id = (r->>'plan_id')::uuid and p.user_id is not null) then
+  if tg_table_name = 'corre_training_plans' and (r->>'user_id') is not null then return new; end if;
+  if tg_table_name = 'corre_training_sessions' and exists (
+       select 1 from public.corre_training_plans p where p.id = (r->>'plan_id')::uuid and p.user_id is not null) then
     return new;
   end if;
   v_ref := (r->>'id')::uuid;
   v_event := (r->>'event_id')::uuid;
 
   case tg_table_name
-    when 'st_posts' then
+    when 'corre_posts' then
       v_tipo := 'publicacao';
       v_titulo := r->>'title';
       v_detalhe := left(r->>'body', 140);
       v_visivel := (r->>'published')::boolean;
       v_quando := greatest(now(), (r->>'published_at')::timestamptz);
-    when 'st_sponsors' then
+    when 'corre_sponsors' then
       v_tipo := 'patrocinador';
       v_titulo := r->>'name';
       v_detalhe := coalesce(r->>'offer_title', r->>'description');
       v_visivel := (r->>'active')::boolean;
-    when 'st_kit_pickups' then
+    when 'corre_kit_pickups' then
       v_tipo := 'kit';
       v_titulo := r->>'location_name';
       v_detalhe := concat_ws(' · ', to_char((r->>'starts_at')::timestamptz at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI'), r->>'address');
-    when 'st_event_distances' then
+    when 'corre_event_distances' then
       v_tipo := 'distancia';
       v_titulo := r->>'label';
       v_detalhe := (r->>'distance_km') || ' km';
-    when 'st_tips' then
+    when 'corre_tips' then
       v_tipo := 'dica';
       v_titulo := r->>'title';
       v_detalhe := left(r->>'body', 140);
       v_visivel := (r->>'published')::boolean;
       -- dica liberada em D-x só aparece a partir dessa data
       if (r->>'days_before_race') is not null then
-        select event_date - make_interval(days => (r->>'days_before_race')::int) into v_data from public.st_events where id = v_event;
+        select event_date - make_interval(days => (r->>'days_before_race')::int) into v_data from public.corre_events where id = v_event;
         v_quando := greatest(now(), v_data);
       end if;
-    when 'st_training_plans' then
+    when 'corre_training_plans' then
       v_tipo := 'plano';
       v_titulo := r->>'name';
       v_detalhe := (r->>'weeks') || ' semanas' || coalesce(' · ' || nullif(r->>'coach_name', ''), '');
-    when 'st_training_sessions' then
+    when 'corre_training_sessions' then
       -- sessão alterada = plano atualizado
-      v_tabela := 'st_training_plans';
+      v_tabela := 'corre_training_plans';
       v_tipo := 'plano';
       v_ref := (r->>'plan_id')::uuid;
-      select event_id, name, weeks || ' semanas' into v_event, v_titulo, v_detalhe from public.st_training_plans where id = v_ref;
+      select event_id, name, weeks || ' semanas' into v_event, v_titulo, v_detalhe from public.corre_training_plans where id = v_ref;
       if v_event is null then return new; end if;
-    when 'st_events' then
+    when 'corre_events' then
       v_tipo := 'corrida';
       v_event := v_ref;
       v_titulo := 'Informações da corrida';
@@ -267,23 +267,23 @@ begin
   end case;
 
   if not v_visivel then
-    delete from public.st_atualizacoes where tabela = v_tabela and ref_id = v_ref;
+    delete from public.corre_atualizacoes where tabela = v_tabela and ref_id = v_ref;
     return new;
   end if;
 
-  insert into public.st_atualizacoes (event_id, tabela, ref_id, tipo, acao, titulo, detalhe, quando)
+  insert into public.corre_atualizacoes (event_id, tabela, ref_id, tipo, acao, titulo, detalhe, quando)
   values (v_event, v_tabela, v_ref, v_tipo,
-          case when tg_op = 'INSERT' and tg_table_name <> 'st_training_sessions' then 'novo' else 'atualizado' end,
+          case when tg_op = 'INSERT' and tg_table_name <> 'corre_training_sessions' then 'novo' else 'atualizado' end,
           coalesce(nullif(v_titulo, ''), 'Atualização'), v_detalhe, v_quando)
   on conflict (tabela, ref_id) do update set
     titulo = excluded.titulo, detalhe = excluded.detalhe, quando = excluded.quando,
     -- item criado e logo ajustado continua "novo"
-    acao = case when public.st_atualizacoes.acao = 'novo' and public.st_atualizacoes.quando > now() - interval '10 minutes'
+    acao = case when public.corre_atualizacoes.acao = 'novo' and public.corre_atualizacoes.quando > now() - interval '10 minutes'
                 then 'novo' else excluded.acao end;
   return new;
 end;
 $fn$;
 
 -- planos pessoais que já tinham entrado no feed (não deve haver, mas por garantia)
-delete from public.st_atualizacoes a using public.st_training_plans p
- where a.tabela = 'st_training_plans' and a.ref_id = p.id and p.user_id is not null;
+delete from public.corre_atualizacoes a using public.corre_training_plans p
+ where a.tabela = 'corre_training_plans' and a.ref_id = p.id and p.user_id is not null;

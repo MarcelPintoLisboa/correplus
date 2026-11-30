@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState({ isAdmin: false, isAdminGeral: false });
   const [loading, setLoading] = useState(true);
 
-  /** Liga/cria o cadastro em st_usuarios e carrega o papel (controle de acesso) */
+  /** Liga/cria o cadastro em corre_usuarios e carrega o papel (controle de acesso) */
   const loadAccount = useCallback(async (s: Session | null) => {
     if (!s) {
       setProfile(null);
@@ -96,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: email.trim().toLowerCase(),
         password,
         // o link do e-mail confirma a conta e abre o app na tela de confirmação
-        // app: 'Corre+' marca o login como do Corre+ (o cadastro fica só em st_usuarios)
+        // app: 'Corre+' marca o login como do Corre+ (o cadastro fica só em corre_usuarios)
         options: { data: { full_name: fullName, phone, app: 'Corre+' }, emailRedirectTo: CONFIRM_REDIRECT },
       });
       if (error) throw new Error(translateAuthError(error.message));

@@ -24,9 +24,9 @@ export function GeneratePlansCard({ eventId, color, eventDate }: { eventId: stri
 
   const stats = useAsync(async () => {
     const [{ count: plans }, { count: distances }, { count: regs }] = await Promise.all([
-      supabase.from('st_training_plans').select('id', { count: 'exact', head: true }).eq('event_id', eventId),
-      supabase.from('st_event_distances').select('id', { count: 'exact', head: true }).eq('event_id', eventId),
-      supabase.from('st_registrations').select('id', { count: 'exact', head: true }).eq('event_id', eventId),
+      supabase.from('corre_training_plans').select('id', { count: 'exact', head: true }).eq('event_id', eventId),
+      supabase.from('corre_event_distances').select('id', { count: 'exact', head: true }).eq('event_id', eventId),
+      supabase.from('corre_registrations').select('id', { count: 'exact', head: true }).eq('event_id', eventId),
     ]);
     return { plans: plans ?? 0, distances: distances ?? 0, regs: regs ?? 0 };
   }, [eventId]);

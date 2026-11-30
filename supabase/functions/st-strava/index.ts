@@ -57,9 +57,9 @@ async function tokenRequest(params: Record<string, string>) {
 // ---------------------------------------------------------------- retorno do login (GET)
 async function callback(url: URL) {
   const state = url.searchParams.get('state') ?? '';
-  const { data: st } = await admin.from('st_strava_estados').select('user_id,return_url,created_at').eq('state', state).maybeSingle();
+  const { data: st } = await admin.from('corre_strava_estados').select('user_id,return_url,created_at').eq('state', state).maybeSingle();
   if (!st) return new Response('Login expirado. Volte ao app e tente de novo.', { status: 400 });
-  await admin.from('st_strava_estados').delete().eq('state', state);
+  await admin.from('corre_strava_estados').delete().eq('state', state);
   if (Date.now() - new Date(st.created_at).getTime() > 15 * 60_000) return back(st.return_url, { erro: 'Login expirado. Tente de novo.' });
 
   const err = url.searchParams.get('error');
@@ -70,7 +70,7 @@ async function callback(url: URL) {
   try {
     const tok = await tokenRequest({ code: url.searchParams.get('code') ?? '', grant_type: 'authorization_code' });
     const name = [tok.athlete?.firstname, tok.athlete?.lastname].filter(Boolean).join(' ') || null;
-    const { error } = await admin.from('st_strava_conexoes').upsert({
+    const { error } = await admin.from('corre_strava_conexoes').upsert({
       user_id: st.user_id,
       athlete_id: tok.athlete?.id ?? 0,
       athlete_name: name,
@@ -89,12 +89,12 @@ async function callback(url: URL) {
 
 // ---------------------------------------------------------------- token válido do corredor
 async function accessToken(userId: string) {
-  const { data: c } = await admin.from('st_strava_conexoes').select('*').eq('user_id', userId).maybeSingle();
+  const { data: c } = await admin.from('corre_strava_conexoes').select('*').eq('user_id', userId).maybeSingle();
   if (!c) return null;
   if (new Date(c.expires_at).getTime() - Date.now() > 120_000) return c.access_token as string;
   const tok = await tokenRequest({ refresh_token: c.refresh_token, grant_type: 'refresh_token' });
   await admin
-    .from('st_strava_conexoes')
+    .from('corre_strava_conexoes')
     .update({ access_token: tok.access_token, refresh_token: tok.refresh_token, expires_at: new Date(tok.expires_at * 1000).toISOString(), updated_at: new Date().toISOString() })
     .eq('user_id', userId);
   return tok.access_token;
@@ -128,7 +128,7 @@ async function activities(userId: string, days: number) {
     const res = await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${after}&per_page=100&page=${page}`, { headers: { Authorization: `Bearer ${token}` } });
     if (res.status === 401) {
       // acesso revogado no Strava: apaga a conexão para o app pedir de novo
-      await admin.from('st_strava_conexoes').delete().eq('user_id', userId);
+      await admin.from('corre_strava_conexoes').delete().eq('user_id', userId);
       return json({ error: 'O acesso ao Strava foi revogado. Conecte de novo.', code: 'not_connected' }, 409);
     }
     if (res.status === 429) return json({ error: 'O Strava limitou as consultas agora. Tente de novo em 15 minutos.' }, 429);
@@ -189,15 +189,15 @@ Deno.serve(async (req) => {
       if (!safeReturn(returnUrl)) return json({ error: 'return_url inválida' }, 400);
       const state = crypto.randomUUID();
       // limpa tentativas antigas do mesmo corredor
-      await admin.from('st_strava_estados').delete().eq('user_id', userId);
-      const { error } = await admin.from('st_strava_estados').insert({ state, user_id: userId, return_url: returnUrl });
+      await admin.from('corre_strava_estados').delete().eq('user_id', userId);
+      const { error } = await admin.from('corre_strava_estados').insert({ state, user_id: userId, return_url: returnUrl });
       if (error) return json({ error: /relation|does not exist/i.test(error.message) ? 'Rode o arquivo supabase/migrations/20261126000011_st_strava.sql no SQL Editor do Supabase.' : error.message }, 500);
       const auth = new URL('https://www.strava.com/oauth/authorize');
       auth.search = new URLSearchParams({ client_id: CLIENT_ID, response_type: 'code', redirect_uri: CALLBACK, approval_prompt: 'auto', scope: 'read,activity:read_all', state }).toString();
       return json({ url: auth.toString() });
     }
     case 'status': {
-      const { data: c, error } = await admin.from('st_strava_conexoes').select('athlete_name').eq('user_id', userId).maybeSingle();
+      const { data: c, error } = await admin.from('corre_strava_conexoes').select('athlete_name').eq('user_id', userId).maybeSingle();
       if (error) return json({ error: /relation|does not exist/i.test(error.message) ? 'Rode o arquivo supabase/migrations/20261126000011_st_strava.sql no SQL Editor do Supabase.' : error.message }, 500);
       return json({ connected: !!c, athlete: c?.athlete_name ?? null });
     }
@@ -210,7 +210,7 @@ Deno.serve(async (req) => {
     case 'disconnect': {
       const token = await accessToken(userId).catch(() => null);
       if (token) await fetch('https://www.strava.com/oauth/deauthorize', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
-      await admin.from('st_strava_conexoes').delete().eq('user_id', userId);
+      await admin.from('corre_strava_conexoes').delete().eq('user_id', userId);
       return json({ ok: true });
     }
     default:

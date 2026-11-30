@@ -22,7 +22,7 @@ export default function EventForm() {
   useEffect(() => {
     if (!id) return;
     supabase
-      .from('st_events')
+      .from('corre_events')
       .select('*')
       .eq('id', id)
       .single()
@@ -36,12 +36,12 @@ export default function EventForm() {
       const payload = serialize(eventFields, values!);
       setSaving(true);
       if (id) {
-        const { error } = await supabase.from('st_events').update(payload).eq('id', id);
+        const { error } = await supabase.from('corre_events').update(payload).eq('id', id);
         if (error) throw error;
       } else {
         const slug = String(payload.name).toLowerCase().normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-') + '-' + Date.now().toString(36);
         const { data, error } = await supabase
-          .from('st_events')
+          .from('corre_events')
           .insert({ ...payload, slug, organizer_id: session!.user.id })
           .select('id')
           .single();
@@ -66,7 +66,7 @@ export default function EventForm() {
         text: t('Excluir'),
         style: 'destructive',
         onPress: async () => {
-          const { error } = await supabase.from('st_events').delete().eq('id', id!);
+          const { error } = await supabase.from('corre_events').delete().eq('id', id!);
           if (error) return Alert.alert(t('Erro'), error.message);
           router.dismissTo('/admin');
         },

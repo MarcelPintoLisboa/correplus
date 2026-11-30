@@ -16,29 +16,29 @@ import type {
 export const api = {
   async publishedEvents() {
     return unwrap(
-      await supabase.from('st_events').select('*').eq('status', 'published').order('event_date', { ascending: true }),
+      await supabase.from('corre_events').select('*').eq('status', 'published').order('event_date', { ascending: true }),
     ) as RaceEvent[];
   },
 
   async event(id: string) {
-    return unwrap(await supabase.from('st_events').select('*').eq('id', id).single()) as RaceEvent;
+    return unwrap(await supabase.from('corre_events').select('*').eq('id', id).single()) as RaceEvent;
   },
 
   async distances(eventId: string) {
     return unwrap(
-      await supabase.from('st_event_distances').select('*').eq('event_id', eventId).order('sort_order'),
+      await supabase.from('corre_event_distances').select('*').eq('event_id', eventId).order('sort_order'),
     ) as EventDistance[];
   },
 
   async pickups(eventId: string) {
     return unwrap(
-      await supabase.from('st_kit_pickups').select('*').eq('event_id', eventId).order('starts_at'),
+      await supabase.from('corre_kit_pickups').select('*').eq('event_id', eventId).order('starts_at'),
     ) as KitPickup[];
   },
 
   async sponsors(eventId: string) {
     const rows = unwrap(
-      await supabase.from('st_sponsors').select('*').eq('event_id', eventId).eq('active', true).order('sort_order'),
+      await supabase.from('corre_sponsors').select('*').eq('event_id', eventId).eq('active', true).order('sort_order'),
     ) as Sponsor[];
     const order = { master: 0, gold: 1, silver: 2, support: 3 };
     return rows.sort((a, b) => order[a.tier] - order[b.tier] || a.sort_order - b.sort_order);
@@ -47,7 +47,7 @@ export const api = {
   async posts(eventId: string) {
     return unwrap(
       await supabase
-        .from('st_posts')
+        .from('corre_posts')
         .select('*')
         .eq('event_id', eventId)
         .eq('published', true)
@@ -58,7 +58,7 @@ export const api = {
 
   async tips(eventId: string, raceDate?: string) {
     const rows = unwrap(
-      await supabase.from('st_tips').select('*').eq('event_id', eventId).eq('published', true).order('created_at'),
+      await supabase.from('corre_tips').select('*').eq('event_id', eventId).eq('published', true).order('created_at'),
     ) as Tip[];
     if (!raceDate) return rows;
     const days = Math.ceil((new Date(raceDate).getTime() - Date.now()) / 86_400_000);
@@ -71,26 +71,26 @@ export const api = {
    * senão, o plano geral da mesma distância + nível (ou qualquer um da distância).
    */
   async planFor(reg: Pick<Registration, 'event_id' | 'distance_id' | 'level' | 'user_id'>) {
-    const all = unwrap(await supabase.from('st_training_plans').select('*').eq('event_id', reg.event_id)) as TrainingPlan[];
+    const all = unwrap(await supabase.from('corre_training_plans').select('*').eq('event_id', reg.event_id)) as TrainingPlan[];
     const personal = all.find((p) => p.user_id === reg.user_id);
     // sem a coluna user_id (migração 0009 não rodada) todos são gerais
     const general = all.filter((p) => !p.user_id && (!reg.distance_id || p.distance_id === reg.distance_id));
     const plan = personal ?? general.find((p) => p.level === reg.level) ?? general[0];
     if (!plan) return null;
     const sessions = unwrap(
-      await supabase.from('st_training_sessions').select('*').eq('plan_id', plan.id).order('week').order('day_of_week'),
+      await supabase.from('corre_training_sessions').select('*').eq('plan_id', plan.id).order('week').order('day_of_week'),
     ) as TrainingSession[];
     return { plan, sessions };
   },
 
   async workouts(userId: string, eventId?: string | null) {
-    let q = supabase.from('st_workouts').select('*').eq('user_id', userId).order('performed_at', { ascending: true });
+    let q = supabase.from('corre_workouts').select('*').eq('user_id', userId).order('performed_at', { ascending: true });
     if (eventId) q = q.eq('event_id', eventId);
     return unwrap(await q) as Workout[];
   },
 
   async workout(id: string) {
-    return unwrap(await supabase.from('st_workouts').select('*').eq('id', id).single()) as Workout;
+    return unwrap(await supabase.from('corre_workouts').select('*').eq('id', id).single()) as Workout;
   },
 
   async register(params: {

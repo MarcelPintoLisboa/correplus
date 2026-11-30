@@ -17,16 +17,16 @@
 -- Rode no SQL Editor depois do 0004. Pode rodar de novo.
 -- =====================================================================
 
-alter table public.st_events add column if not exists acesso_horas_apos int default 24;
-alter table public.st_events drop constraint if exists st_events_acesso_horas_valido;
-alter table public.st_events add constraint st_events_acesso_horas_valido check (acesso_horas_apos is null or acesso_horas_apos between 1 and 8760);
-comment on column public.st_events.acesso_horas_apos is 'Horas após a largada em que os corredores perdem o acesso (vazio = nunca fecha)';
+alter table public.corre_events add column if not exists acesso_horas_apos int default 24;
+alter table public.corre_events drop constraint if exists st_events_acesso_horas_valido;
+alter table public.corre_events add constraint st_events_acesso_horas_valido check (acesso_horas_apos is null or acesso_horas_apos between 1 and 8760);
+comment on column public.corre_events.acesso_horas_apos is 'Horas após a largada em que os corredores perdem o acesso (vazio = nunca fecha)';
 
 -- corrida aberta para os corredores?
 create or replace function public.st_corrida_aberta(p_event_id uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
-    select 1 from public.st_events e
+    select 1 from public.corre_events e
      where e.id = p_event_id
        and (e.acesso_horas_apos is null or now() < e.event_date + make_interval(hours => e.acesso_horas_apos))
   )
@@ -36,7 +36,7 @@ $$;
 create or replace function public.st_is_registered(p_event_id uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select public.st_is_active()
-     and exists (select 1 from public.st_registrations r where r.event_id = p_event_id and r.user_id = auth.uid())
+     and exists (select 1 from public.corre_registrations r where r.event_id = p_event_id and r.user_id = auth.uid())
      and public.st_corrida_aberta(p_event_id)
 $$;
 
@@ -46,8 +46,8 @@ returns table (event_id uuid, name text, event_date timestamptz, logo_url text, 
 language sql stable security definer set search_path = public as $$
   select e.id, e.name, e.event_date, e.logo_url, e.primary_color,
          e.event_date + make_interval(hours => e.acesso_horas_apos)
-    from public.st_registrations r
-    join public.st_events e on e.id = r.event_id
+    from public.corre_registrations r
+    join public.corre_events e on e.id = r.event_id
    where r.user_id = auth.uid()
      and not public.st_corrida_aberta(e.id)
    order by e.event_date desc
@@ -61,7 +61,7 @@ create or replace function public.st_fechar_corridas_vencidas()
 returns int language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
-  update public.st_events set status = 'finished'
+  update public.corre_events set status = 'finished'
    where status = 'published' and not public.st_corrida_aberta(id);
   get diagnostics n = row_count;
   return n;

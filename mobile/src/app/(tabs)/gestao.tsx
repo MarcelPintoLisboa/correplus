@@ -30,10 +30,10 @@ export default function GestaoScreen() {
 
   const q = useAsync(async () => {
     const [events, registrations, leads, users] = await Promise.all([
-      supabase.from('st_events').select('*').order('event_date', { ascending: true }).then(unwrap) as Promise<RaceEvent[]>,
-      count('st_registrations'),
-      count('st_leads'),
-      count('st_usuarios'),
+      supabase.from('corre_events').select('*').order('event_date', { ascending: true }).then(unwrap) as Promise<RaceEvent[]>,
+      count('corre_registrations'),
+      count('corre_leads'),
+      count('corre_usuarios'),
     ]);
     return { events, registrations, leads, users };
   }, []);
@@ -76,7 +76,14 @@ export default function GestaoScreen() {
   }
 
   if (!isAdmin) return <Redirect href="/" />;
-  if (q.loading || !q.data) return <Loading />;
+  if (q.loading) return <Loading />;
+  if (!q.data) {
+    return (
+      <Screen>
+        <EmptyState icon="alert-circle" title={t('Não foi possível carregar')} message={q.error ? t(q.error) : undefined} action={t('Tentar de novo')} onAction={q.reload} />
+      </Screen>
+    );
+  }
 
   const { events } = q.data;
   const upcoming = events.find((e) => new Date(e.event_date) >= new Date()) ?? events[events.length - 1];

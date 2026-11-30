@@ -44,9 +44,9 @@ export default function ProfileScreen() {
     if (!profile) return;
     setSaving(true);
     const { error } = await supabase
-      .from('st_usuarios')
+      .from('corre_usuarios')
       .update({ full_name: name, phone, city, instagram: instagram ? `@${instagram.replace('@', '')}` : null, ...extra })
-      .eq('id', profile.id); // linha de st_usuarios
+      .eq('id', profile.id); // linha de corre_usuarios
     setSaving(false);
     if (error) return Alert.alert(t('Erro'), error.message);
     await refreshProfile();

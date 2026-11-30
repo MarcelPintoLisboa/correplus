@@ -56,27 +56,27 @@ Deno.serve(async (req) => {
   // 2) dados da corrida e do corredor (service role: leitura direta)
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const { data: ev } = await admin
-    .from('st_events')
+    .from('corre_events')
     .select('id,name,event_date,location_name,city,logo_url,cover_image_url,primary_color,secondary_color,website_url')
     .eq('id', eventId)
     .single();
   if (!ev) return json({ error: 'Corrida não encontrada' }, 404);
 
-  const { data: usuario } = await admin.from('st_usuarios').select('id,user_id,full_name').eq('email', email).maybeSingle();
+  const { data: usuario } = await admin.from('corre_usuarios').select('id,user_id,full_name').eq('email', email).maybeSingle();
   // distância: da inscrição (já tem conta) ou da associação pendente (1º acesso)
   let distance: string | null = null;
   if (usuario?.user_id) {
     const { data: reg } = await admin
-      .from('st_registrations')
-      .select('distance:st_event_distances(label)')
+      .from('corre_registrations')
+      .select('distance:corre_event_distances(label)')
       .eq('event_id', eventId)
       .eq('user_id', usuario.user_id)
       .maybeSingle();
     distance = (reg?.distance as { label?: string } | null)?.label ?? null;
   } else if (usuario?.id) {
     const { data: pend } = await admin
-      .from('st_inscricoes_pendentes')
-      .select('distance:st_event_distances(label)')
+      .from('corre_inscricoes_pendentes')
+      .select('distance:corre_event_distances(label)')
       .eq('event_id', eventId)
       .eq('usuario_id', usuario.id)
       .maybeSingle();

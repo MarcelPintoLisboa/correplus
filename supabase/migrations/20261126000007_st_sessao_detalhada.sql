@@ -15,15 +15,15 @@
 -- Rode no SQL Editor depois do 0001. Pode rodar de novo.
 -- =====================================================================
 
-alter table public.st_training_sessions add column if not exists duration_max_min int check (duration_max_min is null or duration_max_min > 0);
-alter table public.st_training_sessions add column if not exists warmup text;
-alter table public.st_training_sessions add column if not exists steps jsonb not null default '[]'::jsonb;
-alter table public.st_training_sessions add column if not exists treadmill_notes text;
+alter table public.corre_training_sessions add column if not exists duration_max_min int check (duration_max_min is null or duration_max_min > 0);
+alter table public.corre_training_sessions add column if not exists warmup text;
+alter table public.corre_training_sessions add column if not exists steps jsonb not null default '[]'::jsonb;
+alter table public.corre_training_sessions add column if not exists treadmill_notes text;
 
-comment on column public.st_training_sessions.duration_max_min is 'Duração máxima (min) — com duration_min forma a faixa exibida ao corredor';
-comment on column public.st_training_sessions.warmup is 'Instruções de aquecimento';
-comment on column public.st_training_sessions.steps is 'Etapas do treino (lista JSON: kind, title, distance_km, duration_min, pace, repeat, note)';
-comment on column public.st_training_sessions.treadmill_notes is 'Instruções extras para a esteira';
+comment on column public.corre_training_sessions.duration_max_min is 'Duração máxima (min) — com duration_min forma a faixa exibida ao corredor';
+comment on column public.corre_training_sessions.warmup is 'Instruções de aquecimento';
+comment on column public.corre_training_sessions.steps is 'Etapas do treino (lista JSON: kind, title, distance_km, duration_min, pace, repeat, note)';
+comment on column public.corre_training_sessions.treadmill_notes is 'Instruções extras para a esteira';
 
-alter table public.st_training_sessions drop constraint if exists st_training_sessions_steps_lista;
-alter table public.st_training_sessions add constraint st_training_sessions_steps_lista check (jsonb_typeof(steps) = 'array');
+alter table public.corre_training_sessions drop constraint if exists st_training_sessions_steps_lista;
+alter table public.corre_training_sessions add constraint st_training_sessions_steps_lista check (jsonb_typeof(steps) = 'array');

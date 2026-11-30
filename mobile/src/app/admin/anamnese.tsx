@@ -24,8 +24,8 @@ export default function AdminAnamnese() {
   const { eventId, userId } = useLocalSearchParams<{ eventId: string; userId: string }>();
   const q = useAsync(async () => {
     const [a, u] = await Promise.all([
-      supabase.from('st_anamneses').select('*').eq('event_id', eventId).eq('user_id', userId).maybeSingle(),
-      supabase.from('st_usuarios').select('full_name,email,phone').eq('user_id', userId).maybeSingle(),
+      supabase.from('corre_anamneses').select('*').eq('event_id', eventId).eq('user_id', userId).maybeSingle(),
+      supabase.from('corre_usuarios').select('full_name,email,phone').eq('user_id', userId).maybeSingle(),
     ]);
     return {
       row: a.data as { answers: Answers; route: Route; health: HealthSummary | null; safety_state: SafetyState; updated_at: string } | null,

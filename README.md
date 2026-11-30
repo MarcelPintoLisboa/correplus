@@ -4,7 +4,7 @@ App para organizadores de corrida e participantes, feito com **Expo (React Nativ
 
 | Corredor | Administrador (organiza as corridas) |
 |---|---|
-| Cria conta, inscreve-se na corrida (com código do kit, opcional) | **Controle de acesso** (`st_usuarios`): cadastra administradores pelo e-mail, ativa e desativa acessos |
+| Cria conta, inscreve-se na corrida (com código do kit, opcional) | **Controle de acesso** (`corre_usuarios`): cadastra administradores pelo e-mail, ativa e desativa acessos |
 | Home com a identidade da corrida (capa, cores, logo) e contagem regressiva | **Corridas de rua**: adicionar, editar (nome, logo, capa, cores, local, data) e excluir |
 | Plano de treino da sua distância e nível, com datas até a prova | **Gerar treinos**: planos por distância × nível até o dia da prova, editáveis |
 | Registra treinos diários com foto, km, tempo e pace | **Retirada de kits**: locais, datas e horários |
@@ -16,7 +16,7 @@ App para organizadores de corrida e participantes, feito com **Expo (React Nativ
 
 ```
 supabase/
-  migrations/20261126000001_st_schema.sql ← TODAS as tabelas (prefixo st_), funções, RLS e storage
+  migrations/20261126000001_st_schema.sql ← TODAS as tabelas (prefixo corre_), funções, RLS e storage
   migrations/20261126000002_st_demo.sql   ← botões Preencher/Limpar modelo (aba Admin)
   migrations/20261126000003_st_corredores.sql ← associar corredores à corrida (admin)
   migrations/20261126000004_st_gestores.sql   ← gestores (cada um com as suas corridas), comentários no mural
@@ -37,7 +37,7 @@ mobile/                                    ← app Expo (SDK 58, expo-router)
 
 ## 1. Banco de dados (Supabase)
 
-Todas as tabelas, funções e tipos do app começam com **`st_`**. O app usa o mesmo projeto Supabase do assistencia-ml, e nada `assistencia_*` é alterado.
+As tabelas do app começam com **`corre_`**; as funções, os tipos e o bucket começam com **`st_`**. O app usa o mesmo projeto Supabase do assistencia-ml, e nada `assistencia_*` é alterado.
 
 1. No painel do projeto, abra **SQL Editor → New query**.
 2. Cole **todo** o conteúdo de `supabase/migrations/20261126000001_st_schema.sql` e clique em **Run**. O script pode ser rodado mais de uma vez e também remove as tabelas antigas sem prefixo do app.
@@ -54,14 +54,15 @@ Todas as tabelas, funções e tipos do app começam com **`st_`**. O app usa o m
 11. Cole também `supabase/migrations/20261126000009_st_anamnese.sql` e clique em **Run**. O corredor responde a anamnese na aba **Treino** (objetivo, triagem de saúde, rotina, experiência e, se quiser, dados do relógio) e o app gera um plano de treino só dele até o dia da prova. Se a triagem apontar risco, o plano fica bloqueado. O gestor vê as respostas em **Corredores da corrida**.
 12. Cole também `supabase/migrations/20261126000010_st_encerramento.sql` e clique em **Run**. 24 horas depois da largada (prazo ajustável por corrida em **Personalizar corrida**) a corrida fecha para os corredores: eles deixam de ver o conteúdo e os Stories dela, mas os treinos continuam deles. O gestor segue vendo tudo, e a corrida passa para **Finalizada**.
 13. Cole também `supabase/migrations/20261126000011_st_strava.sql` e clique em **Run**. Ela guarda a conexão de cada corredor com o Strava (veja a seção "Strava").
+14. Banco que já existia com tabelas `st_*`: cole `supabase/migrations/20261130000018_corre_arrumar_tudo.sql` e clique em **Run** (ele já faz o que o 0016 e o 0017 fazem). Renomeia as tabelas para `corre_*`, corrige as funções e as regras de acesso e cria views `st_*` para quem ainda usa o app 1.0.9. A tabela do final deve mostrar tudo como `ok`. Depois publique de novo as Edge Functions (`supabase functions deploy st-strava st-boas-vindas`).
 
-> Rode os arquivos sempre nesta ordem: 0001 → 0002 → 0003 → 0004 → 0005 → 0006 → 0007 → 0008 → 0009 → 0010. Se rodar o 0001 de novo, rode os outros depois dele.
+> Rode os arquivos sempre nesta ordem: 0001 → 0002 → 0003 → 0004 → 0005 → 0006 → 0007 → 0008 → 0009 → 0010 → … → 0016. Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/st_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
 > ⚠️ No SQL Editor, cole apenas arquivos **.sql**. Os scripts `.cjs`/`.mjs` são ferramentas do computador e não rodam no Supabase.
 
-### Controle de acesso (`st_usuarios`)
+### Controle de acesso (`corre_usuarios`)
 | Coluna | Significado |
 |---|---|
 | `email` | e-mail de login, único |

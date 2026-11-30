@@ -44,7 +44,7 @@ export default function NewWorkout() {
     try {
       const photoUrl = photo ? await uploadImage(photo.uri, 'workouts', photo.mime) : null;
       const { data, error } = await supabase
-        .from('st_workouts')
+        .from('corre_workouts')
         .insert({
           user_id: session!.user.id,
           event_id: event?.id ?? null,
