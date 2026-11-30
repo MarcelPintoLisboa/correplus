@@ -27,6 +27,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { t } from '@/i18n';
 import { daysUntil, initials } from '@/lib/format';
 import { useAuth } from '@/providers/AuthProvider';
@@ -58,6 +59,7 @@ export function Screen({
   pullToRefresh?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const isDesktop = useIsDesktop();
   const { refreshProfile } = useAuth();
   const { reload: reloadEvents } = useActiveEvent();
   const [pulling, setPulling] = useState(false);
@@ -73,12 +75,15 @@ export function Screen({
     }
   }
 
-  const content = [padded && { paddingHorizontal: spacing.md }, { paddingBottom: bottomInset ? 120 : 24 }, style];
+  // desktop: conteúdo centralizado com largura máxima e sem espaço para a barra de abas de baixo
+  const content = isDesktop
+    ? [padded && { paddingHorizontal: spacing.xl }, { paddingBottom: 40, width: '100%' as const, maxWidth: 1100, alignSelf: 'center' as const }, style]
+    : [padded && { paddingHorizontal: spacing.md }, { paddingBottom: bottomInset ? 120 : 24 }, style];
   if (!scroll) return <View style={[styles.screen, content]}>{children}</View>;
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[{ paddingTop: insets.top + 8 }, content]}
+      contentContainerStyle={[{ paddingTop: isDesktop ? 28 : insets.top + 8 }, content]}
       showsVerticalScrollIndicator={false}
       alwaysBounceVertical={pullToRefresh}
       refreshControl={

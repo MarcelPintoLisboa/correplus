@@ -32,7 +32,8 @@ mobile/                                    ← app Expo (SDK 58, expo-router)
   src/app/(auth)      login e cadastro
   src/app/(tabs)      Início · Treino · Evolução · Comunidade · Corrida
   src/app/admin       área do administrador
-.github/workflows/build-apps.yml           ← gera APK e IPA e publica a Release
+desktop/                                   ← versão para computador (Electron com a versão web do app)
+.github/workflows/build-apps.yml           ← gera APK, IPA e instalador do Windows e publica a Release
 ```
 
 ## 1. Banco de dados (Supabase)
@@ -150,8 +151,11 @@ Para gerar o base64 no PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAll
 
 **Sem instalar nada:** o **Expo Go** (seção 2) também roda o app no iPhone. Com `npx expo start`, aperte `s` para entrar no modo Expo Go.
 
+### Desktop (Windows)
+O job **Desktop (Windows)** gera o `street-running-<versão>-windows-setup.exe`. Ele empacota a versão web do app (`expo export -p web`) num app Electron (pasta `desktop/`). Com a janela larga (a partir de 900 px), o app usa o **modelo desktop**: menu fixo do lado esquerdo, conteúdo centralizado e login numa coluna. No celular o layout não muda. Para gerar no seu PC: `cd desktop && npm install && npm run web && npm run dist`.
+
 ### Release
-Toda execução publica uma **GitHub Release** com o APK e o IPA para baixar direto, sem .zip. Pelo botão, ela sai como pré-lançamento `build-<número>`. Com uma tag (`git tag v1.0.1 && git push --tags`), sai como a versão oficial `v1.0.1`.
+Toda execução publica uma **GitHub Release** com o APK, o IPA e o instalador do Windows para baixar direto, sem .zip. Pelo botão, ela sai como pré-lançamento `build-<número>`. Com uma tag (`git tag v1.0.1 && git push --tags`), sai como a versão oficial `v1.0.1`.
 
 ### Alternativa: EAS Build (nuvem da Expo)
 O script `npm run setup:ios` / `setup:android`, em `mobile/`, gera os builds pela EAS, com login na Expo e na Apple. Ele é opcional e o workflow não depende dele.

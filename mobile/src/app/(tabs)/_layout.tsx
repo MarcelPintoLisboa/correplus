@@ -8,6 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/components/ui';
+import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { t as tr } from '@/i18n';
@@ -76,11 +77,13 @@ function TabItem({ tab, focused, accent, onPress }: { tab: (typeof TABS)[number]
 
 export default function TabsLayout() {
   const { session } = useAuth();
+  const isDesktop = useIsDesktop();
   if (!session) return <Redirect href="/login" />;
   return (
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
-      tabBar={(props) => <TabBar {...props} />}>
+      // no desktop o menu fica na lateral (DesktopSidebar, no layout raiz)
+      tabBar={(props) => (isDesktop ? null : <TabBar {...props} />)}>
       {TABS.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: tr(t.label) }} />
       ))}

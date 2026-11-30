@@ -5,8 +5,10 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { DesktopSidebar } from '@/components/DesktopSidebar';
 import { ForcePasswordChange } from '@/components/ForcePasswordChange';
 import { Loading } from '@/components/ui';
+import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { LanguageProvider } from '@/i18n';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';
@@ -20,6 +22,7 @@ function RootNavigator() {
   const { session, loading, profile } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const isDesktop = useIsDesktop();
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync().catch(() => {});
@@ -49,7 +52,12 @@ function RootNavigator() {
 
   const modal = { presentation: 'modal' as const, headerShown: false };
 
+  // modelo desktop (web com tela larga): menu fixo à esquerda em todas as telas logadas
+  const showSidebar = isDesktop && !!session && segments[0] !== '(auth)' && !profile?.trocar_senha;
+
   return (
+    <View style={{ flex: 1, flexDirection: showSidebar ? 'row' : 'column', backgroundColor: colors.bg }}>
+    {showSidebar ? <DesktopSidebar /> : null}
     <View style={{ flex: 1 }}>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
@@ -68,6 +76,7 @@ function RootNavigator() {
       <Stack.Screen name="anamnese" options={modal} />
       <Stack.Screen name="admin" />
     </Stack>
+    </View>
     {/* 1º acesso com senha provisória: cobre o app até a pessoa criar a própria senha */}
     {session && profile?.trocar_senha ? (
       <View style={StyleSheet.absoluteFill}>

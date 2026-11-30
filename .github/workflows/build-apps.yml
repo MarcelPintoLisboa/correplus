@@ -276,13 +276,63 @@ jobs:
           path: dist/*.ipa
           if-no-files-found: error
 
+  # ================================================================== DESKTOP
+  # Instalador para Windows (.exe): app Electron com a versão web (modelo desktop, menu lateral)
+  desktop:
+    name: Desktop (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Instalar dependências do app
+        working-directory: mobile
+        run: npm ci
+
+      - name: Versão do app
+        id: versao
+        working-directory: mobile
+        run: echo "v=$(node -p "require('./app.json').expo.version")" >> "$GITHUB_OUTPUT"
+
+      - name: Gerar versão web
+        working-directory: mobile
+        run: npx expo export -p web --output-dir ../desktop/web
+        env:
+          CI: 1
+
+      - name: Gerar instalador (.exe)
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install --no-audit --no-fund
+          npm pkg set version="${{ steps.versao.outputs.v }}"
+          npx electron-builder --win nsis --publish never
+          mkdir -p ../dist
+          cp dist/*.exe ../dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: dist/*.exe
+          if-no-files-found: error
+
   # ================================================================== RELEASE
-  # Toda execução publica uma Release com o APK e o IPA para download direto (sem .zip):
+  # Toda execução publica uma Release com o APK, o IPA e o instalador do Windows para download direto (sem .zip):
   #   tag v* (ex.: v1.0.0) → Release oficial "v1.0.0"
   #   Run workflow         → Release de teste "build-<número>" (marcada como pré-lançamento)
   release:
     name: Publicar Release
-    needs: [android, ios]
+    needs: [android, ios, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -318,3 +368,4 @@ jobs:
             **Como instalar**
             - **Android:** baixe o `.apk` abaixo direto no celular e abra (permita *instalar apps desconhecidos*). Se já tiver uma versão com outra assinatura, desinstale antes.
             - **iPhone:** baixe o `.ipa` no PC e instale pelo **Sideloadly** com seu Apple ID (versão sem assinatura vale 7 dias).
+            - **Windows:** baixe o `-windows-setup.exe` e abra. Se o Windows mostrar "O Windows protegeu o computador", clique em *Mais informações → Executar assim mesmo* (o instalador não tem certificado pago).

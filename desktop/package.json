@@ -1,0 +1,36 @@
+{
+  "name": "corre-mais-desktop",
+  "productName": "Corre+",
+  "version": "1.0.11",
+  "description": "Corre+ para computador (modelo desktop com menu lateral)",
+  "author": "Corre+",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "web": "cd ../mobile && npx expo export -p web --output-dir ../desktop/web",
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.streetrunning.desktop",
+    "productName": "Corre+",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "web/**/*"],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Corre+",
+      "artifactName": "street-running-${version}-windows-setup.${ext}"
+    }
+  }
+}
