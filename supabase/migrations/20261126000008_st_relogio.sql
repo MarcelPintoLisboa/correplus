@@ -16,13 +16,13 @@ alter table public.corre_workouts add column if not exists external_id text;
 alter table public.corre_workouts add column if not exists max_hr int;
 alter table public.corre_workouts add column if not exists calories int;
 
-alter table public.corre_workouts drop constraint if exists st_workouts_source_valida;
-alter table public.corre_workouts add constraint st_workouts_source_valida
+alter table public.corre_workouts drop constraint if exists corre_workouts_source_valida;
+alter table public.corre_workouts add constraint corre_workouts_source_valida
   check (source in ('manual', 'apple_health', 'health_connect'));
 
 comment on column public.corre_workouts.source is 'manual | apple_health (Apple Watch/Saúde) | health_connect (Android)';
 comment on column public.corre_workouts.external_id is 'Identificador do treino no Saúde/Health Connect (evita importar duas vezes)';
 
 -- o mesmo treino do relógio não entra duas vezes para a mesma pessoa
-create unique index if not exists idx_st_workouts_externo on public.corre_workouts(user_id, source, external_id)
+create unique index if not exists idx_corre_workouts_externo on public.corre_workouts(user_id, source, external_id)
   where external_id is not null;

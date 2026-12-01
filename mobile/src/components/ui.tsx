@@ -226,16 +226,22 @@ export function FadeIn({ children, delay = 0 }: { children: ReactNode; delay?: n
 }
 
 // ---------------------------------------------------------------- Inputs
-export function Input({ label, icon, style, ...props }: TextInputProps & { label?: string; icon?: IconName }) {
+/**
+ * Campo de texto. `error` pinta a borda de vermelho e mostra a mensagem embaixo.
+ * Campos de senha (secureTextEntry) ganham o olho para mostrar/esconder o que foi digitado.
+ */
+export function Input({ label, icon, style, error, secureTextEntry, ...props }: TextInputProps & { label?: string; icon?: IconName; error?: string | null }) {
   const [focused, setFocused] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   return (
     <View style={{ marginBottom: spacing.md }}>
       {label ? <Text style={styles.label}>{t(label)}</Text> : null}
-      <View style={[styles.inputWrap, focused && { borderColor: colors.primary }]}>
-        {icon ? <Ionicons name={icon} size={18} color={colors.textMuted} style={{ marginRight: 8 }} /> : null}
+      <View style={[styles.inputWrap, focused && { borderColor: colors.primary }, !!error && { borderColor: colors.danger }]}>
+        {icon ? <Ionicons name={icon} size={18} color={error ? colors.danger : colors.textMuted} style={{ marginRight: 8 }} /> : null}
         <TextInput
           placeholderTextColor={colors.textDim}
           {...props}
+          secureTextEntry={secureTextEntry && !showPassword}
           placeholder={props.placeholder ? t(props.placeholder) : undefined}
           onFocus={(e) => {
             setFocused(true);
@@ -247,7 +253,23 @@ export function Input({ label, icon, style, ...props }: TextInputProps & { label
           }}
           style={[styles.input, props.multiline && { minHeight: 90, textAlignVertical: 'top', paddingTop: 12 }, style]}
         />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setShowPassword((v) => !v)}
+            hitSlop={10}
+            style={{ paddingLeft: 8, paddingVertical: 6 }}
+            accessibilityRole="button"
+            accessibilityLabel={t(showPassword ? 'Esconder senha' : 'Mostrar senha')}>
+            <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
       </View>
+      {error ? (
+        <View style={styles.inputError}>
+          <Ionicons name="alert-circle" size={14} color={colors.danger} />
+          <Text style={styles.inputErrorText}>{t(error)}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -398,6 +420,8 @@ export const styles = themed(() => StyleSheet.create({
   label: { ...font.tiny, color: colors.textMuted, marginBottom: 6 },
   inputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bgElevated, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 14 },
   input: { flex: 1, color: colors.text, fontSize: 16, paddingVertical: 14 },
+  inputError: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  inputErrorText: { flex: 1, color: colors.danger, fontSize: 13, fontWeight: '600' },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1.5, marginRight: 8 },
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, alignSelf: 'flex-start' },
   empty: { alignItems: 'center', padding: spacing.xl, marginTop: spacing.lg },

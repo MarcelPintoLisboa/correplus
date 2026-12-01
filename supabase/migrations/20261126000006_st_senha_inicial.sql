@@ -18,25 +18,25 @@
 alter table public.corre_usuarios add column if not exists trocar_senha boolean not null default false;
 comment on column public.corre_usuarios.trocar_senha is 'true = entrou com senha provisória e precisa criar a própria senha';
 
-create or replace function public.st_criar_usuario(
+create or replace function public.corre_criar_usuario(
   p_email text,
   p_full_name text,
-  p_role public.st_papel,
+  p_role public.corre_papel,
   p_password text
 ) returns json
 language plpgsql security definer set search_path = public, extensions as $fn$
 declare
   v_email text := lower(trim(p_email));
   v_name  text := coalesce(nullif(trim(p_full_name), ''), split_part(lower(trim(p_email)), '@', 1));
-  v_role  public.st_papel := p_role;
+  v_role  public.corre_papel := p_role;
   v_uid   uuid;
   v_status text := 'criado';
   v_u public.corre_usuarios;
 begin
-  if not public.st_is_admin() then
+  if not public.corre_is_admin() then
     raise exception 'Somente administradores cadastram usuários';
   end if;
-  if not public.st_is_admin_geral() then
+  if not public.corre_is_admin_geral() then
     v_role := 'athlete';  -- gestor cadastra apenas corredores
   end if;
   if v_email !~ '^\S+@\S+\.\S+$' then raise exception 'E-mail inválido'; end if;
@@ -77,13 +77,13 @@ begin
 end;
 $fn$;
 
-revoke all on function public.st_criar_usuario(text, text, public.st_papel, text) from public, anon;
-grant execute on function public.st_criar_usuario(text, text, public.st_papel, text) to authenticated;
+revoke all on function public.corre_criar_usuario(text, text, public.corre_papel, text) from public, anon;
+grant execute on function public.corre_criar_usuario(text, text, public.corre_papel, text) to authenticated;
 
 -- chamado pelo app depois que a pessoa cria a própria senha
-create or replace function public.st_senha_trocada()
+create or replace function public.corre_senha_trocada()
 returns void language sql security definer set search_path = public as $$
   update public.corre_usuarios set trocar_senha = false where user_id = auth.uid();
 $$;
-revoke all on function public.st_senha_trocada() from public, anon;
-grant execute on function public.st_senha_trocada() to authenticated;
+revoke all on function public.corre_senha_trocada() from public, anon;
+grant execute on function public.corre_senha_trocada() to authenticated;

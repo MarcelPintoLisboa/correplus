@@ -6,9 +6,9 @@ import { BackHeader } from '@/components/Header';
 import { Card, EmptyState, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { t } from '@/i18n';
-import { summaryRows, type Answers, type Route, type SafetyState } from '@/lib/anamnese';
+import { summaryRows, type Answers, type HealthSummaryLegado, type Route, type SafetyState } from '@/lib/anamnese';
 import { formatDateTime } from '@/lib/format';
-import type { HealthSummary } from '@/lib/health.types';
+
 import { supabase } from '@/lib/supabase';
 import { alpha, colors, font, radius, themed } from '@/theme';
 
@@ -28,7 +28,7 @@ export default function AdminAnamnese() {
       supabase.from('corre_usuarios').select('full_name,email,phone').eq('user_id', userId).maybeSingle(),
     ]);
     return {
-      row: a.data as { answers: Answers; route: Route; health: HealthSummary | null; safety_state: SafetyState; updated_at: string } | null,
+      row: a.data as { answers: Answers; route: Route; health: HealthSummaryLegado | null; safety_state: SafetyState; updated_at: string } | null,
       user: u.data as { full_name: string | null; email: string | null; phone: string | null } | null,
     };
   }, [eventId, userId]);

@@ -4,14 +4,24 @@ import type { ComponentRef, Ref } from 'react';
 import { Text, View } from 'react-native';
 
 import { formatDate, formatDuration, formatKm, formatPace } from '@/lib/format';
-import type { RaceEvent, Workout } from '@/lib/types';
+import type { RaceEvent, Sponsor, Workout } from '@/lib/types';
 
 import { EvolutionChart, type ChartPoint } from './charts';
 import { t, tn } from '@/i18n';
 
 const APP_LOGO = require('../../assets/images/logo.png');
 
-export type ShareMetric = 'distance' | 'time' | 'pace' | 'chart';
+export type ShareMetric = 'distance' | 'time' | 'pace' | 'chart' | 'sponsors';
+
+/** quantos patrocinadores cabem na faixa do post */
+export const MAX_SPONSORS_NO_POST = 5;
+
+/** "@marca", "marca" ou "instagram.com/marca" → "@marca" (vazio → null) */
+export function instagramHandle(raw?: string | null) {
+  if (!raw) return null;
+  const nome = raw.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@+/, '');
+  return nome ? `@${nome}` : null;
+}
 
 export type ShareCardRef = ComponentRef<typeof View>;
 
@@ -26,13 +36,16 @@ interface Props {
   daysToRace?: number | null;
   show: Record<ShareMetric, boolean>;
   chartMode: 'pace' | 'km';
+  /** patrocinadores ativos da corrida, já na ordem de destaque */
+  sponsors?: Sponsor[];
 }
 
 /**
  * Arte 9:16 (formato Stories) capturada pelo react-native-view-shot.
  * Foto de fundo + métricas + gráfico da evolução até a prova.
  */
-export function ShareCard({ ref, workout, event, history, photoUri, width, athleteName, daysToRace, show, chartMode }: Props) {
+export function ShareCard({ ref, workout, event, history, photoUri, width, athleteName, daysToRace, show, chartMode, sponsors = [] }: Props) {
+  const marcas = show.sponsors ? sponsors.slice(0, MAX_SPONSORS_NO_POST) : [];
   const height = width * (16 / 9);
   const c1 = event?.primary_color ?? '#C7F753';
   const c2 = event?.secondary_color ?? '#24463A';
@@ -98,6 +111,34 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
               invert={chartMode === 'pace'}
               showLabels={false}
             />
+          </View>
+        ) : null}
+
+        {/* Patrocinadores: logo + @ do Instagram cadastrado em cada marca */}
+        {marcas.length ? (
+          <View style={{ marginTop: 14 * s }}>
+            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 9 * s, fontWeight: '800', letterSpacing: 2, marginBottom: 6 * s }}>{t('PATROCÍNIO')}</Text>
+            <View style={{ flexDirection: 'row', gap: 8 * s }}>
+              {marcas.map((m) => {
+                const arroba = instagramHandle(m.instagram);
+                return (
+                  <View key={m.id} style={{ flex: 1, maxWidth: 66 * s, alignItems: 'center' }}>
+                    <View style={{ width: '100%', aspectRatio: 1.6, borderRadius: 10 * s, backgroundColor: '#fff', padding: 5 * s, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                      {m.logo_url ? (
+                        <Image source={{ uri: m.logo_url }} style={{ width: '100%', height: '100%' }} contentFit="contain" cachePolicy="memory-disk" />
+                      ) : (
+                        <Text style={{ color: '#0C1511', fontWeight: '900', fontSize: 9 * s, textAlign: 'center' }} numberOfLines={2}>{m.name}</Text>
+                      )}
+                    </View>
+                    {arroba ? (
+                      <Text style={{ color: '#fff', fontSize: 8 * s, fontWeight: '700', marginTop: 3 * s }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                        {arroba}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
           </View>
         ) : null}
 

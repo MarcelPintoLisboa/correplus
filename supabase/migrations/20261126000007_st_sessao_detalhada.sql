@@ -25,5 +25,5 @@ comment on column public.corre_training_sessions.warmup is 'Instruções de aque
 comment on column public.corre_training_sessions.steps is 'Etapas do treino (lista JSON: kind, title, distance_km, duration_min, pace, repeat, note)';
 comment on column public.corre_training_sessions.treadmill_notes is 'Instruções extras para a esteira';
 
-alter table public.corre_training_sessions drop constraint if exists st_training_sessions_steps_lista;
-alter table public.corre_training_sessions add constraint st_training_sessions_steps_lista check (jsonb_typeof(steps) = 'array');
+alter table public.corre_training_sessions drop constraint if exists corre_training_sessions_steps_lista;
+alter table public.corre_training_sessions add constraint corre_training_sessions_steps_lista check (jsonb_typeof(steps) = 'array');

@@ -1,13 +1,13 @@
 {
   "name": "corre-mais-desktop",
   "productName": "Corre+",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "description": "Corre+ para computador (modelo desktop com menu lateral)",
   "author": "Corre+",
   "private": true,
   "main": "main.js",
   "scripts": {
-    "web": "cd ../mobile && npx expo export -p web --output-dir ../desktop/web",
+    "web": "cd ../mobile && npx expo export -p web --output-dir ../desktop/web && cd ../desktop && node prepare-web.js",
     "start": "electron .",
     "dist": "electron-builder --win nsis --publish never"
   },

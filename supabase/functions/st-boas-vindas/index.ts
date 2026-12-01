@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
   const asCaller = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
   });
-  const { data: canManage, error: permError } = await asCaller.rpc('st_can_manage_event', { p_event_id: eventId });
+  const { data: canManage, error: permError } = await asCaller.rpc('corre_can_manage_event', { p_event_id: eventId });
   if (permError || !canManage) return json({ error: 'Sem permissão para esta corrida' }, 403);
 
   // 2) dados da corrida e do corredor (service role: leitura direta)

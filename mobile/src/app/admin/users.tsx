@@ -76,7 +76,7 @@ export default function UsersScreen() {
     if (!/^\S+@\S+\.\S+$/.test(email)) return Alert.alert(t('Informe um e-mail válido'));
     if (password.length < 6) return Alert.alert(t('A senha deve ter pelo menos 6 caracteres'));
     setSaving(true);
-    const { data, error } = await supabase.rpc('st_criar_usuario', {
+    const { data, error } = await supabase.rpc('corre_criar_usuario', {
       p_email: email,
       p_full_name: form.full_name.trim(),
       p_role: isAdminGeral ? form.role : 'athlete',

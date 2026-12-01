@@ -23,11 +23,11 @@ supabase/
   migrations/20261126000005_st_atualizacoes.sql ← feed de atualizações das corridas no Início
   migrations/20261126000006_st_senha_inicial.sql ← cadastro de usuário com senha inicial
   migrations/20261126000007_st_sessao_detalhada.sql ← sessões de treino com etapas, aquecimento e esteira
-  migrations/20261126000008_st_relogio.sql ← treinos importados do relógio (Apple Saúde / Health Connect)
+  migrations/20261126000008_st_relogio.sql ← colunas extras dos treinos (a importação do relógio foi removida)
   migrations/20261126000009_st_anamnese.sql ← anamnese do corredor + plano de treino pessoal gerado automaticamente
   migrations/20261126000010_st_encerramento.sql ← corrida fecha para os corredores 24 h após a largada
-  migrations/20261126000011_st_strava.sql      ← importar corridas pelo Strava (Apple Watch sem conta paga)
-  st_reset.sql                             ← apaga todos os dados do app (recomeçar do zero)
+  migrations/20261126000011_st_strava.sql      ← antiga integração com o Strava (removida pelo 0020)
+  corre_reset.sql                             ← apaga todos os dados do app (recomeçar do zero)
 mobile/                                    ← app Expo (SDK 58, expo-router)
   src/app/(auth)      login e cadastro
   src/app/(tabs)      Início · Treino · Evolução · Comunidade · Corrida
@@ -38,7 +38,7 @@ desktop/                                   ← versão para computador (Electron
 
 ## 1. Banco de dados (Supabase)
 
-As tabelas do app começam com **`corre_`**; as funções, os tipos e o bucket começam com **`st_`**. O app usa o mesmo projeto Supabase do assistencia-ml, e nada `assistencia_*` é alterado.
+Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipos, triggers e o bucket de fotos `corre_media`. Não existe mais nada com `st_`. O app usa o mesmo projeto Supabase do assistencia-ml, e nada `assistencia_*` é alterado.
 
 1. No painel do projeto, abra **SQL Editor → New query**.
 2. Cole **todo** o conteúdo de `supabase/migrations/20261126000001_st_schema.sql` e clique em **Run**. O script pode ser rodado mais de uma vez e também remove as tabelas antigas sem prefixo do app.
@@ -51,15 +51,20 @@ As tabelas do app começam com **`corre_`**; as funções, os tipos e o bucket c
 7. Cole também `supabase/migrations/20261126000005_st_atualizacoes.sql` e clique em **Run**. Tudo o que o gestor adicionar ou alterar numa corrida (publicações, patrocinadores, kits, distâncias, dicas, planos e dados da corrida) aparece no **Início** dos corredores associados, com a marcação **Novo**.
 8. Cole também `supabase/migrations/20261126000006_st_senha_inicial.sql` e clique em **Run**. Assim o administrador cadastra gestores e corredores já com uma **senha inicial** (digitada ou gerada), e a pessoa entra direto no app com e-mail + senha.
 9. Cole também `supabase/migrations/20261126000007_st_sessao_detalhada.sql` e clique em **Run**. As sessões dos planos de treino ganham faixa de duração, aquecimento, etapas (aquecimento, tiros, recuperação…) e instruções para esteira, que o corredor vê na tela de detalhe do treino.
-10. Cole também `supabase/migrations/20261126000008_st_relogio.sql` e clique em **Run**. Cada corredor pode importar as corridas do próprio relógio (Apple Watch pelo app Saúde no iPhone; Galaxy Watch, Pixel Watch, Garmin etc. pelo Health Connect no Android), com distância, tempo, pace, frequência cardíaca e calorias. No iPhone, o acesso ao Saúde exige o app assinado com conta de desenvolvedor Apple (ou instalado pela App Store).
-11. Cole também `supabase/migrations/20261126000009_st_anamnese.sql` e clique em **Run**. O corredor responde a anamnese na aba **Treino** (objetivo, triagem de saúde, rotina, experiência e, se quiser, dados do relógio) e o app gera um plano de treino só dele até o dia da prova. Se a triagem apontar risco, o plano fica bloqueado. O gestor vê as respostas em **Corredores da corrida**.
+10. Cole também `supabase/migrations/20261126000008_st_relogio.sql` e clique em **Run**. Ele cria colunas extras nos treinos (origem, frequência cardíaca, calorias). O app não importa mais do relógio, mas as migrações seguintes dependem dessas colunas.
+11. Cole também `supabase/migrations/20261126000009_st_anamnese.sql` e clique em **Run**. O corredor responde a anamnese na aba **Treino** (objetivo, triagem de saúde, rotina, experiência e histórico de corrida, tudo informado pelo corredor) e o app gera um plano de treino só dele até o dia da prova. Se a triagem apontar risco, o plano fica bloqueado. O gestor vê as respostas em **Corredores da corrida**.
 12. Cole também `supabase/migrations/20261126000010_st_encerramento.sql` e clique em **Run**. 24 horas depois da largada (prazo ajustável por corrida em **Personalizar corrida**) a corrida fecha para os corredores: eles deixam de ver o conteúdo e os Stories dela, mas os treinos continuam deles. O gestor segue vendo tudo, e a corrida passa para **Finalizada**.
-13. Cole também `supabase/migrations/20261126000011_st_strava.sql` e clique em **Run**. Ela guarda a conexão de cada corredor com o Strava (veja a seção "Strava").
-14. Banco que já existia com tabelas `st_*`: cole `supabase/migrations/20261130000018_corre_arrumar_tudo.sql` e clique em **Run** (ele já faz o que o 0016 e o 0017 fazem). Renomeia as tabelas para `corre_*`, corrige as funções e as regras de acesso e cria views `st_*` para quem ainda usa o app 1.0.9. A tabela do final deve mostrar tudo como `ok`. Depois publique de novo as Edge Functions (`supabase functions deploy st-strava st-boas-vindas`).
+13. Cole também `supabase/migrations/20261126000011_st_strava.sql` e clique em **Run** (a integração com o Strava foi removida depois, pelo 0020; o arquivo fica para manter a ordem).
+14. Banco que já existia com tabelas `st_*`: cole `supabase/migrations/20261130000018_corre_arrumar_tudo.sql` e clique em **Run** (ele já faz o que o 0016 e o 0017 fazem). Renomeia as tabelas para `corre_*`, corrige as funções e as regras de acesso e cria views `st_*` para quem ainda usa o app 1.0.9. A tabela do final deve mostrar tudo como `ok`. 15. Cole `supabase/migrations/20261201000019_corre_remover_st.sql` e clique em **Run**. Ele apaga tudo o que ainda tem `st_` (views da ponte, funções, tipos, triggers, índices, policies, agendamento), cria o bucket `corre_media` e a função que o login usa para dizer "e-mail não cadastrado". A tabela do final deve mostrar tudo como `ok` (menos as fotos, que são movidas no passo seguinte). **Os apps até a versão 1.0.11 param de funcionar depois dele.**
+16. Mova as fotos do bucket antigo: no terminal, na pasta do projeto, rode `$env:SUPABASE_SERVICE_ROLE_KEY = "<chave service_role>"; node supabase/scripts/mover-fotos.mjs` (a chave fica em Project Settings → API Keys). O script copia as fotos para `corre_media`, troca os links nas tabelas e apaga o `st_media`.
+17. Cole `supabase/migrations/20261201000020_corre_remover_strava.sql` e clique em **Run**. Ele apaga as tabelas do Strava (o app não importa mais do Strava nem do Apple Saúde / Health Connect).
+18. Cole `supabase/migrations/20261201000021_corre_limpeza_final_st.sql` e clique em **Run**. Limpeza final: apaga o que ainda tiver `st_` no banco e lista no fim o que sobrou (o esperado é "nada"). Se o bucket `st_media` ainda tiver fotos, rode antes o passo 16.
+19. Cole `supabase/migrations/20261201000022_corre_atualizacoes_vistas.sql` e clique em **Run**. Ele guarda no banco até quando cada pessoa já viu as atualizações (a marcação **Novo** do Início vale em todos os aparelhos e no computador).
+20. Edge Functions: publique de novo a de boas-vindas (`supabase functions deploy st-boas-vindas`) e apague a do Strava (`supabase functions delete st-strava`).
 
-> Rode os arquivos sempre nesta ordem: 0001 → 0002 → 0003 → 0004 → 0005 → 0006 → 0007 → 0008 → 0009 → 0010 → … → 0016. Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015 e depois o 0019, o 0020, o 0021 e o 0022 (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
-Para apagar todos os dados e recomeçar do zero, rode `supabase/st_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
+Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
 > ⚠️ No SQL Editor, cole apenas arquivos **.sql**. Os scripts `.cjs`/`.mjs` são ferramentas do computador e não rodam no Supabase.
 
@@ -160,27 +165,6 @@ Toda execução publica uma **GitHub Release** com o APK, o IPA e o instalador d
 ### Alternativa: EAS Build (nuvem da Expo)
 O script `npm run setup:ios` / `setup:android`, em `mobile/`, gera os builds pela EAS, com login na Expo e na Apple. Ele é opcional e o workflow não depende dele.
 
-## Strava: corridas do Apple Watch sem conta de desenvolvedor (opcional)
-
-Instalado pelo Sideloadly com Apple ID gratuito, o iPhone não libera o Apple Saúde (HealthKit) para o app.
-A alternativa é o Strava: o Apple Watch (e Garmin, Coros, Polar…) sincroniza com o Strava e o app importa as corridas de lá.
-Funciona no iPhone e no Android, em qualquer forma de instalação.
-
-1. Em [strava.com/settings/api](https://www.strava.com/settings/api), crie o app da API:
-   - **Application Name**: Street Running · **Category**: Training · **Website**: qualquer site seu
-   - **Authorization Callback Domain**: `eoowbybfrbmjxcjfniuu.supabase.co`
-   Anote o **Client ID** e o **Client Secret**.
-2. No Supabase, em **Edge Functions → Secrets**, cadastre `STRAVA_CLIENT_ID` e `STRAVA_CLIENT_SECRET`.
-3. Publique a função `supabase/functions/st-strava` **sem verificação de JWT** (o Strava chama o retorno do login sem token):
-   `npx supabase functions deploy st-strava --project-ref eoowbybfrbmjxcjfniuu --no-verify-jwt`
-4. Rode a migração `20261126000011_st_strava.sql`.
-5. No app: **Evolução → Importar do relógio → Strava → Conectar Strava** (ou na anamnese, **Conectar Strava**).
-
-No Apple Watch, o corredor precisa ter o app do Strava no iPhone com a sincronização do Saúde ativada
-(Strava → Configurações → Aplicativos, serviços e dispositivos → Saúde) ou gravar a corrida pelo Strava no relógio.
-Limite do Strava: um app novo conecta só 1 atleta (você). Em strava.com/settings/api dá para subir para 10 sem revisão;
-acima disso, envie o app para a revisão do Strava (formulário do programa de API ou developers@strava.com), que pode levar semanas.
-
 ## E-mail de boas-vindas (opcional)
 
 Quando o gestor associa um corredor a uma corrida, o app chama a Edge Function `st-boas-vindas`, que envia um e-mail com o logo, o nome, as cores, a data e o local da corrida. Sem configurar, a associação funciona normalmente e o app só avisa que o e-mail não saiu.
@@ -198,4 +182,14 @@ Quando o gestor associa um corredor a uma corrida, o app chama a Edge Function `
 
 O app gera a arte no formato Stories (1080×1920). Ela traz foto, distância, tempo, pace e o gráfico da evolução, que acumula o histórico de treinos até a data da prova. A legenda com as hashtags da corrida é **copiada automaticamente**. Depois, o compartilhamento nativo abre o Instagram com a imagem pronta, ou a imagem é salva na galeria.
 
+Se a corrida tiver patrocinadores, a arte ganha a faixa **PATROCÍNIO** com o logo e o @ do Instagram de cada marca (campo **Instagram** no cadastro do patrocinador), e a legenda ganha a linha "Patrocínio: @marca1 @marca2".
+
 O Instagram não permite que apps publiquem direto no perfil pessoal de um usuário. A publicação 100% automática só existe na Graph API, para contas Business/Creator, e exige app aprovado pela Meta. O fluxo atual deixa tudo pronto, e o usuário só confirma.
+
+### Publicar direto nos Stories (recomendado)
+Com o **Facebook App ID** configurado, o botão vira **Publicar nos Stories**: o app abre o Instagram já no editor de Stories com a arte carregada, e a pessoa só toca em publicar. Funciona com qualquer conta, no iPhone e no Android, sem revisão da Meta.
+
+1. Em [developers.facebook.com](https://developers.facebook.com/apps), crie um app (tipo **Outro → Nenhum/Consumidor**) com qualquer nome, por exemplo "Corre+".
+2. Copie o **ID do app** (App ID) que aparece no topo do painel.
+3. Coloque em `mobile/app.json` → `expo.extra.facebookAppId` (ex.: `"facebookAppId": "1234567890"`).
+4. Gere uma versão nova do app. Sem o App ID, o botão continua como **Postar no Instagram** (menu de compartilhar do celular).

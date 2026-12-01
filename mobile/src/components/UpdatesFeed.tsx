@@ -44,11 +44,20 @@ export function useUpdates(registrations: Registration[], limit = 30) {
   const ids = registrations.map((r) => r.event_id);
   const [seenAt, setSeenAt] = useState<string | null>(null);
 
+  // "visto até" fica no banco (vale em todos os aparelhos); o do aparelho é a reserva
   useFocusEffect(
     useCallback(() => {
-      AsyncStorage.getItem(seenKey(uid))
-        .then((v) => setSeenAt(v ?? '1970-01-01T00:00:00Z'))
-        .catch(() => setSeenAt('1970-01-01T00:00:00Z'));
+      (async () => {
+        const local = await AsyncStorage.getItem(seenKey(uid)).catch(() => null);
+        let remoto: string | null = null;
+        if (uid) {
+          const { data } = await supabase.from('corre_atualizacoes_vistas').select('visto_em').eq('user_id', uid).maybeSingle();
+          remoto = (data?.visto_em as string | undefined) ?? null;
+        }
+        // usa o mais recente dos dois
+        const vezes = [remoto, local].filter((v): v is string => !!v).map((v) => new Date(v).getTime()).filter((n) => !Number.isNaN(n));
+        setSeenAt(vezes.length ? new Date(Math.max(...vezes)).toISOString() : '1970-01-01T00:00:00Z');
+      })().catch(() => setSeenAt('1970-01-01T00:00:00Z'));
     }, [uid, setSeenAt]),
   );
 
@@ -70,6 +79,12 @@ export function useUpdates(registrations: Registration[], limit = 30) {
     const now = new Date().toISOString();
     setSeenAt(now);
     AsyncStorage.setItem(seenKey(uid), now).catch(() => {});
+    if (uid) {
+      supabase
+        .from('corre_atualizacoes_vistas')
+        .upsert({ user_id: uid, visto_em: now, updated_at: now }, { onConflict: 'user_id' })
+        .then(() => {}, () => {});
+    }
   }, [uid, setSeenAt]);
 
   const items = q.data ?? [];

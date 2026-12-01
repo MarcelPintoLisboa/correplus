@@ -15,10 +15,10 @@
 
 -- ------------------------------------------------------------------ permissões
 -- gestor só gerencia as corridas que criou; admin geral gerencia todas
-create or replace function public.st_can_manage_event(p_event_id uuid)
+create or replace function public.corre_can_manage_event(p_event_id uuid)
 returns boolean language sql stable security definer set search_path = public as $$
-  select public.st_is_admin_geral()
-      or (public.st_is_admin()
+  select public.corre_is_admin_geral()
+      or (public.corre_is_admin()
           and exists (select 1 from public.corre_events e where e.id = p_event_id and e.organizer_id = auth.uid()));
 $$;
 
@@ -28,23 +28,23 @@ from auth.users u
 where e.organizer_id is null and lower(u.email) = 'mapl11@hotmail.com';
 
 -- o gestor que cria a corrida é sempre o dono
-create or replace function public.st_set_event_owner()
+create or replace function public.corre_set_event_owner()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if auth.uid() is not null and not public.st_is_admin_geral() then
+  if auth.uid() is not null and not public.corre_is_admin_geral() then
     new.organizer_id := auth.uid();
   elsif new.organizer_id is null then
     new.organizer_id := auth.uid();
   end if;
   return new;
 end $$;
-drop trigger if exists trg_st_set_event_owner on public.corre_events;
-create trigger trg_st_set_event_owner before insert on public.corre_events for each row execute function public.st_set_event_owner();
+drop trigger if exists trg_corre_set_event_owner on public.corre_events;
+create trigger trg_corre_set_event_owner before insert on public.corre_events for each row execute function public.corre_set_event_owner();
 
 -- o gestor enxerga as pessoas que cadastrou ou que estão nas corridas dele
-create or replace function public.st_gestor_ve_usuario(p_usuario_id uuid, p_user_id uuid, p_criado_por uuid)
+create or replace function public.corre_gestor_ve_usuario(p_usuario_id uuid, p_user_id uuid, p_criado_por uuid)
 returns boolean language sql stable security definer set search_path = public as $$
-  select public.st_is_admin() and (
+  select public.corre_is_admin() and (
        p_criado_por = auth.uid()
     or exists (select 1 from public.corre_registrations r join public.corre_events e on e.id = r.event_id
                where r.user_id = p_user_id and e.organizer_id = auth.uid())
@@ -59,18 +59,18 @@ drop policy if exists "corre_usuarios: editar" on public.corre_usuarios;
 drop policy if exists "corre_usuarios: admin cadastra" on public.corre_usuarios;
 drop policy if exists "corre_usuarios: admin remove" on public.corre_usuarios;
 create policy "corre_usuarios: ler" on public.corre_usuarios for select
-  using (user_id = auth.uid() or public.st_is_admin_geral() or public.st_gestor_ve_usuario(id, user_id, criado_por));
+  using (user_id = auth.uid() or public.corre_is_admin_geral() or public.corre_gestor_ve_usuario(id, user_id, criado_por));
 create policy "corre_usuarios: editar" on public.corre_usuarios for update
-  using (user_id = auth.uid() or public.st_is_admin_geral() or public.st_gestor_ve_usuario(id, user_id, criado_por));
-create policy "corre_usuarios: admin cadastra" on public.corre_usuarios for insert with check (public.st_is_admin());
+  using (user_id = auth.uid() or public.corre_is_admin_geral() or public.corre_gestor_ve_usuario(id, user_id, criado_por));
+create policy "corre_usuarios: admin cadastra" on public.corre_usuarios for insert with check (public.corre_is_admin());
 create policy "corre_usuarios: admin remove" on public.corre_usuarios for delete
-  using (email <> 'mapl11@hotmail.com' and (public.st_is_admin_geral() or (public.st_is_admin() and criado_por = auth.uid() and role = 'athlete')));
+  using (email <> 'mapl11@hotmail.com' and (public.corre_is_admin_geral() or (public.corre_is_admin() and criado_por = auth.uid() and role = 'athlete')));
 
 -- só o administrador geral cria/promove gestores; gestor cadastra apenas corredores
-create or replace function public.st_protect_usuario_gestor()
+create or replace function public.corre_protect_usuario_gestor()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if auth.uid() is not null and public.st_is_admin() and not public.st_is_admin_geral() then
+  if auth.uid() is not null and public.corre_is_admin() and not public.corre_is_admin_geral() then
     if tg_op = 'INSERT' then
       new.role := 'athlete';
       new.criado_por := auth.uid();
@@ -83,49 +83,49 @@ begin
   if tg_op = 'INSERT' then new.email := lower(trim(new.email)); end if;
   return new;
 end $$;
-drop trigger if exists trg_st_protect_usuario_gestor on public.corre_usuarios;
-create trigger trg_st_protect_usuario_gestor before insert or update on public.corre_usuarios
-  for each row execute function public.st_protect_usuario_gestor();
+drop trigger if exists trg_corre_protect_usuario_gestor on public.corre_usuarios;
+create trigger trg_corre_protect_usuario_gestor before insert or update on public.corre_usuarios
+  for each row execute function public.corre_protect_usuario_gestor();
 
 -- ------------------------------------------------------------------ corridas e conteúdo
 -- corredor vê só as corridas associadas; gestor vê as suas; admin geral vê todas
 drop policy if exists "corre_events: ler" on public.corre_events;
 drop policy if exists "corre_events: excluir" on public.corre_events;
 create policy "corre_events: ler" on public.corre_events for select
-  using (public.st_is_registered(id) or public.st_can_manage_event(id)
+  using (public.corre_is_registered(id) or public.corre_can_manage_event(id)
          -- linha recém-criada (insert ... returning): confere o dono direto na linha
-         or (organizer_id = auth.uid() and public.st_is_admin()));
-create policy "corre_events: excluir" on public.corre_events for delete using (public.st_can_manage_event(id));
+         or (organizer_id = auth.uid() and public.corre_is_admin()));
+create policy "corre_events: excluir" on public.corre_events for delete using (public.corre_can_manage_event(id));
 
 drop policy if exists "corre_event_distances: ler" on public.corre_event_distances;
 create policy "corre_event_distances: ler" on public.corre_event_distances for select
-  using (public.st_is_registered(event_id) or public.st_can_manage_event(event_id));
+  using (public.corre_is_registered(event_id) or public.corre_can_manage_event(event_id));
 drop policy if exists "corre_kit_pickups: ler" on public.corre_kit_pickups;
 create policy "corre_kit_pickups: ler" on public.corre_kit_pickups for select
-  using (public.st_is_registered(event_id) or public.st_can_manage_event(event_id));
+  using (public.corre_is_registered(event_id) or public.corre_can_manage_event(event_id));
 drop policy if exists "corre_sponsors: ler" on public.corre_sponsors;
 create policy "corre_sponsors: ler" on public.corre_sponsors for select
-  using ((active and public.st_is_registered(event_id)) or public.st_can_manage_event(event_id));
+  using ((active and public.corre_is_registered(event_id)) or public.corre_can_manage_event(event_id));
 drop policy if exists "corre_posts: ler" on public.corre_posts;
 create policy "corre_posts: ler" on public.corre_posts for select
-  using ((published and published_at <= now() and public.st_is_registered(event_id)) or public.st_can_manage_event(event_id));
+  using ((published and published_at <= now() and public.corre_is_registered(event_id)) or public.corre_can_manage_event(event_id));
 
 -- ------------------------------------------------------------------ associação de corredores
 drop policy if exists "corre_inscricoes_pendentes: admin" on public.corre_inscricoes_pendentes;
 create policy "corre_inscricoes_pendentes: admin" on public.corre_inscricoes_pendentes
-  for all using (public.st_can_manage_event(event_id)) with check (public.st_can_manage_event(event_id));
+  for all using (public.corre_can_manage_event(event_id)) with check (public.corre_can_manage_event(event_id));
 
 -- associa por e-mail: se a pessoa não existe no controle de acesso, é cadastrada como corredor
-create or replace function public.st_associar_corredor_email(
+create or replace function public.corre_associar_corredor_email(
   p_event_id uuid, p_email text, p_full_name text default null, p_distance_id uuid default null,
-  p_level public.st_runner_level default 'beginner'
+  p_level public.corre_runner_level default 'beginner'
 ) returns text
 language plpgsql security definer set search_path = public as $fn$
 declare
   v_email text := lower(trim(p_email));
   v_u public.corre_usuarios;
 begin
-  if not public.st_can_manage_event(p_event_id) then
+  if not public.corre_can_manage_event(p_event_id) then
     raise exception 'Você não gerencia esta corrida';
   end if;
   if v_email !~ '^\S+@\S+\.\S+$' then raise exception 'E-mail inválido'; end if;
@@ -142,22 +142,22 @@ begin
     if v_u.id is null then select * into v_u from public.corre_usuarios where email = v_email; end if;
   end if;
 
-  return public.st_associar_corredor(p_event_id, v_u.id, p_distance_id, p_level);
+  return public.corre_associar_corredor(p_event_id, v_u.id, p_distance_id, p_level);
 end;
 $fn$;
-revoke all on function public.st_associar_corredor_email(uuid, text, text, uuid, public.st_runner_level) from public, anon;
-grant execute on function public.st_associar_corredor_email(uuid, text, text, uuid, public.st_runner_level) to authenticated;
+revoke all on function public.corre_associar_corredor_email(uuid, text, text, uuid, public.corre_runner_level) from public, anon;
+grant execute on function public.corre_associar_corredor_email(uuid, text, text, uuid, public.corre_runner_level) to authenticated;
 
 -- a associação por id passa a exigir ser gestor DESTA corrida
-create or replace function public.st_associar_corredor(
+create or replace function public.corre_associar_corredor(
   p_event_id uuid, p_usuario_id uuid, p_distance_id uuid default null,
-  p_level public.st_runner_level default 'beginner'
+  p_level public.corre_runner_level default 'beginner'
 ) returns text
 language plpgsql security definer set search_path = public as $fn$
 declare
   v_u public.corre_usuarios;
 begin
-  if not public.st_can_manage_event(p_event_id) then
+  if not public.corre_can_manage_event(p_event_id) then
     raise exception 'Você não gerencia esta corrida';
   end if;
   if p_distance_id is not null and not exists (select 1 from public.corre_event_distances where id = p_distance_id and event_id = p_event_id) then
@@ -185,7 +185,7 @@ end;
 $fn$;
 
 -- corredor não se inscreve sozinho: quem associa é o gestor da corrida
-revoke execute on function public.st_register_for_event(uuid, uuid, public.st_runner_level, int, int, text, text) from public, anon, authenticated;
+revoke execute on function public.corre_register_for_event(uuid, uuid, public.corre_runner_level, int, int, text, text) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ mural: comentários
 create table if not exists public.corre_community_comments (
@@ -198,10 +198,10 @@ create table if not exists public.corre_community_comments (
   body          text not null check (length(trim(body)) between 1 and 1000),
   created_at    timestamptz not null default now()
 );
-create index if not exists idx_st_comments_post on public.corre_community_comments(post_id, created_at);
+create index if not exists idx_corre_comments_post on public.corre_community_comments(post_id, created_at);
 
 -- autor e corrida são preenchidos pelo banco (não dá para comentar em nome de outro)
-create or replace function public.st_fill_community_comment()
+create or replace function public.corre_fill_community_comment()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
   new.user_id := auth.uid();
@@ -209,26 +209,26 @@ begin
   select nullif(full_name, ''), avatar_url into new.author_name, new.author_avatar from public.corre_usuarios where user_id = new.user_id;
   return new;
 end $$;
-drop trigger if exists trg_st_fill_community_comment on public.corre_community_comments;
-create trigger trg_st_fill_community_comment before insert on public.corre_community_comments
-  for each row execute function public.st_fill_community_comment();
+drop trigger if exists trg_corre_fill_community_comment on public.corre_community_comments;
+create trigger trg_corre_fill_community_comment before insert on public.corre_community_comments
+  for each row execute function public.corre_fill_community_comment();
 
 alter table public.corre_community_comments enable row level security;
 drop policy if exists "corre_community_comments: ler" on public.corre_community_comments;
 drop policy if exists "corre_community_comments: comentar" on public.corre_community_comments;
 drop policy if exists "corre_community_comments: apagar" on public.corre_community_comments;
 create policy "corre_community_comments: ler" on public.corre_community_comments for select
-  using (public.st_is_registered(event_id) or public.st_can_manage_event(event_id));
+  using (public.corre_is_registered(event_id) or public.corre_can_manage_event(event_id));
 create policy "corre_community_comments: comentar" on public.corre_community_comments for insert
-  with check (user_id = auth.uid() and (public.st_is_registered(event_id) or public.st_can_manage_event(event_id)));
+  with check (user_id = auth.uid() and (public.corre_is_registered(event_id) or public.corre_can_manage_event(event_id)));
 create policy "corre_community_comments: apagar" on public.corre_community_comments for delete
-  using (user_id = auth.uid() or public.st_can_manage_event(event_id));
+  using (user_id = auth.uid() or public.corre_can_manage_event(event_id));
 grant select, insert, delete on public.corre_community_comments to authenticated;
 
 -- mural: inscritos da corrida leem e publicam; o gestor da corrida modera
 drop policy if exists "corre_community_posts: ler" on public.corre_community_posts;
 drop policy if exists "corre_community_posts: publicar" on public.corre_community_posts;
 create policy "corre_community_posts: ler" on public.corre_community_posts for select
-  using (public.st_is_registered(event_id) or public.st_can_manage_event(event_id));
+  using (public.corre_is_registered(event_id) or public.corre_can_manage_event(event_id));
 create policy "corre_community_posts: publicar" on public.corre_community_posts for insert
-  with check (user_id = auth.uid() and (public.st_is_registered(event_id) or public.st_can_manage_event(event_id)));
+  with check (user_id = auth.uid() and (public.corre_is_registered(event_id) or public.corre_can_manage_event(event_id)));

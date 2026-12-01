@@ -1,8 +1,8 @@
 /**
- * Gera o plano de treino pessoal a partir da anamnese (+ histórico do relógio).
+ * Gera o plano de treino pessoal a partir da anamnese.
  *
  * Princípios (conservadores, para corredores amadores):
- *  - parte do volume atual (relógio ou informado) e progride ~7–13%/semana conforme a preferência;
+ *  - parte do volume atual informado na anamnese e progride ~7–13%/semana conforme a preferência;
  *  - semana de recuperação a cada 4 semanas (−20%) e polimento antes da prova;
  *  - 1 treino longo no dia preferido, 1–2 treinos de qualidade (tiros/ritmo) só para quem já corre;
  *  - quem ainda não corre 10 min seguidos começa com corrida + caminhada;
@@ -13,7 +13,6 @@ import { t } from '@/i18n';
 
 import { DAY_JS, list, targetKm, type Answers } from './anamnese';
 import { formatKm, formatPace } from './format';
-import type { HealthSummary } from './health.types';
 import type { RunnerLevel, SessionStep, SessionType } from './types';
 
 export interface GeneratedSession {
@@ -49,7 +48,7 @@ function parseHms(v: string) {
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
 }
 
-export function generatePlan(a: Answers, health: HealthSummary | null, raceDateIso: string, now = new Date()): GeneratedPlan {
+export function generatePlan(a: Answers, raceDateIso: string, now = new Date()): GeneratedPlan {
   const dist = targetKm(a);
   const freq = clamp(Number(s(a.frequency)) || 3, 1, 7);
   const chosenDays = list(a.days).filter((d) => d in DAY_JS);
@@ -60,8 +59,7 @@ export function generatePlan(a: Answers, health: HealthSummary | null, raceDateI
 
   // ------------------------------------------------ ponto de partida
   let baseWeeklyKm: number;
-  if (health && health.runs > 0) baseWeeklyKm = (health.totalKm / health.days) * 7;
-  else if (num(a.weeklyKm) > 0) baseWeeklyKm = num(a.weeklyKm);
+  if (num(a.weeklyKm) > 0) baseWeeklyKm = num(a.weeklyKm);
   else if (num(a.sessions) > 0) baseWeeklyKm = num(a.sessions) * 4;
   else {
     const byCont: Record<string, number> = { 'Ainda não consigo': 0, 'Até 10 min': 3, 'Mais de 10 até 30 min': 9, 'Mais de 30 até 60 min': 18, 'Mais de 60 min': 28 };
@@ -69,7 +67,7 @@ export function generatePlan(a: Answers, health: HealthSummary | null, raceDateI
     const byLevel: Record<string, number> = { Iniciante: 6, Intermediário: 18, Avançado: 32 };
     baseWeeklyKm = byCont[s(a.continuous)] ?? byRecent[s(a.recent)] ?? byLevel[s(a.level)] ?? 6;
   }
-  const longestKnown = Math.max(health?.longestKm ?? 0, num(a.longest));
+  const longestKnown = num(a.longest);
 
   const level: RunnerLevel =
     a.level === 'Avançado' ? 'advanced' : a.level === 'Intermediário' ? 'intermediate' : a.level === 'Iniciante' ? 'beginner'
@@ -82,8 +80,7 @@ export function generatePlan(a: Answers, health: HealthSummary | null, raceDateI
   // ------------------------------------------------ ritmos (s/km)
   const target = a.outcome === 'Atingir um tempo específico' ? parseHms(s(a.targetTime)) : 0;
   let easy: number;
-  if (health?.avgPaceSec && health.runs >= 2) easy = health.avgPaceSec + 15;
-  else if (target > 0) easy = (target / dist) * 1.22;
+  if (target > 0) easy = (target / dist) * 1.22;
   else easy = level === 'advanced' ? 330 : level === 'intermediate' ? 380 : 450;
   easy = clamp(easy, 270, 600);
   const racePace = target > 0 ? target / dist : easy / 1.12;

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Corre+",
     "slug": "street-running",
-    "version": "1.0.11",
+    "version": "1.0.12",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "streetrunning",
@@ -28,15 +28,7 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "permissions": [
-        "android.permission.health.READ_EXERCISE",
-        "android.permission.health.READ_DISTANCE",
-        "android.permission.health.READ_HEART_RATE",
-        "android.permission.health.READ_TOTAL_CALORIES_BURNED",
-        "android.permission.health.READ_RESTING_HEART_RATE",
-        "android.permission.health.READ_VO2_MAX"
-      ]
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "single",
@@ -73,28 +65,19 @@
       ],
       "expo-sharing",
       "./plugins/withReleaseSigning",
-      [
-        "@kingstinct/react-native-healthkit",
-        {
-          "NSHealthShareUsageDescription": "O Corre+ lê seus treinos de corrida do app Saúde (gravados pelo Apple Watch ou iPhone) para registrar distância, tempo, pace e frequência cardíaca no seu plano.",
-          "NSHealthUpdateUsageDescription": "O Corre+ não grava dados no app Saúde.",
-          "background": false
-        }
-      ],
-      "react-native-health-connect",
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "minSdkVersion": 26
-          }
-        }
-      ],
       "expo-secure-store",
       [
         "expo-local-authentication",
         {
           "faceIDPermission": "O Corre+ usa o Face ID para você entrar sem digitar a senha."
+        }
+      ],
+      "expo-build-properties",
+      [
+        "react-native-share",
+        {
+          "ios": ["instagram", "instagram-stories"],
+          "android": ["com.instagram.android"]
         }
       ]
     ],
@@ -103,7 +86,8 @@
       "reactCompiler": true
     },
     "extra": {
-      "eas": {}
+      "eas": {},
+      "facebookAppId": "1457392365937499"
     }
   }
 }

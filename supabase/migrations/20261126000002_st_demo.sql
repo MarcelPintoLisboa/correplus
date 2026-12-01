@@ -1,26 +1,26 @@
 -- =====================================================================
 -- Street Running — MODELO DE DEMONSTRAÇÃO (botões da aba Admin)
 --
---   st_demo_preencher(): cria um fluxo completo de ponta a ponta
+--   corre_demo_preencher(): cria um fluxo completo de ponta a ponta
 --     • 2 corridas (Night Run Sunset 2027 e Maratona das Praias)
 --     • distâncias, retirada de kits, compras de kit (NRS-1001..1004)
 --     • planos de treino com sessões, dicas, patrocinadores, publicações, leads
 --     • inscreve QUEM CLICOU na Night Run (10K) com treinos das últimas
 --       semanas e um post no mural, para ver também o lado do corredor
---   st_demo_limpar(): apaga somente o modelo (as 2 corridas de demonstração
+--   corre_demo_limpar(): apaga somente o modelo (as 2 corridas de demonstração
 --     e tudo ligado a elas). Corridas cadastradas por você não são tocadas.
 --
--- Rode este arquivo uma vez no SQL Editor (depois do st_schema).
+-- Rode este arquivo uma vez no SQL Editor (depois do corre_schema).
 -- =====================================================================
 
-create or replace function public.st_demo_limpar()
+create or replace function public.corre_demo_limpar()
 returns json
 language plpgsql security definer set search_path = public as $fn$
 declare
   v_ids uuid[] := array['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222']::uuid[];
   v_n int;
 begin
-  if not public.st_is_admin() then
+  if not public.corre_is_admin() then
     raise exception 'Somente administradores podem limpar o modelo';
   end if;
   -- treinos não saem em cascata (event_id vira null), então removemos antes
@@ -31,7 +31,7 @@ begin
 end;
 $fn$;
 
-create or replace function public.st_demo_preencher()
+create or replace function public.corre_demo_preencher()
 returns json
 language plpgsql security definer set search_path = public as $fn$
 declare
@@ -42,12 +42,12 @@ declare
   v_w uuid;
   i int;
 begin
-  if not public.st_is_admin() then
+  if not public.corre_is_admin() then
     raise exception 'Somente administradores podem preencher o modelo';
   end if;
 
   -- recomeça o modelo do zero (idempotente)
-  perform public.st_demo_limpar();
+  perform public.corre_demo_limpar();
 
   -- EVENTO DEMO -----------------------------------------------------------
   insert into public.corre_events (id, name, slug, tagline, description, cover_image_url, logo_url,
@@ -120,13 +120,13 @@ begin
     case l.level when 'beginner' then 'Coach Marina Alves' when 'intermediate' then 'Coach Rafael Torres' else 'Coach Júlia Prado' end,
     8
   from public.corre_event_distances d
-  cross join (values ('beginner'::public.st_runner_level), ('intermediate'), ('advanced')) as l(level)
+  cross join (values ('beginner'::public.corre_runner_level), ('intermediate'), ('advanced')) as l(level)
   where d.event_id in ('11111111-1111-1111-1111-111111111111'::uuid, '22222222-2222-2222-2222-222222222222'::uuid)
   on conflict (id) do nothing;
   
   -- Sessões: geradas por semana/dia, escaladas pela distância e nível
   insert into public.corre_training_sessions (plan_id, week, day_of_week, title, type, distance_km, duration_min, target_pace, description)
-  select p.id, w.week, s.dow, s.title, s.type::public.st_session_type,
+  select p.id, w.week, s.dow, s.title, s.type::public.corre_session_type,
     case when s.type in ('rest','strength') then null
          when s.type = 'race' then d.distance_km
          else round((s.base * least(d.distance_km, 21.1) / 10.0
@@ -175,7 +175,7 @@ begin
   
   -- DICAS DOS TREINADORES E NUTRIÇÃO --------------------------------------
   insert into public.corre_tips (event_id, category, title, body, author_name, author_role, image_url, days_before_race)
-  select '11111111-1111-1111-1111-111111111111', x.cat::public.st_tip_category, x.title, x.body, x.author, x.role, x.img, x.days
+  select '11111111-1111-1111-1111-111111111111', x.cat::public.corre_tip_category, x.title, x.body, x.author, x.role, x.img, x.days
   from (values
     ('training',  'Constância vence intensidade', 'Três treinos bem feitos por semana valem mais do que cinco treinos cansados. Respeite os dias leves do seu plano.', 'Rafael Torres', 'Treinador oficial', 'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=800', null),
     ('nutrition', 'Carboidrato é seu combustível', 'Nas semanas de treino, priorize arroz, batata, mandioca, aveia e frutas. 5-7g de carboidrato por kg de peso nos dias de treino intenso.', 'Dra. Paula Nunes', 'Nutricionista esportiva', 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=800', null),
@@ -190,7 +190,7 @@ begin
   
   -- PATROCINADORES --------------------------------------------------------
   insert into public.corre_sponsors (event_id, name, tier, logo_url, banner_url, description, offer_title, coupon_code, website_url, instagram, sort_order)
-  select '11111111-1111-1111-1111-111111111111', x.name, x.tier::public.st_sponsor_tier, x.logo, x.banner, x.descr, x.offer, x.coupon, x.site, x.ig, x.ord
+  select '11111111-1111-1111-1111-111111111111', x.name, x.tier::public.corre_sponsor_tier, x.logo, x.banner, x.descr, x.offer, x.coupon, x.site, x.ig, x.ord
   from (values
     ('RunFast Calçados', 'master', 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300', 'https://images.unsplash.com/photo-1460353581641-37baddab0fa2?w=1200', 'O tênis oficial da Night Run. Amortecimento e retorno de energia para seu melhor tempo.', '20% OFF em tênis de corrida', 'NIGHTRUN20', 'https://example.com/runfast', '@runfast', 1),
     ('HidraMax Isotônico', 'gold', 'https://images.unsplash.com/photo-1622543925917-763c34d1a86e?w=300', 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=1200', 'Hidratação oficial em todos os postos do percurso.', 'Leve 3 pague 2', 'HIDRA3X2', 'https://example.com/hidramax', '@hidramax', 2),
@@ -202,7 +202,7 @@ begin
   
   -- PUBLICAÇÕES -----------------------------------------------------------
   insert into public.corre_posts (event_id, type, title, body, image_url, pinned, cta_label, cta_url)
-  select '11111111-1111-1111-1111-111111111111', x.t::public.st_post_type, x.title, x.body, x.img, x.pin, x.cta, x.url
+  select '11111111-1111-1111-1111-111111111111', x.t::public.corre_post_type, x.title, x.body, x.img, x.pin, x.cta, x.url
   from (values
     ('alert', 'Retirada de kits liberada!', 'Confira os locais e horários na aba Evento. Leve documento com foto.', null, true, 'Ver locais', null),
     ('news', 'Percurso oficial divulgado', 'Largada e chegada no Portão 3 com passagem pelo Obelisco. Altimetria plana!', 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=1200', false, null, null),
@@ -213,7 +213,7 @@ begin
   
   -- LEADS -----------------------------------------------------------------
   insert into public.corre_leads (event_id, name, email, phone, city, source, status, interest, score, consent_marketing, tags)
-  select '11111111-1111-1111-1111-111111111111', x.n, x.e, x.p, 'São Paulo', x.src::public.st_lead_source, x.st::public.st_lead_status, x.i, x.sc, true, x.tags
+  select '11111111-1111-1111-1111-111111111111', x.n, x.e, x.p, 'São Paulo', x.src::public.corre_lead_source, x.st::public.corre_lead_status, x.i, x.sc, true, x.tags
   from (values
     ('Fernanda Costa', 'fernanda@teste.com', '11999990001', 'instagram', 'new', '10K', 40, array['instagram','primeira-prova']),
     ('Gustavo Pires', 'gustavo@teste.com', '11999990002', 'sponsor', 'contacted', '21K', 60, array['runfast']),
@@ -259,7 +259,7 @@ begin
 end;
 $fn$;
 
-revoke all on function public.st_demo_limpar() from public, anon;
-revoke all on function public.st_demo_preencher() from public, anon;
-grant execute on function public.st_demo_limpar() to authenticated;
-grant execute on function public.st_demo_preencher() to authenticated;
+revoke all on function public.corre_demo_limpar() from public, anon;
+revoke all on function public.corre_demo_preencher() from public, anon;
+grant execute on function public.corre_demo_limpar() to authenticated;
+grant execute on function public.corre_demo_preencher() to authenticated;

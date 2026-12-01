@@ -247,10 +247,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive | xcbeautify --renderer github-actions
           APP=$(ls -d "$RUNNER_TEMP"/app.xcarchive/Products/Applications/*.app | head -1)
-          # Sem assinatura o Xcode não grava os entitlements (ex.: HealthKit) no binário, e o
-          # Sideloadly não pede essas capacidades à Apple ao reassinar. Assinatura "ad-hoc" (-)
-          # com o arquivo de entitlements: o Sideloadly substitui a assinatura, mas lê os
-          # entitlements e, com conta de desenvolvedor paga, habilita o HealthKit no App ID.
+          # Sem assinatura o Xcode não grava os entitlements no binário, e o Sideloadly não pede
+          # essas capacidades à Apple ao reassinar. Assinatura "ad-hoc" (-) com o arquivo de
+          # entitlements: o Sideloadly substitui a assinatura, mas lê os entitlements.
           ENT=$(find . -maxdepth 2 -name "*.entitlements" -path "./${{ steps.proj.outputs.scheme }}/*" | head -1)
           if [ -n "$ENT" ]; then
             echo "Entitlements: $ENT"; cat "$ENT"
@@ -259,7 +258,7 @@ jobs:
             codesign --force --sign - --timestamp=none --entitlements "$ENT" "$APP"
             echo "Entitlements gravados no app:"; codesign -d --entitlements - "$APP" || true
           else
-            echo "::warning::Arquivo .entitlements não encontrado — o HealthKit não será habilitado no IPA."
+            echo "Arquivo .entitlements não encontrado (o app não usa capacidades especiais)."
           fi
           mkdir -p "$RUNNER_TEMP/ipa/Payload" "$GITHUB_WORKSPACE/dist"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
@@ -305,7 +304,9 @@ jobs:
 
       - name: Gerar versão web
         working-directory: mobile
-        run: npx expo export -p web --output-dir ../desktop/web
+        run: |
+          npx expo export -p web --output-dir ../desktop/web
+          node ../desktop/prepare-web.js
         env:
           CI: 1
 
@@ -333,6 +334,8 @@ jobs:
   release:
     name: Publicar Release
     needs: [android, ios, desktop]
+    # publica com o que deu certo: uma falha do GitHub no macOS (iOS) não segura o APK e o .exe
+    if: ${{ !cancelled() && (needs.android.result == 'success' || needs.ios.result == 'success' || needs.desktop.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

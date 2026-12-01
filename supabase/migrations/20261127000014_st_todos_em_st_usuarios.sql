@@ -3,15 +3,15 @@
 --
 --  1) gatilho em auth.users: quando um login com app = 'Corre+' tem o e-mail confirmado
 --     (clique no link), entra em corre_usuarios na hora. Os criados pelo admin já entram
---     por st_criar_usuario, por isso o gatilho não roda no INSERT;
---  2) st_minha_conta (roda a cada entrada no Corre+): marca o login como 'Corre+' e o tira
+--     por corre_criar_usuario, por isso o gatilho não roda no INSERT;
+--  2) corre_minha_conta (roda a cada entrada no Corre+): marca o login como 'Corre+' e o tira
 --     de public.usuarios se lá ele não for do Assistência ML — cobre cadastros feitos por
 --     versões antigas do app, que ainda não enviavam a marca.
 --  O admin geral (mapl11@hotmail.com) usa os dois sistemas e continua nas duas tabelas.
 -- =====================================================================================
 
 -- 1) cria o registro em corre_usuarios assim que o e-mail do Corre+ estiver confirmado
-create or replace function public.st_login_corre_confirmado()
+create or replace function public.corre_login_corre_confirmado()
 returns trigger language plpgsql security definer set search_path to '' as $function$
 begin
   if coalesce(new.raw_user_meta_data ->> 'app', '') = 'Corre+' and new.email_confirmed_at is not null then
@@ -19,24 +19,24 @@ begin
     values (new.id, lower(new.email),
             coalesce(nullif(new.raw_user_meta_data ->> 'full_name', ''), split_part(new.email, '@', 1)),
             new.raw_user_meta_data ->> 'phone',
-            'athlete'::public.st_papel)
+            'athlete'::public.corre_papel)
     on conflict (email) do update set user_id = coalesce(public.corre_usuarios.user_id, excluded.user_id);
   end if;
   return new;
 end;
 $function$;
 
-drop trigger if exists st_login_corre_confirmado on auth.users;
-create trigger st_login_corre_confirmado
+drop trigger if exists corre_login_corre_confirmado on auth.users;
+create trigger corre_login_corre_confirmado
   after update of email_confirmed_at, raw_user_meta_data on auth.users
-  for each row execute function public.st_login_corre_confirmado();
+  for each row execute function public.corre_login_corre_confirmado();
 
--- 2) st_minha_conta: além do que já fazia, garante a marca Corre+ e tira de public.usuarios
-create or replace function public.st_minha_conta(p_full_name text default null, p_phone text default null)
+-- 2) corre_minha_conta: além do que já fazia, garante a marca Corre+ e tira de public.usuarios
+create or replace function public.corre_minha_conta(p_full_name text default null, p_phone text default null)
 returns json language plpgsql volatile security definer set search_path = public as $$
 declare
   r public.corre_usuarios;
-  v_email text := public.st_email();
+  v_email text := public.corre_email();
 begin
   if auth.uid() is null then return null; end if;
 
@@ -68,17 +68,17 @@ begin
     values (auth.uid(), v_email,
             coalesce(p_full_name, (select raw_user_meta_data->>'full_name' from auth.users where id = auth.uid()), split_part(v_email, '@', 1)),
             coalesce(p_phone, (select raw_user_meta_data->>'phone' from auth.users where id = auth.uid())),
-            case when v_email = 'mapl11@hotmail.com' then 'admin'::public.st_papel else 'athlete'::public.st_papel end)
+            case when v_email = 'mapl11@hotmail.com' then 'admin'::public.corre_papel else 'athlete'::public.corre_papel end)
     on conflict (email) do update set user_id = excluded.user_id
     returning * into r;
   end if;
 
   return json_build_object(
-    'situacao', case when r.ativo or public.st_is_admin_geral() then 'ok' else 'desativado' end,
+    'situacao', case when r.ativo or public.corre_is_admin_geral() then 'ok' else 'desativado' end,
     'usuario', row_to_json(r),
-    'admin', public.st_is_admin(),
-    'admin_geral', public.st_is_admin_geral()
+    'admin', public.corre_is_admin(),
+    'admin_geral', public.corre_is_admin_geral()
   );
 end $$;
 
-grant execute on function public.st_minha_conta(text, text) to authenticated;
+grant execute on function public.corre_minha_conta(text, text) to authenticated;

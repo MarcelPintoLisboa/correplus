@@ -33,7 +33,7 @@ export function GeneratePlansCard({ eventId, color, eventDate }: { eventId: stri
 
   async function generate() {
     setBusy(true);
-    const { data, error } = await supabase.rpc('st_generate_training_plans', {
+    const { data, error } = await supabase.rpc('corre_generate_training_plans', {
       p_event_id: eventId,
       p_weeks: weeks,
       p_coach_name: coach.trim() || null,

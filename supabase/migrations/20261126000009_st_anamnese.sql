@@ -4,7 +4,7 @@
 -- 1) O corredor responde a anamnese (objetivo, triagem de saúde, rotina,
 --    experiência e, se quiser, dados do relógio) na aba Treino.
 -- 2) Se a triagem liberar, o app gera um plano de treino só dele, até o dia
---    da prova, e grava com st_salvar_plano_pessoal().
+--    da prova, e grava com corre_salvar_plano_pessoal().
 -- 3) O plano pessoal fica nas mesmas tabelas de planos (coluna user_id) e
 --    tem prioridade sobre o plano geral da distância/nível.
 --
@@ -17,21 +17,21 @@
 -- ------------------------------------------------------------------ plano pessoal
 alter table public.corre_training_plans add column if not exists user_id uuid references auth.users(id) on delete cascade;
 comment on column public.corre_training_plans.user_id is 'Preenchido = plano pessoal (anamnese) daquele corredor; vazio = plano geral da corrida';
-create index if not exists idx_st_plans_pessoal on public.corre_training_plans(event_id, user_id);
-create unique index if not exists idx_st_plans_um_pessoal on public.corre_training_plans(event_id, user_id) where user_id is not null;
+create index if not exists idx_corre_plans_pessoal on public.corre_training_plans(event_id, user_id);
+create unique index if not exists idx_corre_plans_um_pessoal on public.corre_training_plans(event_id, user_id) where user_id is not null;
 
 drop policy if exists "corre_training_plans: ler" on public.corre_training_plans;
 create policy "corre_training_plans: ler" on public.corre_training_plans for select using (
-  public.st_can_manage_event(event_id)
-  or (user_id is null and public.st_is_registered(event_id))
+  public.corre_can_manage_event(event_id)
+  or (user_id is null and public.corre_is_registered(event_id))
   or user_id = auth.uid()
 );
 
 drop policy if exists "corre_training_sessions: ler" on public.corre_training_sessions;
 create policy "corre_training_sessions: ler" on public.corre_training_sessions for select using (
   exists (select 1 from public.corre_training_plans p where p.id = plan_id and (
-    public.st_can_manage_event(p.event_id)
-    or (p.user_id is null and public.st_is_registered(p.event_id))
+    public.corre_can_manage_event(p.event_id)
+    or (p.user_id is null and public.corre_is_registered(p.event_id))
     or p.user_id = auth.uid()))
 );
 
@@ -57,24 +57,24 @@ drop policy if exists "corre_anamneses: inserir" on public.corre_anamneses;
 drop policy if exists "corre_anamneses: editar" on public.corre_anamneses;
 drop policy if exists "corre_anamneses: apagar" on public.corre_anamneses;
 create policy "corre_anamneses: ler" on public.corre_anamneses for select
-  using (user_id = auth.uid() or public.st_can_manage_event(event_id));
+  using (user_id = auth.uid() or public.corre_can_manage_event(event_id));
 create policy "corre_anamneses: inserir" on public.corre_anamneses for insert
-  with check (user_id = auth.uid() and public.st_is_registered(event_id));
+  with check (user_id = auth.uid() and public.corre_is_registered(event_id));
 create policy "corre_anamneses: editar" on public.corre_anamneses for update
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "corre_anamneses: apagar" on public.corre_anamneses for delete using (user_id = auth.uid());
 grant select, insert, update, delete on public.corre_anamneses to authenticated;
 
-create or replace function public.st_anamnese_touch() returns trigger language plpgsql as $$
+create or replace function public.corre_anamnese_touch() returns trigger language plpgsql as $$
 begin new.updated_at := now(); return new; end $$;
-drop trigger if exists trg_st_anamnese_touch on public.corre_anamneses;
-create trigger trg_st_anamnese_touch before update on public.corre_anamneses for each row execute function public.st_anamnese_touch();
+drop trigger if exists trg_corre_anamnese_touch on public.corre_anamneses;
+create trigger trg_corre_anamnese_touch before update on public.corre_anamneses for each row execute function public.corre_anamnese_touch();
 
 -- ------------------------------------------------------------------ grava o plano pessoal gerado pelo app
 -- p_plan:     { name, description, level, weeks }
 -- p_sessions: [ { week, day_of_week, title, type, distance_km, duration_min, duration_max_min,
 --                 target_pace, description, warmup, steps, treadmill_notes }, … ]
-create or replace function public.st_salvar_plano_pessoal(p_event_id uuid, p_plan jsonb, p_sessions jsonb)
+create or replace function public.corre_salvar_plano_pessoal(p_event_id uuid, p_plan jsonb, p_sessions jsonb)
 returns uuid language plpgsql security definer set search_path = public as $fn$
 declare
   v_uid uuid := auth.uid();
@@ -83,7 +83,7 @@ declare
   v_plan uuid;
   v_weeks int := greatest(1, least(coalesce((p_plan->>'weeks')::int, 8), 30));
 begin
-  if v_uid is null or not public.st_is_registered(p_event_id) then
+  if v_uid is null or not public.corre_is_registered(p_event_id) then
     raise exception 'Você não está associado a esta corrida';
   end if;
   select safety_state into v_state from public.corre_anamneses where user_id = v_uid and event_id = p_event_id;
@@ -100,14 +100,14 @@ begin
 
   insert into public.corre_training_plans (event_id, distance_id, level, name, description, weeks, user_id)
   values (p_event_id, v_reg.distance_id,
-          coalesce(nullif(p_plan->>'level', '')::public.st_runner_level, v_reg.level, 'beginner'),
+          coalesce(nullif(p_plan->>'level', '')::public.corre_runner_level, v_reg.level, 'beginner'),
           coalesce(nullif(p_plan->>'name', ''), 'Meu plano'),
           p_plan->>'description', v_weeks, v_uid)
   returning id into v_plan;
 
   insert into public.corre_training_sessions (plan_id, week, day_of_week, title, type, distance_km, duration_min,
                                            duration_max_min, target_pace, description, warmup, steps, treadmill_notes)
-  select v_plan, s.week, s.day_of_week, s.title, s.type::public.st_session_type, s.distance_km, s.duration_min,
+  select v_plan, s.week, s.day_of_week, s.title, s.type::public.corre_session_type, s.distance_km, s.duration_min,
          s.duration_max_min, s.target_pace, s.description, s.warmup, coalesce(s.steps, '[]'::jsonb), s.treadmill_notes
   from jsonb_to_recordset(p_sessions) as s(
     week int, day_of_week int, title text, type text, distance_km numeric, duration_min int,
@@ -118,18 +118,18 @@ begin
   return v_plan;
 end;
 $fn$;
-revoke all on function public.st_salvar_plano_pessoal(uuid, jsonb, jsonb) from public, anon;
-grant execute on function public.st_salvar_plano_pessoal(uuid, jsonb, jsonb) to authenticated;
+revoke all on function public.corre_salvar_plano_pessoal(uuid, jsonb, jsonb) from public, anon;
+grant execute on function public.corre_salvar_plano_pessoal(uuid, jsonb, jsonb) to authenticated;
 
 -- ------------------------------------------------------------------ gerador do gestor (sem tocar nos planos pessoais)
-create or replace function public.st_generate_training_plans(
+create or replace function public.corre_generate_training_plans(
   p_event_id uuid, p_weeks int default 8, p_coach_name text default null, p_replace boolean default false
 ) returns int language plpgsql security definer set search_path = public as $$
 declare
   v_weeks int := greatest(4, least(coalesce(p_weeks, 8), 20));
   v_plan_id uuid; v_count int := 0; d record; l record;
 begin
-  if not public.st_can_manage_event(p_event_id) then raise exception 'Sem permissão para gerar treinos desta corrida'; end if;
+  if not public.corre_can_manage_event(p_event_id) then raise exception 'Sem permissão para gerar treinos desta corrida'; end if;
   if not exists (select 1 from public.corre_event_distances where event_id = p_event_id) then
     raise exception 'Cadastre as distâncias da corrida antes de gerar os treinos';
   end if;
@@ -137,9 +137,9 @@ begin
 
   for d in select * from public.corre_event_distances where event_id = p_event_id order by sort_order loop
     for l in select * from (values
-        ('beginner'::public.st_runner_level, 'Iniciante', 0.8),
-        ('intermediate'::public.st_runner_level, 'Intermediário', 1.0),
-        ('advanced'::public.st_runner_level, 'Avançado', 1.25)) as x(level, label, factor) loop
+        ('beginner'::public.corre_runner_level, 'Iniciante', 0.8),
+        ('intermediate'::public.corre_runner_level, 'Intermediário', 1.0),
+        ('advanced'::public.corre_runner_level, 'Avançado', 1.25)) as x(level, label, factor) loop
       if exists (select 1 from public.corre_training_plans where event_id = p_event_id and distance_id = d.id and level = l.level and user_id is null) then continue; end if;
 
       insert into public.corre_training_plans (event_id, distance_id, level, name, description, coach_name, weeks)
@@ -149,7 +149,7 @@ begin
       returning id into v_plan_id;
 
       insert into public.corre_training_sessions (plan_id, week, day_of_week, title, type, distance_km, duration_min, target_pace, description)
-      select v_plan_id, w.week, s.dow, s.title, s.type::public.st_session_type,
+      select v_plan_id, w.week, s.dow, s.title, s.type::public.corre_session_type,
         case when s.type in ('rest', 'strength') then null
              else round((s.base * least(d.distance_km, 21.1) / 10.0 * l.factor
                    * case when w.week = v_weeks then 0.5 when w.week = v_weeks - 1 then 0.8
@@ -184,7 +184,7 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ feed de atualizações (ignora planos pessoais)
-create or replace function public.st_registrar_atualizacao()
+create or replace function public.corre_registrar_atualizacao()
 returns trigger language plpgsql security definer set search_path = public as $fn$
 declare
   r jsonb;

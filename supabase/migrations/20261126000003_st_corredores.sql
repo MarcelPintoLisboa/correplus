@@ -9,7 +9,7 @@
 -- O mural (corre_community_posts) segue restrito: só os inscritos daquela
 -- corrida (e os administradores, que moderam) leem e publicam.
 --
--- Rode uma vez no SQL Editor, depois do st_schema. Pode rodar de novo.
+-- Rode uma vez no SQL Editor, depois do corre_schema. Pode rodar de novo.
 -- =====================================================================
 
 create table if not exists public.corre_inscricoes_pendentes (
@@ -17,7 +17,7 @@ create table if not exists public.corre_inscricoes_pendentes (
   event_id     uuid not null references public.corre_events(id) on delete cascade,
   usuario_id   uuid not null references public.corre_usuarios(id) on delete cascade,
   distance_id  uuid references public.corre_event_distances(id) on delete set null,
-  level        public.st_runner_level not null default 'beginner',
+  level        public.corre_runner_level not null default 'beginner',
   criado_por   uuid references auth.users(id) on delete set null,
   criado_em    timestamptz not null default now(),
   unique (event_id, usuario_id)
@@ -26,19 +26,19 @@ create table if not exists public.corre_inscricoes_pendentes (
 alter table public.corre_inscricoes_pendentes enable row level security;
 drop policy if exists "corre_inscricoes_pendentes: admin" on public.corre_inscricoes_pendentes;
 create policy "corre_inscricoes_pendentes: admin" on public.corre_inscricoes_pendentes
-  for all using (public.st_is_admin()) with check (public.st_is_admin());
+  for all using (public.corre_is_admin()) with check (public.corre_is_admin());
 grant select, insert, update, delete on public.corre_inscricoes_pendentes to authenticated;
 
 -- Admin associa uma pessoa do controle de acesso à corrida
-create or replace function public.st_associar_corredor(
+create or replace function public.corre_associar_corredor(
   p_event_id uuid, p_usuario_id uuid, p_distance_id uuid default null,
-  p_level public.st_runner_level default 'beginner'
+  p_level public.corre_runner_level default 'beginner'
 ) returns text
 language plpgsql security definer set search_path = public as $fn$
 declare
   v_u public.corre_usuarios;
 begin
-  if not public.st_is_admin() then
+  if not public.corre_is_admin() then
     raise exception 'Somente administradores associam corredores';
   end if;
   if not exists (select 1 from public.corre_events where id = p_event_id) then
@@ -68,11 +68,11 @@ begin
 end;
 $fn$;
 
-revoke all on function public.st_associar_corredor(uuid, uuid, uuid, public.st_runner_level) from public, anon;
-grant execute on function public.st_associar_corredor(uuid, uuid, uuid, public.st_runner_level) to authenticated;
+revoke all on function public.corre_associar_corredor(uuid, uuid, uuid, public.corre_runner_level) from public, anon;
+grant execute on function public.corre_associar_corredor(uuid, uuid, uuid, public.corre_runner_level) to authenticated;
 
 -- No 1º acesso (user_id ligado), as associações pendentes viram inscrições
-create or replace function public.st_efetivar_pendentes()
+create or replace function public.corre_efetivar_pendentes()
 returns trigger language plpgsql security definer set search_path = public as $fn$
 begin
   if new.user_id is not null and old.user_id is null then
@@ -86,14 +86,14 @@ begin
 end;
 $fn$;
 
-drop trigger if exists trg_st_efetivar_pendentes on public.corre_usuarios;
-create trigger trg_st_efetivar_pendentes after update of user_id on public.corre_usuarios
-  for each row execute function public.st_efetivar_pendentes();
+drop trigger if exists trg_corre_efetivar_pendentes on public.corre_usuarios;
+create trigger trg_corre_efetivar_pendentes after update of user_id on public.corre_usuarios
+  for each row execute function public.corre_efetivar_pendentes();
 
 -- Mural da corrida: leitura/publicação só por inscritos daquela corrida (ou admin)
 drop policy if exists "corre_community_posts: ler" on public.corre_community_posts;
 create policy "corre_community_posts: ler" on public.corre_community_posts
-  for select using (public.st_is_registered(event_id) or public.st_is_admin());
+  for select using (public.corre_is_registered(event_id) or public.corre_is_admin());
 drop policy if exists "corre_community_posts: publicar" on public.corre_community_posts;
 create policy "corre_community_posts: publicar" on public.corre_community_posts
-  for insert with check (user_id = auth.uid() and public.st_is_registered(event_id));
+  for insert with check (user_id = auth.uid() and public.corre_is_registered(event_id));

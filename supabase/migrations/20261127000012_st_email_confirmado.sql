@@ -3,16 +3,16 @@
 -- (clicando no link enviado pelo Supabase Auth).
 --
 -- Além de ligar "Confirm email" em Authentication → Sign In / Providers → Email,
--- esta trava garante no banco: st_minha_conta() não cria nem liga o registro em
+-- esta trava garante no banco: corre_minha_conta() não cria nem liga o registro em
 -- corre_usuarios enquanto auth.users.email_confirmed_at estiver vazio.
--- Contas criadas pelo admin/gestor já nascem confirmadas (st_senha_inicial).
+-- Contas criadas pelo admin/gestor já nascem confirmadas (corre_senha_inicial).
 -- =====================================================================================
 
-create or replace function public.st_minha_conta(p_full_name text default null, p_phone text default null)
+create or replace function public.corre_minha_conta(p_full_name text default null, p_phone text default null)
 returns json language plpgsql volatile security definer set search_path = public as $$
 declare
   r public.corre_usuarios;
-  v_email text := public.st_email();
+  v_email text := public.corre_email();
 begin
   if auth.uid() is null then return null; end if;
 
@@ -36,16 +36,16 @@ begin
     values (auth.uid(), v_email,
             coalesce(p_full_name, (select raw_user_meta_data->>'full_name' from auth.users where id = auth.uid()), split_part(v_email, '@', 1)),
             coalesce(p_phone, (select raw_user_meta_data->>'phone' from auth.users where id = auth.uid())),
-            case when v_email = 'mapl11@hotmail.com' then 'admin'::public.st_papel else 'athlete'::public.st_papel end)
+            case when v_email = 'mapl11@hotmail.com' then 'admin'::public.corre_papel else 'athlete'::public.corre_papel end)
     on conflict (email) do update set user_id = excluded.user_id
     returning * into r;
   end if;
 
   return json_build_object(
-    'situacao', case when r.ativo or public.st_is_admin_geral() then 'ok' else 'desativado' end,
+    'situacao', case when r.ativo or public.corre_is_admin_geral() then 'ok' else 'desativado' end,
     'usuario', row_to_json(r),
-    'admin', public.st_is_admin(),
-    'admin_geral', public.st_is_admin_geral()
+    'admin', public.corre_is_admin(),
+    'admin_geral', public.corre_is_admin_geral()
   );
 end $$;
-grant execute on function public.st_minha_conta(text, text) to authenticated;
+grant execute on function public.corre_minha_conta(text, text) to authenticated;

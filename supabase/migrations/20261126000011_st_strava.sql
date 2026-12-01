@@ -37,8 +37,8 @@ alter table public.corre_strava_estados enable row level security;
 revoke all on public.corre_strava_estados from anon, authenticated;
 
 -- treinos importados do Strava
-alter table public.corre_workouts drop constraint if exists st_workouts_source_valida;
-alter table public.corre_workouts add constraint st_workouts_source_valida
+alter table public.corre_workouts drop constraint if exists corre_workouts_source_valida;
+alter table public.corre_workouts add constraint corre_workouts_source_valida
   check (source in ('manual', 'apple_health', 'health_connect', 'strava'));
 
 comment on column public.corre_workouts.source is 'manual | apple_health (Apple Watch/Saúde) | health_connect (Android) | strava';

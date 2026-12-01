@@ -1,16 +1,27 @@
 /**
- * Anamnese de corrida (mesmo questionário do protótipo HTML):
- *   0 App Saúde · 1 Objetivo · 2 Saúde e segurança · 3 Rotina · 4 Experiência · 5 Revisão
+ * Anamnese de corrida (mesmo questionário do protótipo HTML), etapas:
+ *   1 Objetivo · 2 Saúde e segurança · 3 Rotina · 4 Experiência · 5 Revisão
+ * O histórico é sempre informado pelo corredor (não há importação de relógio/Strava).
  * As respostas são guardadas com os rótulos em português (como no protótipo) e
  * traduzidas só na exibição.
  */
-import type { HealthSummary } from './health.types';
 
 export type Answers = Record<string, string | string[] | undefined>;
+/** 'connected' só existe em anamneses antigas, de quando havia importação do relógio */
 export type Route = '' | 'connected' | 'manual';
 export type SafetyState = 'eligible' | 'pending' | 'review' | 'urgency';
 
-export const STEPS = ['App Saúde', 'Objetivo', 'Saúde e segurança', 'Rotina', 'Experiência', 'Revisão'];
+/** resumo do relógio guardado em anamneses antigas (a importação foi removida) */
+export interface HealthSummaryLegado {
+  runs: number;
+  totalKm: number;
+  longestKm: number;
+  restingHr?: number | null;
+  vo2max?: number | null;
+}
+
+/** nomes das etapas 1 a 5 (STEPS[etapa - 1]) */
+export const STEPS = ['Objetivo', 'Saúde e segurança', 'Rotina', 'Experiência', 'Revisão'];
 export const DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 /** dia da semana do JS (0 = domingo) para cada rótulo */
 export const DAY_JS: Record<string, number> = { Segunda: 1, Terça: 2, Quarta: 3, Quinta: 4, Sexta: 5, Sábado: 6, Domingo: 0 };
@@ -63,7 +74,7 @@ function todayIso() {
 }
 
 /** Validação de cada etapa; devolve a mensagem (em português, traduzida na tela) ou '' */
-export function validate(stage: number, a: Answers, route: Route): string {
+export function validate(stage: number, a: Answers): string {
   if (stage === 1) {
     if (!a.goal || !a.distance || !a.race || !a.outcome) return 'Selecione as opções de objetivo, distância, prova e meta.';
     if (a.distance === 'Outra' && !(Number(str(a.customDistance).replace(',', '.')) > 0)) return 'Informe uma distância maior que zero.';
@@ -85,7 +96,7 @@ export function validate(stage: number, a: Answers, route: Route): string {
       return 'Informe os minutos disponíveis em todos os dias selecionados.';
   }
   if (stage === 4) {
-    if (route === 'manual' && !a.recent) return 'Informe se você tem corrido recentemente.';
+    if (!a.recent) return 'Informe se você tem corrido recentemente.';
     for (const k of ['sessions', 'weeklyKm', 'longest']) {
       const v = str(a[k]);
       if (v && !(Number(v.replace(',', '.')) >= 0)) return 'Revise os valores do histórico informado.';
@@ -110,7 +121,7 @@ export function distanceOption(km?: number | null): { distance?: string; customD
 }
 
 /** Linhas de resumo (rótulo → resposta) para a revisão e para o gestor */
-export function summaryRows(a: Answers, route: Route, health?: HealthSummary | null): { label: string; value: string }[] {
+export function summaryRows(a: Answers, route: Route = 'manual', health?: HealthSummaryLegado | null): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [];
   const add = (label: string, v?: string | string[]) => {
     const value = Array.isArray(v) ? v.join(', ') : v;
@@ -131,8 +142,9 @@ export function summaryRows(a: Answers, route: Route, health?: HealthSummary | n
   add('Dia do treino longo', str(a.longDay));
   add('Onde corre', str(a.surface));
   add('Outra atividade', a.cross === 'Sim' ? `Sim${str(a.crossType) ? ` · ${str(a.crossType)}` : ''}` : str(a.cross));
-  add('Histórico', route === 'connected' ? 'App Saúde / relógio' : 'Informado manualmente');
+  // anamneses antigas podem ter o histórico lido do relógio
   if (route === 'connected' && health) {
+    add('Histórico', 'App Saúde / relógio');
     add('Corridas (30 dias)', `${health.runs} · ${health.totalKm} km · maior ${health.longestKm} km`);
     if (health.restingHr) add('FC de repouso', `${health.restingHr} bpm`);
     if (health.vo2max) add('VO₂ máx.', `${health.vo2max}`);

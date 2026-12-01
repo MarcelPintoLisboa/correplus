@@ -59,7 +59,7 @@ export function AnamneseCard({ onChanged, compact }: { onChanged?: () => void; c
             <View style={{ flex: 1 }}>
               <Text style={[font.h3, { color: '#fff' }]}>{t('Monte seu plano personalizado')}</Text>
               <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 2 }}>
-                {t('Responda a anamnese (5 min) e receba treinos feitos para o seu objetivo, sua rotina e seu histórico — inclusive do relógio.')}
+                {t('Responda a anamnese (5 min) e receba treinos feitos para o seu objetivo, sua rotina e seu histórico.')}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color="#fff" />

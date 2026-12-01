@@ -235,8 +235,8 @@ function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, 
     if (!picked) return;
     setSaving(true);
     const { data, error } = picked.byEmail
-      ? await supabase.rpc('st_associar_corredor_email', { p_event_id: eventId, p_email: picked.email, p_full_name: picked.full_name, p_distance_id: distanceId, p_level: level })
-      : await supabase.rpc('st_associar_corredor', { p_event_id: eventId, p_usuario_id: picked.id, p_distance_id: distanceId, p_level: level });
+      ? await supabase.rpc('corre_associar_corredor_email', { p_event_id: eventId, p_email: picked.email, p_full_name: picked.full_name, p_distance_id: distanceId, p_level: level })
+      : await supabase.rpc('corre_associar_corredor', { p_event_id: eventId, p_usuario_id: picked.id, p_distance_id: distanceId, p_level: level });
     if (error) {
       setSaving(false);
       return Alert.alert(t('Não foi possível associar'), /function|schema cache/i.test(error.message) ? t('Rode os arquivos supabase/migrations/20261126000003_st_corredores.sql e 20261126000004_st_gestores.sql no SQL Editor do Supabase.') : t(error.message));

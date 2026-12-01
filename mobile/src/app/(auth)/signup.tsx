@@ -11,7 +11,7 @@ import { t } from '@/i18n';
 
 /**
  * Cadastro pelo app: a conta só passa a existir no Corre+ depois que a pessoa
- * clica no link enviado para o e-mail (confirmação do Supabase Auth + trava em st_minha_conta).
+ * clica no link enviado para o e-mail (confirmação do Supabase Auth + trava em corre_minha_conta).
  */
 export default function SignupScreen() {
   const { signUp } = useAuth();

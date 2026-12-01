@@ -19,28 +19,26 @@ import {
   summaryRows,
   validate,
   type Answers,
-  type Route,
 } from '@/lib/anamnese';
-import { formatKm, formatPace, maskDateBR, parseDateTimeBR, toDateInputBR } from '@/lib/format';
-import { health, type HealthSummary } from '@/lib/health';
-import { strava } from '@/lib/strava';
+import { maskDateBR, parseDateTimeBR, toDateInputBR } from '@/lib/format';
 import { generatePlan } from '@/lib/planGenerator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, onColor, radius, themed } from '@/theme';
 
-/** Anamnese do corredor (6 etapas) → plano de treino pessoal gerado automaticamente */
+/**
+ * Anamnese do corredor (5 etapas, numeradas de 1 a 5) → plano de treino pessoal gerado
+ * automaticamente. O histórico de corrida é informado pelo corredor (sem relógio/Strava).
+ */
 export default function AnamneseScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { event, active, accent } = useActiveEvent();
-  const [stage, setStage] = useState(0);
-  const [route, setRoute] = useState<Route>('');
+  const [stage, setStage] = useState(1);
   const [data, setData] = useState<Answers>({});
-  const [healthSum, setHealthSum] = useState<HealthSummary | null>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState<'connect' | 'strava' | 'save' | null>(null);
+  const [busy, setBusy] = useState<'save' | null>(null);
   const [loaded, setLoaded] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
 
@@ -49,15 +47,13 @@ export default function AnamneseScreen() {
     if (!event || !session) return;
     supabase
       .from('corre_anamneses')
-      .select('answers, route, health')
+      .select('answers')
       .eq('event_id', event.id)
       .eq('user_id', session.user.id)
       .maybeSingle()
       .then(({ data: row }) => {
         if (row?.answers) {
           setData(row.answers as Answers);
-          setRoute((row.route as Route) === 'connected' && row.health ? 'connected' : '');
-          setHealthSum((row.health as HealthSummary) ?? null);
         } else {
           setData({
             ...distanceOption(active?.distance?.distance_km),
@@ -92,48 +88,8 @@ export default function AnamneseScreen() {
     if (key === 'warningWhen' && value === 'Agora') go(5);
   }
 
-  async function connectStrava() {
-    setBusy('strava');
-    try {
-      const s = await strava.status();
-      if (!s.connected && !(await strava.connect())) return;
-      setHealthSum(await strava.summary(30));
-      setRoute('connected');
-    } catch (e) {
-      Alert.alert(t('Não foi possível conectar'), `${(e as Error).message}\n\n${t('Você pode continuar sem conectar e informar seu histórico manualmente.')}`);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function connect() {
-    setBusy('connect');
-    try {
-      const status = await health.status();
-      if (status !== 'available') {
-        setBusy(null);
-        return Alert.alert(t('Indisponível neste aparelho'), t('Continue sem conectar e informe seu histórico manualmente.'));
-      }
-      if (!(await health.requestAccess())) throw new Error(t('Permita a leitura dos treinos para importar suas corridas.'));
-      const sum = await health.summary(30);
-      setHealthSum(sum);
-      setRoute('connected');
-    } catch (e) {
-      const msg = (e as Error).message ?? '';
-      if (Platform.OS === 'ios' && /entitlement|not authorized|authorization/i.test(msg)) {
-        // instalação sem HealthKit (Sideloadly): oferece o Strava
-        Alert.alert(t('Não foi possível conectar'), t('Instalado pelo Sideloadly, o iPhone não libera o Apple Saúde para o app. Use o Strava: o Apple Watch sincroniza com ele e o app importa as corridas.'), [
-          { text: t('Cancelar'), style: 'cancel' },
-          { text: t('Usar Strava'), onPress: () => connectStrava() },
-        ]);
-      } else Alert.alert(t('Não foi possível conectar'), `${msg}\n\n${t('Você pode continuar sem conectar e informar seu histórico manualmente.')}`);
-    } finally {
-      setBusy(null);
-    }
-  }
-
   function next() {
-    const msg = validate(stage, data, route);
+    const msg = validate(stage, data);
     if (msg) return setError(t(msg));
     if (stage === 2 && safetyState(data) === 'urgency') return go(5);
     go(stage + 1);
@@ -145,7 +101,7 @@ export default function AnamneseScreen() {
     setBusy('save');
     try {
       const { error: e1 } = await supabase.from('corre_anamneses').upsert(
-        { user_id: session.user.id, event_id: event.id, answers: data, route: route === 'connected' ? 'connected' : 'manual', health: route === 'connected' ? healthSum : null, safety_state: state },
+        { user_id: session.user.id, event_id: event.id, answers: data, route: 'manual', health: null, safety_state: state },
         { onConflict: 'user_id,event_id' },
       );
       if (e1) throw new Error(/relation|schema cache|does not exist/i.test(e1.message) ? t('Rode o arquivo supabase/migrations/20261126000009_st_anamnese.sql no SQL Editor do Supabase.') : e1.message);
@@ -153,8 +109,8 @@ export default function AnamneseScreen() {
         setBusy(null);
         return Alert.alert(t('Anamnese salva'), t('Seu plano fica bloqueado até a triagem de saúde ser liberada. A organização da corrida pode ver suas respostas.'), [{ text: 'OK', onPress: () => router.back() }]);
       }
-      const gen = generatePlan(data, route === 'connected' ? healthSum : null, event.event_date);
-      const { error: e2 } = await supabase.rpc('st_salvar_plano_pessoal', { p_event_id: event.id, p_plan: gen.plan, p_sessions: gen.sessions });
+      const gen = generatePlan(data, event.event_date);
+      const { error: e2 } = await supabase.rpc('corre_salvar_plano_pessoal', { p_event_id: event.id, p_plan: gen.plan, p_sessions: gen.sessions });
       if (e2) throw new Error(t(e2.message));
       setBusy(null);
       Alert.alert(t('Plano gerado! 🏃'), t('Seu plano de {w} semanas com {n} treinos está pronto, ajustado à sua rotina e ao seu histórico.', { w: gen.plan.weeks, n: gen.sessions.length }), [
@@ -180,49 +136,7 @@ export default function AnamneseScreen() {
 
   // ------------------------------------------------ etapas
   let content: ReactNode;
-  if (stage === 0) {
-    content = !route || route === 'manual' ? (
-      <>
-        <Title h="Seu histórico é nosso ponto de partida." p="Conecte o app de saúde do seu relógio para aproveitar suas corridas anteriores e reduzir perguntas no cadastro." />
-        <View style={{ backgroundColor: colors.surface, borderRadius: 18, padding: 18, borderWidth: 1, borderColor: colors.border }}>
-          <View style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: alpha(colors.primary, 0.15), alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-            <Ionicons name={Platform.OS === 'ios' ? 'heart' : 'fitness'} size={28} color={colors.primary} />
-          </View>
-          <Text style={[font.h3, { color: colors.text }]}>{t(health.name)}</Text>
-          <Text style={{ color: colors.textMuted, marginTop: 4 }}>
-            {t('Lemos suas corridas dos últimos 30 dias, a frequência cardíaca de repouso e o VO₂ máx., com a sua permissão. Nada é gravado no relógio.')}
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
-          <Btn label={Platform.OS === 'ios' ? 'Conectar ao app Saúde' : 'Conectar ao Health Connect'} primary onPress={connect} loading={busy === 'connect'} />
-          <Btn label="Conectar Strava" onPress={connectStrava} loading={busy === 'strava'} />
-          <Btn label="Continuar sem conectar" onPress={() => { setRoute('manual'); go(1); }} />
-        </View>
-      </>
-    ) : (
-      <>
-        <Title h="Confira seu histórico." p="Resumo das corridas lidas do seu relógio nos últimos 30 dias." />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <Stat v={String(healthSum?.runs ?? 0)} l="corridas em 30 dias" />
-          <Stat v={`${formatKm(healthSum?.totalKm ?? 0)} km`} l="distância observada" />
-          <Stat v={`${formatKm(healthSum?.longestKm ?? 0)} km`} l="corrida mais longa" />
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
-          {healthSum?.avgPaceSec ? <Stat v={`${formatPace(healthSum.avgPaceSec)}/km`} l="pace médio" /> : null}
-          {healthSum?.restingHr ? <Stat v={`${healthSum.restingHr} bpm`} l="FC de repouso" /> : null}
-          {healthSum?.vo2max ? <Stat v={String(healthSum.vo2max)} l="VO₂ máx." /> : null}
-        </View>
-        {healthSum && healthSum.runs === 0 ? (
-          <Text style={{ color: colors.warning, marginTop: 12 }}>{t('Nenhuma corrida encontrada nos últimos 30 dias. Você pode continuar mesmo assim.')}</Text>
-        ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
-          <Btn label="Usar este histórico" primary onPress={() => go(1)} />
-          <Btn label="Continuar sem conectar" onPress={() => { setRoute('manual'); go(1); }} />
-          <Btn label="Voltar" onPress={() => { setRoute(''); setHealthSum(null); }} />
-        </View>
-      </>
-    );
-  } else if (stage === 1) {
+  if (stage === 1) {
     content = (
       <>
         <Title h="Qual é seu objetivo?" p="Conte o que você quer alcançar com o plano." />
@@ -272,14 +186,8 @@ export default function AnamneseScreen() {
     content = (
       <>
         <Title h="Como está sua corrida hoje?" />
-        {route === 'manual' ? (
-          <Options k="recent" label="Você tem corrido recentemente?" values={OPT.recent} />
-        ) : (
-          <View style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 18, borderWidth: 1, borderColor: colors.border }}>
-            <Text style={{ color: colors.textMuted }}>{t('As corridas do seu relógio já preenchem seu histórico. Você pode complementar o perfil abaixo.')}</Text>
-          </View>
-        )}
-        {route === 'manual' && ['Sim', 'Estou retomando'].includes(data.recent as string) ? (
+        <Options k="recent" label="Você tem corrido recentemente?" values={OPT.recent} />
+        {['Sim', 'Estou retomando'].includes(data.recent as string) ? (
           <Sub>
             <Field k="sessions" label="Corridas por semana (opcional)" numeric />
             <Field k="weeklyKm" label="Quilômetros por semana (opcional)" numeric />
@@ -288,7 +196,7 @@ export default function AnamneseScreen() {
           </Sub>
         ) : null}
         <Options k="level" label="17 · Como considera seu condicionamento? (opcional)" values={OPT.level} />
-        {route === 'manual' ? <Options k="continuous" label="18 · Quanto tempo consegue correr sem caminhar? (opcional)" values={OPT.continuous} /> : null}
+        <Options k="continuous" label="18 · Quanto tempo consegue correr sem caminhar? (opcional)" values={OPT.continuous} />
         <Options k="unit" label="19 · Prefere treino por tempo ou distância? (opcional)" values={OPT.unit} />
         <Options k="progression" label="20 · Como prefere evoluir? (opcional)" values={OPT.progression} />
       </>
@@ -313,7 +221,7 @@ export default function AnamneseScreen() {
             </Pressable>
           ) : null}
         </View>
-        {summaryRows(data, route === 'connected' ? 'connected' : 'manual', healthSum).map((r) => (
+        {summaryRows(data).map((r) => (
           <View key={r.label} style={{ flexDirection: 'row', gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: colors.border }}>
             <Text style={{ color: colors.textMuted, width: 140, fontSize: 13 }}>{t(r.label)}</Text>
             <Text style={{ color: colors.text, flex: 1, fontSize: 13, fontWeight: '600' }}>{r.value.split(', ').map((v) => t(v)).join(', ')}</Text>
@@ -336,13 +244,13 @@ export default function AnamneseScreen() {
           <IconButton icon="close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/training'))} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '800' }}>
-              {t('Etapa {n} de {total}', { n: stage + 1, total: STEPS.length })} · {t(STEPS[stage])}
+              {t('Etapa {n} de {total}', { n: stage, total: STEPS.length })} · {t(STEPS[stage - 1])}
             </Text>
             <Text style={{ color: colors.text, fontWeight: '900' }}>{t('Anamnese de corrida')}</Text>
           </View>
         </View>
         <View style={{ height: 8, borderRadius: 8, backgroundColor: colors.surface, overflow: 'hidden', marginTop: 12 }}>
-          <View style={{ width: `${((stage + 1) / STEPS.length) * 100}%`, height: '100%', backgroundColor: accent }} />
+          <View style={{ width: `${(stage / STEPS.length) * 100}%`, height: '100%', backgroundColor: accent }} />
         </View>
       </View>
 
@@ -351,9 +259,10 @@ export default function AnamneseScreen() {
         {error ? <Text style={{ color: colors.danger, fontWeight: '800', marginTop: 4 }} accessibilityRole="alert">{error}</Text> : null}
       </ScrollView>
 
-      {stage > 0 && stage < 5 ? (
+      {stage < 5 ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border }}>
-          <Pressable onPress={() => go(stage - 1)} style={{ flex: 1, alignItems: 'center', paddingVertical: 15, borderRadius: 14, borderWidth: 1.5, borderColor: colors.border }}>
+          {/* na 1ª etapa, "Voltar" fecha a anamnese */}
+          <Pressable onPress={() => (stage > 1 ? go(stage - 1) : router.canGoBack() ? router.back() : router.replace('/training'))} style={{ flex: 1, alignItems: 'center', paddingVertical: 15, borderRadius: 14, borderWidth: 1.5, borderColor: colors.border }}>
             <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Voltar')}</Text>
           </Pressable>
           <Pressable onPress={next} style={{ flex: 2, borderRadius: 14, overflow: 'hidden' }}>
@@ -487,12 +396,3 @@ function Btn({ label, onPress, primary, loading }: { label: string; onPress: () 
   );
 }
 
-function Stat({ v, l }: { v: string; l: string }) {
-  const { accent } = useAnam();
-  return (
-    <View style={{ flex: 1, minWidth: 90, backgroundColor: alpha(accent, 0.12), borderRadius: 12, padding: 12 }}>
-      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 20 }}>{v}</Text>
-      <Text style={{ color: colors.textMuted, fontSize: 12 }}>{t(l)}</Text>
-    </View>
-  );
-}

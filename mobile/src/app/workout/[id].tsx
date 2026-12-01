@@ -2,18 +2,19 @@ import * as Clipboard from 'expo-clipboard';
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Platform, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { BackHeader } from '@/components/Header';
-import { ShareCard, type ShareCardRef, type ShareMetric } from '@/components/ShareCard';
+import { instagramHandle, MAX_SPONSORS_NO_POST, ShareCard, type ShareCardRef, type ShareMetric } from '@/components/ShareCard';
 import { Card, Chip, FadeIn, GradientButton, IconButton, Loading, Muted, Screen, SectionHeader } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { api } from '@/lib/api';
 import { daysUntil, formatDuration, formatKm, formatPace } from '@/lib/format';
 import { buildHistory } from '@/lib/plan';
 import { supabase } from '@/lib/supabase';
+import { compartilharNosStories, storiesDisponivel } from '@/lib/instagramStories';
 import { pickImage } from '@/lib/upload';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -26,28 +27,42 @@ export default function WorkoutShare() {
   const { profile, session } = useAuth();
   const { registrations, accent, accent2 } = useActiveEvent();
   const cardRef = useRef<ShareCardRef>(null);
-  const [show, setShow] = useState<Record<ShareMetric, boolean>>({ distance: true, time: true, pace: true, chart: true });
+  const [show, setShow] = useState<Record<ShareMetric, boolean>>({ distance: true, time: true, pace: true, chart: true, sponsors: true });
   const [chartMode, setChartMode] = useState<'pace' | 'km'>('pace');
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'share' | 'save' | null>(null);
+  const [busy, setBusy] = useState<'stories' | 'share' | 'save' | null>(null);
   const [postedToFeed, setPostedToFeed] = useState(false);
+  /** Instagram instalado + Facebook App ID configurado: abre direto no editor de Stories */
+  const [storiesOk, setStoriesOk] = useState(false);
+  useEffect(() => {
+    storiesDisponivel().then(setStoriesOk, () => setStoriesOk(false));
+  }, []);
 
   const q = useAsync(async () => {
     const workout = await api.workout(id);
     const all = await api.workouts(session!.user.id, workout.event_id);
     // histórico até este treino (o gráfico vai "incrementando" a cada post)
     const history = all.filter((w) => new Date(w.performed_at) <= new Date(workout.performed_at));
-    return { workout, history };
+    // patrocinadores da corrida, das cotas maiores para as menores (sem patrocinadores o post sai sem a faixa)
+    const ordemCota: Record<string, number> = { master: 0, gold: 1, silver: 2, support: 3 };
+    const sponsors = workout.event_id
+      ? (await api.sponsors(workout.event_id).catch(() => [])).sort((a, b) => (ordemCota[a.tier] ?? 9) - (ordemCota[b.tier] ?? 9) || a.sort_order - b.sort_order)
+      : [];
+    return { workout, history, sponsors };
   }, [id]);
 
   if (q.loading || !q.data) return <Loading />;
-  const { workout, history } = q.data;
+  const { workout, history, sponsors } = q.data;
+  const arrobasPatrocinadores = show.sponsors
+    ? sponsors.slice(0, MAX_SPONSORS_NO_POST).map((sp) => instagramHandle(sp.instagram)).filter(Boolean)
+    : [];
   const event = registrations.find((r) => r.event_id === workout.event_id)?.event ?? null;
   const cardWidth = Math.min(width - 64, 340);
 
   const caption = [
     `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')} — ${formatKm(workout.distance_km, 2)} km ${t('em')} ${formatDuration(workout.duration_seconds)} (${formatPace(workout.avg_pace_seconds)}/km)`,
     event ? `${t('Rumo à {name}', { name: event.name })}${daysUntil(event.event_date) > 0 ? ` — ${tn(daysUntil(event.event_date), 'falta {n} dia!', 'faltam {n} dias!')}` : ''}` : '',
+    arrobasPatrocinadores.length ? `${t('Patrocínio')}: ${arrobasPatrocinadores.join(' ')}` : '',
     [event?.hashtag, event?.instagram_handle, t('#corrida #running #treino')].filter(Boolean).join(' '),
   ]
     .filter(Boolean)
@@ -57,6 +72,28 @@ export default function WorkoutShare() {
     return captureRef(cardRef, { format: 'png', quality: 1, result: 'tmpfile', width: 1080, height: 1920 });
   }
 
+  async function marcarCompartilhado() {
+    await supabase.from('corre_workouts').update({ shared_instagram: true }).eq('id', workout.id);
+    q.setData({ ...q.data!, workout: { ...workout, shared_instagram: true } });
+  }
+
+  /** abre o Instagram já no editor de Stories com a arte; a legenda vai copiada */
+  async function onStories() {
+    setBusy('stories');
+    try {
+      const uri = await capture();
+      await Clipboard.setStringAsync(caption);
+      await compartilharNosStories(uri);
+      await marcarCompartilhado();
+    } catch (e) {
+      const msg = (e as Error).message ?? '';
+      // quem fecha o Instagram sem publicar não é erro
+      if (!/cancel|dismiss/i.test(msg)) Alert.alert(t('Não foi possível abrir o Instagram'), msg);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function onShare() {
     setBusy('share');
     try {
@@ -64,8 +101,7 @@ export default function WorkoutShare() {
       await Clipboard.setStringAsync(caption);
       if (!(await Sharing.isAvailableAsync())) throw new Error(t('Compartilhamento indisponível neste dispositivo'));
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: t('Postar no Instagram') });
-      await supabase.from('corre_workouts').update({ shared_instagram: true }).eq('id', workout.id);
-      q.setData({ ...q.data!, workout: { ...workout, shared_instagram: true } });
+      await marcarCompartilhado();
     } catch (e) {
       Alert.alert(t('Ops'), (e as Error).message);
     } finally {
@@ -123,6 +159,8 @@ export default function WorkoutShare() {
     { key: 'time', label: 'Tempo' },
     { key: 'pace', label: 'Pace' },
     { key: 'chart', label: 'Gráfico de evolução' },
+    // só aparece quando a corrida tem patrocinadores cadastrados
+    ...(sponsors.length ? [{ key: 'sponsors' as const, label: 'Patrocinadores' }] : []),
   ];
 
   return (
@@ -142,11 +180,20 @@ export default function WorkoutShare() {
             daysToRace={event ? daysUntil(event.event_date) : null}
             show={show}
             chartMode={chartMode}
+            sponsors={sponsors}
           />
         </View>
       </FadeIn>
 
-      <GradientButton title="Postar no Instagram" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={onShare} loading={busy === 'share'} style={{ marginTop: 20 }} />
+      {storiesOk ? (
+        <>
+          <GradientButton title="Publicar nos Stories" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={onStories} loading={busy === 'stories'} style={{ marginTop: 20 }} />
+          <Muted style={{ textAlign: 'center', marginTop: 6, fontSize: 12 }}>{t('Abre o Instagram com a arte pronta. A legenda e os @ dos patrocinadores ficam copiados para colar.')}</Muted>
+          <GradientButton title="Postar no Feed ou em outro app" icon="share-social" variant="ghost" colorsPair={['#F58529', '#DD2A7B']} onPress={onShare} loading={busy === 'share'} style={{ marginTop: 10 }} />
+        </>
+      ) : (
+        <GradientButton title="Postar no Instagram" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={onShare} loading={busy === 'share'} style={{ marginTop: 20 }} />
+      )}
       <GradientButton title="Salvar imagem na galeria" icon="download" variant="ghost" colorsPair={[accent, accent2]} onPress={onSave} loading={busy === 'save'} style={{ marginTop: 10 }} />
       {workout.event_id ? (
         <GradientButton

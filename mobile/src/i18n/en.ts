@@ -1115,8 +1115,8 @@ export const en: Record<string, string> = {
 
   // ------------------------------------------------------------ anamnese: cartões e gestor
   'Monte seu plano personalizado': 'Build your personalized plan',
-  'Responda a anamnese (5 min) e receba treinos feitos para o seu objetivo, sua rotina e seu histórico — inclusive do relógio.':
-    'Answer the assessment (5 min) and get workouts built for your goal, routine and history — including your watch.',
+  'Responda a anamnese (5 min) e receba treinos feitos para o seu objetivo, sua rotina e seu histórico.':
+    'Answer the assessment (5 min) and get workouts built for your goal, routine and history.',
   'Responda a anamnese para gerar agora um plano só seu, ou aguarde o plano dos treinadores da prova.':
     "Answer the assessment to generate a plan just for you now, or wait for the race coaches' plan.",
   'Plano gerado pela sua anamnese em {date}': 'Plan generated from your assessment on {date}',
@@ -1239,4 +1239,30 @@ export const en: Record<string, string> = {
   'Na próxima vez é só usar {x} para entrar.': 'Next time just use {x} to sign in.',
   'Sem digitar a senha no login': 'No password needed to sign in',
   'Sua senha atual': 'Your current password',
+  // post do Instagram: patrocinadores
+  'PATROCÍNIO': 'SPONSORED BY',
+  'Patrocínio': 'Sponsored by',
+  'Publicar nos Stories': 'Post to Stories',
+  'Postar no Feed ou em outro app': 'Post to Feed or another app',
+  'Não foi possível abrir o Instagram': "Couldn't open Instagram",
+  'Abre o Instagram com a arte pronta. A legenda e os @ dos patrocinadores ficam copiados para colar.': 'Opens Instagram with the art ready. The caption and sponsor @ handles are copied for you to paste.',
+  // uploads
+  'Escolha um arquivo de imagem (JPG ou PNG).': 'Choose an image file (JPG or PNG).',
+  'Sem permissão para enviar a imagem. Saia e entre de novo no app; se continuar, avise a organização.': "No permission to upload the image. Sign out and in again; if it keeps happening, contact the organizers.",
+  'O armazenamento de fotos não está configurado. Rode o script 20261201000019_corre_remover_st.sql no Supabase.': 'Photo storage is not set up. Run the 20261201000019_corre_remover_st.sql script in Supabase.',
+  'A imagem é grande demais. Escolha uma foto menor.': 'The image is too large. Choose a smaller photo.',
+  // login: validações e olho da senha
+  'Mostrar senha': 'Show password',
+  'Esconder senha': 'Hide password',
+  'Informe seu e-mail': 'Enter your email',
+  'Informe sua senha': 'Enter your password',
+  'Informe seu e-mail para recuperar a senha': 'Enter your email to reset your password',
+  'E-mail inválido. Confira se digitou certo (ex.: nome@email.com)': 'Invalid email. Check what you typed (e.g. name@email.com)',
+  'A senha tem pelo menos 6 caracteres': 'The password has at least 6 characters',
+  'Não encontramos uma conta com este e-mail. Confira se digitou certo ou crie uma conta.': "We couldn't find an account with this email. Check what you typed or create an account.",
+  'Senha incorreta. Confira e tente de novo.': 'Wrong password. Check it and try again.',
+  'Não lembra a senha? Enviamos um link para você criar uma nova.': "Forgot your password? We'll send you a link to create a new one.",
+  'E-mail reenviado 📩 Confira sua caixa de entrada e o spam.': 'Email sent again 📩 Check your inbox and spam.',
+  'Sem conexão com a internet. Confira sua rede e tente de novo.': 'No internet connection. Check your network and try again.',
+  'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.': 'Too many attempts in a row. Wait a few minutes and try again.',
 };

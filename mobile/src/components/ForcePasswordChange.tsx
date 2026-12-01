@@ -28,7 +28,7 @@ export function ForcePasswordChange() {
       // o Supabase recusa repetir a mesma senha
       return Alert.alert(t('Não foi possível alterar a senha'), /different|same/i.test(error.message) ? t('Escolha uma senha diferente da provisória.') : error.message);
     }
-    await supabase.rpc('st_senha_trocada');
+    await supabase.rpc('corre_senha_trocada');
     await refreshProfile();
     setSaving(false);
     Alert.alert(t('Senha criada ✓'), t('Pronto! Use esta senha nos próximos acessos.'));

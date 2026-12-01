@@ -103,7 +103,7 @@ export const api = {
     orderCode: string | null;
   }) {
     return unwrap(
-      await supabase.rpc('st_register_for_event', {
+      await supabase.rpc('corre_register_for_event', {
         p_event_id: params.eventId,
         p_distance_id: params.distanceId,
         p_level: params.level,
@@ -117,7 +117,7 @@ export const api = {
 
   async captureLead(params: { eventId: string; name: string; email: string; phone?: string; interest?: string }) {
     return unwrap(
-      await supabase.rpc('st_capture_lead', {
+      await supabase.rpc('corre_capture_lead', {
         p_event_id: params.eventId,
         p_name: params.name,
         p_email: params.email,

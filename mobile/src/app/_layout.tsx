@@ -11,11 +11,14 @@ import { Loading } from '@/components/ui';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { LanguageProvider } from '@/i18n';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { instalarAlertWeb } from '@/lib/webAlert';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';
 import { EventProvider } from '@/providers/EventProvider';
 import { colors, useThemeMode } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// desktop/web: avisos e confirmações aparecem nas janelas do navegador
+instalarAlertWeb();
 
 
 function RootNavigator() {
@@ -71,8 +74,6 @@ function RootNavigator() {
       <Stack.Screen name="profile" />
       <Stack.Screen name="updates" />
       <Stack.Screen name="session/[id]" />
-      <Stack.Screen name="health-import" />
-      <Stack.Screen name="strava-conectado" options={{ animation: 'none' }} />
       <Stack.Screen name="anamnese" options={modal} />
       <Stack.Screen name="admin" />
     </Stack>

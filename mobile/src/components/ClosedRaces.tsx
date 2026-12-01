@@ -19,7 +19,7 @@ interface Closed {
 /** Corridas do corredor que já encerraram (o acesso fecha X horas depois da largada) */
 export function ClosedRaces() {
   const q = useAsync(async () => {
-    const { data, error } = await supabase.rpc('st_minhas_corridas_encerradas');
+    const { data, error } = await supabase.rpc('corre_minhas_corridas_encerradas');
     return error ? [] : ((data ?? []) as Closed[]);
   }, []);
   const list = q.data ?? [];

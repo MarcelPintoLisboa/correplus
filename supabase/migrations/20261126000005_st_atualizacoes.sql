@@ -24,16 +24,16 @@ create table if not exists public.corre_atualizacoes (
   quando    timestamptz not null default now(),
   unique (tabela, ref_id)
 );
-create index if not exists idx_st_atualizacoes_evento on public.corre_atualizacoes(event_id, quando desc);
+create index if not exists idx_corre_atualizacoes_evento on public.corre_atualizacoes(event_id, quando desc);
 
 alter table public.corre_atualizacoes enable row level security;
 drop policy if exists "corre_atualizacoes: ler" on public.corre_atualizacoes;
 create policy "corre_atualizacoes: ler" on public.corre_atualizacoes for select
-  using (quando <= now() and (public.st_is_registered(event_id) or public.st_can_manage_event(event_id)));
+  using (quando <= now() and (public.corre_is_registered(event_id) or public.corre_can_manage_event(event_id)));
 grant select on public.corre_atualizacoes to authenticated;
 
 -- registra/atualiza (ou remove) a atualização de um item
-create or replace function public.st_registrar_atualizacao()
+create or replace function public.corre_registrar_atualizacao()
 returns trigger language plpgsql security definer set search_path = public as $fn$
 declare
   r jsonb;
@@ -131,11 +131,11 @@ do $$
 declare t text;
 begin
   foreach t in array array['corre_posts','corre_sponsors','corre_kit_pickups','corre_event_distances','corre_tips','corre_training_plans','corre_training_sessions'] loop
-    execute format('drop trigger if exists trg_st_atualizacao on public.%I', t);
-    execute format('create trigger trg_st_atualizacao after insert or update or delete on public.%I for each row execute function public.st_registrar_atualizacao()', t);
+    execute format('drop trigger if exists trg_corre_atualizacao on public.%I', t);
+    execute format('create trigger trg_corre_atualizacao after insert or update or delete on public.%I for each row execute function public.corre_registrar_atualizacao()', t);
   end loop;
-  drop trigger if exists trg_st_atualizacao on public.corre_events;
-  create trigger trg_st_atualizacao after update on public.corre_events for each row execute function public.st_registrar_atualizacao();
+  drop trigger if exists trg_corre_atualizacao on public.corre_events;
+  create trigger trg_corre_atualizacao after update on public.corre_events for each row execute function public.corre_registrar_atualizacao();
 end $$;
 
 -- conteúdo que já existe entra no feed uma vez (sem duplicar)

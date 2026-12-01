@@ -5,13 +5,13 @@
 -- ml_novo_usuario / ml_usuario_atualizado em auth.users copiando todo login novo
 -- para public.usuarios. Agora:
 --   1) todo login criado pelo Corre+ leva raw_user_meta_data.app = 'Corre+'
---      (cadastro pelo app: AuthProvider.signUp; cadastro pelo admin: st_criar_usuario);
+--      (cadastro pelo app: AuthProvider.signUp; cadastro pelo admin: corre_criar_usuario);
 --   2) ml_novo_usuario ignora logins com app = 'Corre+' (os do Assistência ML seguem iguais);
 --   3) limpa de public.usuarios os registros que são só do Corre+.
 -- =====================================================================================
 
 -- 1) cadastro feito pelo admin/gestor marca o login como do Corre+
-CREATE OR REPLACE FUNCTION public.st_criar_usuario(p_email text, p_full_name text, p_role st_papel, p_password text)
+CREATE OR REPLACE FUNCTION public.corre_criar_usuario(p_email text, p_full_name text, p_role corre_papel, p_password text)
  RETURNS json
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -20,15 +20,15 @@ AS $function$
 declare
   v_email text := lower(trim(p_email));
   v_name  text := coalesce(nullif(trim(p_full_name), ''), split_part(lower(trim(p_email)), '@', 1));
-  v_role  public.st_papel := p_role;
+  v_role  public.corre_papel := p_role;
   v_uid   uuid;
   v_status text := 'criado';
   v_u public.corre_usuarios;
 begin
-  if not public.st_is_admin() then
+  if not public.corre_is_admin() then
     raise exception 'Somente administradores cadastram usuários';
   end if;
-  if not public.st_is_admin_geral() then
+  if not public.corre_is_admin_geral() then
     v_role := 'athlete';  -- gestor cadastra apenas corredores
   end if;
   if v_email !~ '^\S+@\S+\.\S+$' then raise exception 'E-mail inválido'; end if;

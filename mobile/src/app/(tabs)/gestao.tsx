@@ -48,7 +48,7 @@ export default function GestaoScreen() {
 
   async function runDemo(kind: 'fill' | 'clear') {
     setBusy(kind);
-    const { error } = await supabase.rpc(kind === 'fill' ? 'st_demo_preencher' : 'st_demo_limpar');
+    const { error } = await supabase.rpc(kind === 'fill' ? 'corre_demo_preencher' : 'corre_demo_limpar');
     setBusy(null);
     if (error) return Alert.alert(t('Não foi possível'), /function|schema cache/i.test(error.message) ? t('Rode o arquivo supabase/migrations/20261126000002_st_demo.sql no SQL Editor do Supabase.') : t(error.message));
     if (kind === 'fill') setSelected('11111111-1111-1111-1111-111111111111');

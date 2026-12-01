@@ -16,7 +16,8 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 function arquivoDaRota(urlPedida) {
-  const { pathname } = new URL(urlPedida);
+  // as fontes dos ícones foram movidas de assets/node_modules para assets/_modules (prepare-web.js)
+  const pathname = new URL(urlPedida).pathname.replace(/^\/assets\/node_modules\//, '/assets/_modules/');
   const alvo = path.normalize(path.join(WEB_DIR, decodeURIComponent(pathname)));
   // nunca sai da pasta web/ e qualquer rota do app (ex.: /training) abre o index.html
   if (!alvo.startsWith(WEB_DIR)) return path.join(WEB_DIR, 'index.html');
