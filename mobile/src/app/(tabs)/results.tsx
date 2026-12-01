@@ -6,6 +6,7 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { EvolutionChart, WeeklyBars } from '@/components/charts';
 import { Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen, SectionHeader, Stat, Title } from '@/components/ui';
+import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useTraining } from '@/hooks/useTraining';
 import { formatDate, formatDuration, formatKm, formatPace } from '@/lib/format';
 import { buildHistory, type HistoryMode as Mode } from '@/lib/plan';
@@ -48,6 +49,8 @@ export default function ResultsScreen() {
     return (
       <Screen>
         <Title>Evolução</Title>
+        <View style={{ height: 12 }} />
+        <RaceSwitcher />
         <EmptyState icon="stats-chart" title="Comece a registrar" message="Registre seus treinos para acompanhar a evolução do pace e gerar posts incríveis para o Instagram." action="Registrar primeiro treino" onAction={() => router.push('/workout/new')} />      </Screen>
     );
   }
@@ -66,6 +69,8 @@ export default function ResultsScreen() {
           <GradientButton small title="Treino" icon="add" onPress={() => router.push('/workout/new')} colorsPair={[accent, accent2]} />
         </View>
       </View>
+      <View style={{ height: 12 }} />
+      <RaceSwitcher />
 
       <Card delay={50} style={{ marginTop: 16 }}>
         <View style={{ flexDirection: 'row', marginBottom: 16 }}>

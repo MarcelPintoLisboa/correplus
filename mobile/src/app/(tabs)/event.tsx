@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { Badge, Card, EmptyState, FadeIn, ListRow, Loading, Muted, Screen, SectionHeader, Title } from '@/components/ui';
+import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useAsync } from '@/hooks/useAsync';
 import { api } from '@/lib/api';
 import { formatDate, formatDateTime, formatTime, levelLabel } from '@/lib/format';
@@ -58,6 +59,8 @@ export default function EventScreen() {
       </View>
 
       <View style={{ paddingHorizontal: 16 }}>
+        <View style={{ height: 12 }} />
+        <RaceSwitcher />
         {/* Inscrição */}
         <FadeIn>
           <LinearGradient colors={[brand.pine, brand.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.lg, padding: 18, marginTop: 8 }}>

@@ -1,13 +1,34 @@
-import { FlatList, Pressable, Text } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { FlatList, Pressable, Text, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { useActiveEvent } from '@/providers/EventProvider';
-import { colors, onColor } from '@/theme';
+import { alpha, colors, onColor } from '@/theme';
+
+/**
+ * Mostra para qual corrida a pessoa está fazendo a ação (anamnese, treino, post...).
+ * Só aparece para quem está em mais de uma corrida.
+ */
+export function RaceTag({ prefix = 'Corrida' }: { prefix?: string }) {
+  const { registrations, event, accent } = useActiveEvent();
+  if (registrations.length < 2 || !event) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: alpha(accent, 0.14), borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 12 }}>
+      <Ionicons name="flag" size={14} color={accent} />
+      <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }} numberOfLines={1}>
+        {t(prefix)}: {event.name}
+      </Text>
+    </View>
+  );
+}
 
 /** Troca a corrida ativa entre as corridas em que a pessoa está associada */
-export function RaceSwitcher() {
+export function RaceSwitcher({ label }: { label?: string } = {}) {
   const { registrations, active, setActiveEventId } = useActiveEvent();
   if (registrations.length < 2) return null;
   return (
+    <>
+    {label ? <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '700', marginBottom: 6 }}>{t(label)}</Text> : null}
     <FlatList
       horizontal
       data={registrations}
@@ -27,5 +48,6 @@ export function RaceSwitcher() {
         );
       }}
     />
+    </>
   );
 }

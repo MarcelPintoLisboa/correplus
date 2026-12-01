@@ -247,6 +247,8 @@ export default function AnamneseScreen() {
               {t('Etapa {n} de {total}', { n: stage, total: STEPS.length })} · {t(STEPS[stage - 1])}
             </Text>
             <Text style={{ color: colors.text, fontWeight: '900' }}>{t('Anamnese de corrida')}</Text>
+            {/* a anamnese e o plano gerado são desta corrida */}
+            <Text style={{ color: accent, fontWeight: '800', fontSize: 12 }} numberOfLines={1}>{event.name}</Text>
           </View>
         </View>
         <View style={{ height: 8, borderRadius: 8, backgroundColor: colors.surface, overflow: 'hidden', marginTop: 12 }}>

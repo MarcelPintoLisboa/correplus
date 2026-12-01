@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, Switch, Text, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
+import { RaceSwitcher, RaceTag } from '@/components/RaceSwitcher';
 import { GradientButton, Input, Muted, Screen, SectionHeader } from '@/components/ui';
 import { DateTimeFields } from '@/components/DateTimeFields';
 import { formatPace, parseDateTimeBR, parseDuration, toDateInputBR, toTimeInput } from '@/lib/format';
@@ -73,6 +74,8 @@ export default function NewWorkout() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen bottomInset={false} pullToRefresh={false}>
         <BackHeader title="Registrar treino" />
+        {/* o treino fica na corrida escolhida aqui (vindo de uma sessão do plano, a corrida é a do plano) */}
+        {params.sessionId ? <RaceTag prefix="Treino da corrida" /> : <RaceSwitcher label="Para qual corrida é este treino?" />}
 
         <Pressable
           onPress={async () => {

@@ -77,12 +77,29 @@ export default function WorkoutShare() {
     q.setData({ ...q.data!, workout: { ...workout, shared_instagram: true } });
   }
 
-  /** abre o Instagram já no editor de Stories com a arte; a legenda vai copiada */
-  async function onStories() {
+  // @ para marcar nos Stories: patrocinadores + perfil da corrida. Colados no texto (Aa) do
+  // editor de Stories, viram marcações de verdade: a marca é avisada e pode repostar.
+  const marcacoesStories = [...new Set([...arrobasPatrocinadores, instagramHandle(event?.instagram_handle)].filter((v): v is string => !!v))];
+
+  /** abre o Instagram já no editor de Stories com a arte; os @ vão copiados para marcar */
+  function onStories() {
+    if (!marcacoesStories.length) return abrirStories();
+    Alert.alert(
+      t('Marque os patrocinadores'),
+      t('Copiamos {arrobas}. No Instagram, toque em Aa, cole e os @ viram marcações: as marcas são avisadas e podem repostar o seu story.', { arrobas: marcacoesStories.join(' ') }),
+      [
+        { text: t('Cancelar'), style: 'cancel' },
+        { text: t('Abrir Instagram'), onPress: () => abrirStories() },
+      ],
+    );
+  }
+
+  async function abrirStories() {
     setBusy('stories');
     try {
       const uri = await capture();
-      await Clipboard.setStringAsync(caption);
+      // nos Stories não há legenda: vão só os @ (ou a legenda, se não houver @)
+      await Clipboard.setStringAsync(marcacoesStories.length ? marcacoesStories.join(' ') : caption);
       await compartilharNosStories(uri);
       await marcarCompartilhado();
     } catch (e) {
@@ -188,7 +205,7 @@ export default function WorkoutShare() {
       {storiesOk ? (
         <>
           <GradientButton title="Publicar nos Stories" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={onStories} loading={busy === 'stories'} style={{ marginTop: 20 }} />
-          <Muted style={{ textAlign: 'center', marginTop: 6, fontSize: 12 }}>{t('Abre o Instagram com a arte pronta. A legenda e os @ dos patrocinadores ficam copiados para colar.')}</Muted>
+          <Muted style={{ textAlign: 'center', marginTop: 6, fontSize: 12 }}>{t(marcacoesStories.length ? 'Abre o Instagram com a arte pronta e os @ copiados: cole no texto (Aa) para marcar os patrocinadores, que poderão repostar.' : 'Abre o Instagram com a arte pronta para você publicar.')}</Muted>
           <GradientButton title="Postar no Feed ou em outro app" icon="share-social" variant="ghost" colorsPair={['#F58529', '#DD2A7B']} onPress={onShare} loading={busy === 'share'} style={{ marginTop: 10 }} />
         </>
       ) : (

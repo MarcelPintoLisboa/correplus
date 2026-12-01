@@ -25,6 +25,7 @@ const MAIN: Item[] = [
 ];
 
 const MORE: Item[] = [
+  { href: '/ranking', label: 'Ranking', icon: 'trophy-outline', iconActive: 'trophy', match: (p) => p.startsWith('/ranking') },
   { href: '/updates', label: 'Atualizações', icon: 'notifications-outline', iconActive: 'notifications', match: (p) => p.startsWith('/updates') },
   { href: '/tips', label: 'Dicas', icon: 'bulb-outline', iconActive: 'bulb', match: (p) => p.startsWith('/tips') },
   { href: '/sponsors', label: 'Patrocinadores', icon: 'pricetag-outline', iconActive: 'pricetag', match: (p) => p.startsWith('/sponsors') },

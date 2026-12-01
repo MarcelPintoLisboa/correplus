@@ -1,6 +1,7 @@
 import { Text } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
+import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { SponsorCarousel, SponsorOfferCard } from '@/components/sponsors';
 import { EmptyState, Loading, Muted, Screen, SectionHeader } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
@@ -18,6 +19,7 @@ export default function SponsorsScreen() {
     return (
       <Screen bottomInset={false}>
         <BackHeader title="Parceiros" />
+      <RaceSwitcher />
         <EmptyState icon="gift" title="Ofertas exclusivas" message="Quando o organizador associar você a uma corrida, ela aparece aqui. Os patrocinadores e cupons vêm junto." />
       </Screen>
     );

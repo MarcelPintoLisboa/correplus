@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
 
+import { PostRankingCard } from '@/components/PostRanking';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { Avatar, Card, EmptyState, Loading, Muted, Screen, Title } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
@@ -76,6 +77,9 @@ export default function CommunityScreen() {
       <Title>Stories</Title>
       <Muted style={{ marginBottom: 12 }}>{t('Mural dos corredores da {name}. Só quem está nesta corrida vê.', { name: event.name })}</Muted>
       <RaceSwitcher />
+
+      {/* ranking de postagens de treino: top 5 + "ver ranking completo" */}
+      <PostRankingCard eventId={event.id} accent={accent} />
 
       <Composer eventId={event.id} accent={accent} lastWorkout={lastWorkout} onPosted={q.reload} />
 

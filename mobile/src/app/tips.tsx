@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
+import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { Avatar, Card, Chip, EmptyState, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { api } from '@/lib/api';
@@ -23,6 +24,7 @@ export default function TipsScreen() {
   return (
     <Screen refreshing={q.refreshing} onRefresh={q.refresh} bottomInset={false}>
       <BackHeader title="Dicas dos treinadores" />
+      <RaceSwitcher />
       {days != null && days > 0 ? (
         <View style={{ backgroundColor: alpha(accent, 0.12), borderRadius: radius.md, padding: 12, marginBottom: 12 }}>
           <Text style={{ color: colors.text }}>

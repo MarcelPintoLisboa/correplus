@@ -59,10 +59,11 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 16. Mova as fotos do bucket antigo: no terminal, na pasta do projeto, rode `$env:SUPABASE_SERVICE_ROLE_KEY = "<chave service_role>"; node supabase/scripts/mover-fotos.mjs` (a chave fica em Project Settings → API Keys). O script copia as fotos para `corre_media`, troca os links nas tabelas e apaga o `st_media`.
 17. Cole `supabase/migrations/20261201000020_corre_remover_strava.sql` e clique em **Run**. Ele apaga as tabelas do Strava (o app não importa mais do Strava nem do Apple Saúde / Health Connect).
 18. Cole `supabase/migrations/20261201000021_corre_limpeza_final_st.sql` e clique em **Run**. Limpeza final: apaga o que ainda tiver `st_` no banco e lista no fim o que sobrou (o esperado é "nada"). Se o bucket `st_media` ainda tiver fotos, rode antes o passo 16.
-19. Cole `supabase/migrations/20261201000022_corre_atualizacoes_vistas.sql` e clique em **Run**. Ele guarda no banco até quando cada pessoa já viu as atualizações (a marcação **Novo** do Início vale em todos os aparelhos e no computador).
-20. Edge Functions: publique de novo a de boas-vindas (`supabase functions deploy st-boas-vindas`) e apague a do Strava (`supabase functions delete st-strava`).
+19. Cole `supabase/migrations/20261201000022_corre_atualizacoes_vistas.sql` e clique em **Run**. Ele guarda no banco, **por corrida**, até quando cada pessoa já viu as atualizações: a marcação **Novo** do Início vale em todos os aparelhos e no computador, e ver as novidades de uma corrida não apaga as da outra.
+20. Cole `supabase/migrations/20261201000023_corre_ranking_postagens.sql` e clique em **Run**. Ele cria o **ranking de postagens de treino** (aba Stories: top 5 e a lista completa).
+21. Edge Functions: publique de novo a de boas-vindas (`supabase functions deploy st-boas-vindas`) e apague a do Strava (`supabase functions delete st-strava`).
 
-> Banco novo: rode 0001 → 0002 → … → 0015 e depois o 0019, o 0020, o 0021 e o 0022 (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015 e depois o 0019, o 0020, o 0021, o 0022 e o 0023 (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 

@@ -33,25 +33,21 @@ export default function HomeScreen() {
     return { posts, tips, sponsors };
   }, [event?.id, event?.event_date]);
 
-  const eventIds = registrations.map((r) => r.event_id);
+  // tudo do Início é da corrida escolhida (trocar a corrida troca o conteúdo)
   const allRaces = useAsync(async () => {
-    if (!eventIds.length) return { posts: [] as Post[], pickups: [] as KitPickup[] };
-    const [posts, pickups] = await Promise.all([
-      supabase
-        .from('corre_posts')
-        .select('*')
-        .in('event_id', eventIds)
-        .eq('published', true)
-        .order('pinned', { ascending: false })
-        .order('published_at', { ascending: false })
-        .limit(6)
-        .then(unwrap),
-      supabase.from('corre_kit_pickups').select('*').in('event_id', eventIds).gte('ends_at', new Date().toISOString()).order('starts_at').limit(4).then(unwrap),
-    ]);
-    return { posts: posts as Post[], pickups: pickups as KitPickup[] };
-  }, [eventIds.join(',')]);
+    if (!event) return { pickups: [] as KitPickup[] };
+    const pickups = await supabase
+      .from('corre_kit_pickups')
+      .select('*')
+      .eq('event_id', event.id)
+      .gte('ends_at', new Date().toISOString())
+      .order('starts_at')
+      .limit(4)
+      .then(unwrap);
+    return { pickups: pickups as KitPickup[] };
+  }, [event?.id]);
 
-  const updates = useUpdates(registrations, 6);
+  const updates = useUpdates(event?.id, 6);
 
   if (loading) return <Loading />;
 
@@ -95,6 +91,14 @@ export default function HomeScreen() {
       {header}
 
       {registrations.length > 1 ? <MyRaces registrations={registrations} activeId={active.event_id} /> : null}
+      {registrations.length > 1 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, marginBottom: 4 }}>
+          <Ionicons name="flag" size={16} color={accent} />
+          <Text style={{ color: colors.text, fontWeight: '800', flex: 1 }} numberOfLines={1}>
+            {t('Você está vendo: {name}', { name: event.name })}
+          </Text>
+        </View>
+      ) : null}
 
       {/* HERO da corrida — customizado pelo organizador */}
       {registrations.length === 1 ? (
@@ -126,7 +130,7 @@ export default function HomeScreen() {
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20, marginBottom: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-              <Text style={[font.h2, { color: colors.text }]}>{t(registrations.length > 1 ? 'Atualizações das corridas' : 'Atualizações da corrida')}</Text>
+              <Text style={[font.h2, { color: colors.text }]}>{t('Atualizações da corrida')}</Text>
               {updates.unread ? (
                 <View style={{ backgroundColor: colors.primary, borderRadius: 99, minWidth: 22, height: 22, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ color: onColor(colors.primary), fontWeight: '900', fontSize: 12 }}>{updates.unread}</Text>
@@ -142,10 +146,6 @@ export default function HomeScreen() {
       ) : null}
 
       <RaceNews posts={[]} pickups={allRaces.data?.pickups ?? []} registrations={registrations} />
-
-      {registrations.length > 1 ? (
-        <SectionHeader title={t('Em foco: {name}', { name: event.name })} />
-      ) : null}
 
       {/* Progresso */}
       <Card delay={100} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
@@ -260,7 +260,7 @@ function MyRaces({ registrations, activeId }: { registrations: Registration[]; a
           );
         }}
       />
-      <Muted style={{ fontSize: 11, marginBottom: 4 }}>{t('Toque para focar a corrida · segure para abrir os detalhes')}</Muted>
+      <Muted style={{ fontSize: 11, marginBottom: 4 }}>{t('Toque para trocar de corrida · segure para abrir os detalhes')}</Muted>
     </>
   );
 }

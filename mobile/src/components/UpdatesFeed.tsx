@@ -35,37 +35,53 @@ const META: Record<Atualizacao['tipo'], { label: string; icon: IconName; color: 
   corrida: { label: 'Corrida', icon: 'flag', color: colors.primary, href: '/event' },
 }));
 
-const seenKey = (uid?: string) => `updates-seen-${uid ?? 'anon'}`;
+const seenKey = (uid?: string, eventId?: string | null) => `updates-seen-${uid ?? 'anon'}-${eventId ?? 'none'}`;
+const INICIO = '1970-01-01T00:00:00Z';
 
-/** Atualizações (novo/alterado) de todas as corridas associadas + controle do que já foi visto */
-export function useUpdates(registrations: Registration[], limit = 30) {
+/** a atualização é mais nova que o "visto até"? (compara como data, não como texto) */
+export function isNova(quando: string, seenAt: string | null) {
+  return !!seenAt && new Date(quando).getTime() > new Date(seenAt).getTime();
+}
+
+/**
+ * Atualizações (novo/alterado) da corrida escolhida + controle do que já foi visto.
+ * O "visto até" é por corrida: ver as novidades de uma não apaga o "Novo" da outra.
+ */
+export function useUpdates(eventId: string | null | undefined, limit = 30) {
   const { session } = useAuth();
   const uid = session?.user.id;
-  const ids = registrations.map((r) => r.event_id);
   const [seenAt, setSeenAt] = useState<string | null>(null);
 
   // "visto até" fica no banco (vale em todos os aparelhos); o do aparelho é a reserva
   useFocusEffect(
     useCallback(() => {
+      if (!eventId) return;
+      // trocou de corrida: esquece o "visto até" da anterior enquanto carrega o desta
+      setSeenAt(null);
       (async () => {
-        const local = await AsyncStorage.getItem(seenKey(uid)).catch(() => null);
+        const local = await AsyncStorage.getItem(seenKey(uid, eventId)).catch(() => null);
         let remoto: string | null = null;
         if (uid) {
-          const { data } = await supabase.from('corre_atualizacoes_vistas').select('visto_em').eq('user_id', uid).maybeSingle();
+          const { data } = await supabase
+            .from('corre_atualizacoes_vistas')
+            .select('visto_em')
+            .eq('user_id', uid)
+            .eq('event_id', eventId)
+            .maybeSingle();
           remoto = (data?.visto_em as string | undefined) ?? null;
         }
         // usa o mais recente dos dois
         const vezes = [remoto, local].filter((v): v is string => !!v).map((v) => new Date(v).getTime()).filter((n) => !Number.isNaN(n));
-        setSeenAt(vezes.length ? new Date(Math.max(...vezes)).toISOString() : '1970-01-01T00:00:00Z');
-      })().catch(() => setSeenAt('1970-01-01T00:00:00Z'));
-    }, [uid, setSeenAt]),
+        setSeenAt(vezes.length ? new Date(Math.max(...vezes)).toISOString() : INICIO);
+      })().catch(() => setSeenAt(INICIO));
+    }, [uid, eventId, setSeenAt]),
   );
 
   const q = useAsync(async () => {
-    if (!ids.length) return [] as Atualizacao[];
-    const { data, error } = await supabase.from('corre_atualizacoes').select('*').in('event_id', ids).order('quando', { ascending: false }).limit(limit);
+    if (!eventId) return [] as Atualizacao[];
+    const { data, error } = await supabase.from('corre_atualizacoes').select('*').eq('event_id', eventId).order('quando', { ascending: false }).limit(limit);
     return error ? ([] as Atualizacao[]) : (data as Atualizacao[]);
-  }, [ids.join(','), limit]);
+  }, [eventId, limit]);
 
   const { reload } = q;
   useFocusEffect(
@@ -76,19 +92,20 @@ export function useUpdates(registrations: Registration[], limit = 30) {
   );
 
   const markSeen = useCallback(() => {
+    if (!eventId) return;
     const now = new Date().toISOString();
     setSeenAt(now);
-    AsyncStorage.setItem(seenKey(uid), now).catch(() => {});
+    AsyncStorage.setItem(seenKey(uid, eventId), now).catch(() => {});
     if (uid) {
       supabase
         .from('corre_atualizacoes_vistas')
-        .upsert({ user_id: uid, visto_em: now, updated_at: now }, { onConflict: 'user_id' })
+        .upsert({ user_id: uid, event_id: eventId, visto_em: now, updated_at: now }, { onConflict: 'user_id,event_id' })
         .then(() => {}, () => {});
     }
-  }, [uid, setSeenAt]);
+  }, [uid, eventId, setSeenAt]);
 
   const items = q.data ?? [];
-  const unread = seenAt ? items.filter((u) => u.quando > seenAt).length : 0;
+  const unread = items.filter((u) => isNova(u.quando, seenAt)).length;
   return { items, unread, seenAt, markSeen, reload: q.reload, refresh: q.refresh, loading: q.loading };
 }
 
@@ -100,14 +117,15 @@ export function UpdatesList({ items, seenAt, registrations, onOpen }: {
 }) {
   const { setActiveEventId } = useActiveEvent();
   const byId = new Map(registrations.map((r) => [r.event_id, r.event]));
-  const multi = registrations.length > 1;
+  // o nome da corrida só aparece se a lista tiver mais de uma corrida
+  const multi = new Set(items.map((u) => u.event_id)).size > 1;
 
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', marginBottom: 12 }}>
       {items.map((u, i) => {
         const m = META[u.tipo];
         const e = byId.get(u.event_id);
-        const fresh = !!seenAt && u.quando > seenAt;
+        const fresh = isNova(u.quando, seenAt);
         return (
           <FadeIn key={u.id} delay={Math.min(i, 8) * 40}>
             <Pressable

@@ -8,6 +8,7 @@ import Animated, { FadeIn as RFadeIn, FadeOut } from 'react-native-reanimated';
 import { AnamneseCard } from '@/components/AnamneseCard';
 import { SessionCard } from '@/components/SessionCard';
 import { Avatar, Badge, Card, Chip, EmptyState, Loading, Muted, Screen, SectionHeader, Title } from '@/components/ui';
+import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useTraining } from '@/hooks/useTraining';
 import { formatDuration, formatKm, levelLabel } from '@/lib/format';
 import { currentWeek } from '@/lib/plan';
@@ -38,6 +39,7 @@ export default function TrainingScreen() {
       <Screen refreshing={refreshing} onRefresh={refresh}>
         <Title>Treino</Title>
         <View style={{ height: 12 }} />
+        <RaceSwitcher />
         <AnamneseCard />
         <EmptyState icon="time" title="Plano em preparação" message="Responda a anamnese para gerar agora um plano só seu, ou aguarde o plano dos treinadores da prova." />
       </Screen>
@@ -54,6 +56,7 @@ export default function TrainingScreen() {
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Title>Seu plano</Title>
       <Muted style={{ marginBottom: 16 }}>{t('Personalizado para {name}', { name: event.name })}</Muted>
+      <RaceSwitcher />
       <AnamneseCard compact={!!plan.user_id} />
 
       <Card animated={false} style={{ padding: 0, overflow: 'hidden' }}>
