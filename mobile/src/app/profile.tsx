@@ -6,6 +6,7 @@ import { BackHeader } from '@/components/Header';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { Avatar, Badge, Card, GradientButton, Input, ListRow, Muted, Screen, SectionHeader } from '@/components/ui';
 import { biometriaDisponivel, confirmarBiometria, emailComBiometria, removerBiometria, salvarBiometria } from '@/lib/biometria';
+import { whatsappKitAtivo } from '@/lib/features';
 import { formatDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { pickAndUpload } from '@/lib/upload';
@@ -88,6 +89,18 @@ export default function ProfileScreen() {
         </View>
         <LanguageToggle />
       </Card>
+      {whatsappKitAtivo ? (
+        <Card animated={false} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, paddingRight: 10 }}>
+            <Ionicons name="logo-whatsapp" size={20} color="#25D366" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Avisos pelo WhatsApp')}</Text>
+              <Muted style={{ fontSize: 12 }}>{t('Lembretes da corrida, como a retirada do kit')}</Muted>
+            </View>
+          </View>
+          <Switch value={profile?.aceita_whatsapp !== false} onValueChange={(v) => save({ aceita_whatsapp: v })} trackColor={{ true: '#25D366' }} />
+        </Card>
+      ) : null}
       <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, letterSpacing: 1.4, marginBottom: 8, marginTop: 4 }}>{t('APARÊNCIA')}</Text>
       <ThemePicker />
       {profile?.email ? <BiometriaCard email={profile.email} /> : null}

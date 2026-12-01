@@ -21,6 +21,8 @@ export interface Profile {
   gender: string | null;
   city: string | null;
   instagram: string | null;
+  /** false = não quer receber avisos pelo WhatsApp (coluna da migração 0024) */
+  aceita_whatsapp?: boolean;
   role: UserRole;
   /** cadastrado com senha provisória: precisa criar a própria senha no 1º acesso */
   trocar_senha?: boolean;

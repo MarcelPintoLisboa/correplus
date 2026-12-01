@@ -1,7 +1,7 @@
 {
   "name": "corre-mais-desktop",
   "productName": "Corre+",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "description": "Corre+ para computador (modelo desktop com menu lateral)",
   "author": "Corre+",
   "private": true,
@@ -30,7 +30,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "Corre+",
-      "artifactName": "street-running-${version}-windows-setup.${ext}"
+      "artifactName": "corre-mais-${version}-windows-setup.${ext}"
     }
   }
 }

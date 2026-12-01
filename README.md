@@ -1,4 +1,4 @@
-# Street Running — App para corridas de rua (Android e iOS)
+# Corre+ — App para corridas de rua (Android, iOS e Windows)
 
 App para organizadores de corrida e participantes, feito com **Expo (React Native)** e **Supabase**.
 
@@ -61,9 +61,10 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 18. Cole `supabase/migrations/20261201000021_corre_limpeza_final_st.sql` e clique em **Run**. Limpeza final: apaga o que ainda tiver `st_` no banco e lista no fim o que sobrou (o esperado é "nada"). Se o bucket `st_media` ainda tiver fotos, rode antes o passo 16.
 19. Cole `supabase/migrations/20261201000022_corre_atualizacoes_vistas.sql` e clique em **Run**. Ele guarda no banco, **por corrida**, até quando cada pessoa já viu as atualizações: a marcação **Novo** do Início vale em todos os aparelhos e no computador, e ver as novidades de uma corrida não apaga as da outra.
 20. Cole `supabase/migrations/20261201000023_corre_ranking_postagens.sql` e clique em **Run**. Ele cria o **ranking de postagens de treino** (aba Stories: top 5 e a lista completa).
-21. Edge Functions: publique de novo a de boas-vindas (`supabase functions deploy st-boas-vindas`) e apague a do Strava (`supabase functions delete st-strava`).
+21. Cole `supabase/migrations/20261201000024_corre_whatsapp.sql` e clique em **Run**. Ele cria o histórico dos **lembretes de kit pelo WhatsApp** e a opção do corredor de desligar esses avisos (veja a seção "Lembrete de kit pelo WhatsApp").
+22. Edge Functions: publique de novo a de boas-vindas (`supabase functions deploy st-boas-vindas`) e apague a do Strava (`supabase functions delete st-strava`).
 
-> Banco novo: rode 0001 → 0002 → … → 0015 e depois o 0019, o 0020, o 0021, o 0022 e o 0023 (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015 e depois o 0019, o 0020, o 0021, o 0022, o 0023 e o 0024 (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -96,8 +97,8 @@ npx expo start            # leia o QR code com o app Expo Go
 
 Abra **Actions → "Gerar instaladores (APK e IPA)" → Run workflow**. Não há nenhuma opção para escolher. Cada execução gera os **dois instaladores completos**, com o app inteiro dentro, que funcionam sozinhos:
 
-- `android-apk`: `street-running-<versão>.apk`
-- `ios-ipa`: `street-running-<versão>-unsigned.ipa`, ou `street-running-<versão>.ipa` se houver os secrets IOS_*
+- `android-apk`: `corre-mais-<versão>.apk`
+- `ios-ipa`: `corre-mais-<versão>-unsigned.ipa`, ou `corre-mais-<versão>.ipa` se houver os secrets IOS_*
 
 O workflow segue o mesmo modelo do `assistencia-ml` e funciona **sem configurar nenhum secret**:
 
@@ -158,7 +159,7 @@ Para gerar o base64 no PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAll
 **Sem instalar nada:** o **Expo Go** (seção 2) também roda o app no iPhone. Com `npx expo start`, aperte `s` para entrar no modo Expo Go.
 
 ### Desktop (Windows)
-O job **Desktop (Windows)** gera o `street-running-<versão>-windows-setup.exe`. Ele empacota a versão web do app (`expo export -p web`) num app Electron (pasta `desktop/`). Com a janela larga (a partir de 900 px), o app usa o **modelo desktop**: menu fixo do lado esquerdo, conteúdo centralizado e login numa coluna. No celular o layout não muda. Para gerar no seu PC: `cd desktop && npm install && npm run web && npm run dist`.
+O job **Desktop (Windows)** gera o `corre-mais-<versão>-windows-setup.exe`. Ele empacota a versão web do app (`expo export -p web`) num app Electron (pasta `desktop/`). Com a janela larga (a partir de 900 px), o app usa o **modelo desktop**: menu fixo do lado esquerdo, conteúdo centralizado e login numa coluna. No celular o layout não muda. Para gerar no seu PC: `cd desktop && npm install && npm run web && npm run dist`.
 
 ### Release
 Toda execução publica uma **GitHub Release** com o APK, o IPA e o instalador do Windows para baixar direto, sem .zip. Pelo botão, ela sai como pré-lançamento `build-<número>`. Com uma tag (`git tag v1.0.1 && git push --tags`), sai como a versão oficial `v1.0.1`.
@@ -178,6 +179,36 @@ Quando o gestor associa um corredor a uma corrida, o app chama a Edge Function `
 3. Em **Edge Functions → Deploy a new function → Via editor**, use o nome `st-boas-vindas` e cole os arquivos de `supabase/functions/st-boas-vindas/` (`index.ts` e `template.ts`).
    Ou pelo terminal: `npx supabase login` e depois `npx supabase functions deploy st-boas-vindas --project-ref eoowbybfrbmjxcjfniuu`.
 4. Associe um corredor em **Admin → Corredores da corrida**. O alerta confirma se o e-mail foi enviado.
+
+## Lembrete de kit pelo WhatsApp (opcional)
+
+> **Desligado por enquanto.** Depois de concluir os passos abaixo, mude `mobile/app.json` → `expo.extra.whatsappKitAtivo` para `true` e gere uma nova versão. Desligado, o botão no admin e a opção no perfil não aparecem.
+
+Em **Admin → corrida → Lembrete de kit pelo WhatsApp**, o gestor envia aos corredores uma mensagem com a arte da corrida (capa, nome, local e horário da retirada, logos e @ dos patrocinadores). Por padrão a mensagem vai só para quem ainda não retirou o kit. Antes de enviar a todos, use **Enviar teste para meu WhatsApp**. O envio usa a WhatsApp Cloud API da Meta, pela Edge Function `corre-whatsapp-kit`.
+
+1. **Conta empresarial da Meta:** em [business.facebook.com](https://business.facebook.com), crie (ou use) o portfólio empresarial. No app da Meta (developers.facebook.com → seu app), adicione o produto **WhatsApp**.
+2. **Número:** em WhatsApp → Configuração da API, adicione e verifique o número que vai enviar. Ele não pode estar em uso no app WhatsApp comum. Use um chip novo ou apague a conta do WhatsApp nele antes. Anote a **Identificação do número de telefone** (Phone number ID).
+3. **Pagamento:** no WhatsApp Manager, cadastre um cartão. A Meta cobra por mensagem entregue. As de categoria Utilidade, no Brasil, custam alguns centavos cada.
+4. **Modelo de mensagem:** em WhatsApp Manager → Modelos de mensagem, crie o modelo `lembrete_kit`, categoria **Utilidade**, idioma **Português (BR)**:
+   - Cabeçalho: **Imagem**
+   - Corpo:
+     ```
+     Olá, {{1}}! 🏃 A retirada do kit da {{2}} está chegando.
+     📍 Onde e quando: {{3}}
+     📄 Leve: {{4}}
+     Patrocínio: {{5}}
+     Nos vemos na largada!
+     ```
+   - Exemplos para a aprovação: `Ana`, `Corrida da Cidade`, `Ginásio Central, 05/12 das 10:00 às 18:00`, `documento com foto`, `Marca X @marcax`.
+   Espere o status **Aprovado** (minutos a algumas horas). Se a Meta reclassificar o modelo como Marketing, o custo por mensagem sobe.
+5. **Token permanente:** em Configurações do negócio → Usuários do sistema, crie um usuário Administrador, adicione o app e o WhatsApp como ativos e gere um token com a permissão `whatsapp_business_messaging` (validade: nunca expira).
+6. **Segredos no Supabase** (Edge Functions → Secrets):
+   - `WHATSAPP_TOKEN` = o token do passo 5
+   - `WHATSAPP_PHONE_ID` = o Phone number ID do passo 2
+   - `WHATSAPP_TEMPLATE` = `lembrete_kit` (opcional; é o padrão)
+7. **Publicar a função:** `npx supabase functions deploy corre-whatsapp-kit --project-ref eoowbybfrbmjxcjfniuu`. Pelo painel, use Deploy a new function → Via editor, com o nome `corre-whatsapp-kit`.
+
+O corredor recebe se tiver o WhatsApp no perfil (com DDD) e não tiver desligado **Avisos pelo WhatsApp** em Meu perfil. O plano Free do Supabase atende: as Edge Functions estão incluídas.
 
 ## Sobre a postagem no Instagram
 

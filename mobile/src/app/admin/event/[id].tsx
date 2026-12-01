@@ -10,6 +10,7 @@ import { GeneratePlansCard } from '@/features/admin/GeneratePlansCard';
 import { resources } from '@/features/admin/resources';
 import { useAsync } from '@/hooks/useAsync';
 import { api } from '@/lib/api';
+import { whatsappKitAtivo } from '@/lib/features';
 import { formatDateTime, formatKm } from '@/lib/format';
 import { supabase, unwrap } from '@/lib/supabase';
 import type { EventMetrics } from '@/lib/types';
@@ -85,6 +86,9 @@ export default function AdminEvent() {
       <Card animated={false}>
         <ListRow icon="magnet" color={colors.cyan} title="Leads (CRM)" subtitle="Funil, contatos, WhatsApp e exportação" onPress={() => router.push(`/admin/leads?eventId=${id}`)} />
         <ListRow icon="people" color={c} title="Corredores da corrida" subtitle="Associar corredores cadastrados, nº de peito e kits" onPress={() => router.push(`/admin/registrations?eventId=${id}`)} />
+        {whatsappKitAtivo ? (
+          <ListRow icon="logo-whatsapp" color="#25D366" title="Lembrete de kit pelo WhatsApp" subtitle="Arte da corrida, local da retirada e patrocinadores" onPress={() => router.push(`/admin/whatsapp-kit?eventId=${id}`)} />
+        ) : null}
         <ListRow icon="cloud-upload" color={colors.lime} title="Importar compras de kit" subtitle="Colar planilha (CSV) da plataforma de vendas" onPress={() => router.push(`/admin/import?eventId=${id}`)} />
       </Card>
 

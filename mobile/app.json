@@ -2,7 +2,7 @@
   "expo": {
     "name": "Corre+",
     "slug": "street-running",
-    "version": "1.0.13",
+    "version": "1.0.14",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "streetrunning",
@@ -87,7 +87,8 @@
     },
     "extra": {
       "eas": {},
-      "facebookAppId": "1457392365937499"
+      "facebookAppId": "1457392365937499",
+      "whatsappKitAtivo": false
     }
   }
 }
