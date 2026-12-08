@@ -22,6 +22,7 @@ import {
 } from '@/lib/anamnese';
 import { maskDateBR, parseDateTimeBR, toDateInputBR } from '@/lib/format';
 import { generatePlan } from '@/lib/planGenerator';
+import { checkRaceAccess, type RaceAccess } from '@/lib/raceAccess';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -40,7 +41,14 @@ export default function AnamneseScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<'save' | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [access, setAccess] = useState<RaceAccess | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
+
+  // antes de preencher: a corrida está liberada para esta pessoa? (se não, explica o motivo)
+  useEffect(() => {
+    if (!event) return;
+    checkRaceAccess(event.id).then(setAccess);
+  }, [event]);
 
   // retoma a anamnese anterior (refazer) ou pré-preenche com a inscrição
   useEffect(() => {
@@ -117,14 +125,44 @@ export default function AnamneseScreen() {
         { text: t('Ver meu plano'), onPress: () => router.replace('/training') },
       ]);
     } catch (e) {
-      setBusy(null);
       const msg = (e as Error).message;
-      // sem acesso à corrida: recarrega a lista (a corrida some para a pessoa) e fecha a anamnese
-      const semAcesso = msg === t(SEM_ACESSO);
-      Alert.alert(t(semAcesso ? 'Corrida indisponível para você' : 'Não foi possível salvar'), msg, [
-        { text: 'OK', onPress: semAcesso ? () => { reload(); router.replace('/training'); } : undefined },
-      ]);
+      if (msg === t(SEM_ACESSO)) {
+        // sem acesso à corrida: mostra o motivo exato e o que fazer, na própria tela
+        const why = await checkRaceAccess(event.id);
+        setBusy(null);
+        if (why && !why.ok) return setAccess(why);
+        return Alert.alert(t('Corrida indisponível para você'), msg, [{ text: 'OK', onPress: () => { reload(); router.replace('/training'); } }]);
+      }
+      setBusy(null);
+      Alert.alert(t('Não foi possível salvar'), msg);
     }
+  }
+
+  if (access && !access.ok) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 8, paddingHorizontal: 20 }}>
+        <IconButton icon="close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/training'))} />
+        <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 60 }}>
+          <View style={{ borderRadius: 16, padding: 20, borderWidth: 1, backgroundColor: alpha(colors.danger, 0.1), borderColor: alpha(colors.danger, 0.5) }}>
+            <Ionicons name={access.reason === 'encerrada' ? 'flag' : access.reason === 'desativado' ? 'lock-closed' : 'person-add'} size={30} color={colors.danger} />
+            <Text style={[font.h2, { color: colors.text, marginTop: 10 }]} accessibilityRole="header">{access.title}</Text>
+            <Text style={{ color: colors.text, marginTop: 8, lineHeight: 22, fontSize: 15 }}>{access.message}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
+            {access.fix ? (
+              <Pressable onPress={() => router.push(access.fix!.route)} style={{ paddingHorizontal: 18, paddingVertical: 13, borderRadius: 12, backgroundColor: accent }}>
+                <Text style={{ color: onColor(accent), fontWeight: '900' }}>{access.fix.label}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={() => { reload(); router.replace('/training'); }}
+              style={{ paddingHorizontal: 18, paddingVertical: 13, borderRadius: 12, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface }}>
+              <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Voltar')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    );
   }
 
   if (!event) {

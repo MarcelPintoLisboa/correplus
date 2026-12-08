@@ -1083,6 +1083,25 @@ export const en: Record<string, string> = {
   'Ver meu plano': 'View my plan',
   'Não foi possível salvar': "Couldn't save",
   'Corrida indisponível para você': 'Race unavailable to you',
+  'Corrida encerrada': 'Race closed',
+  'Cadastro desativado': 'Account deactivated',
+  'Você não está inscrito': "You're not registered",
+  'Reabrir a corrida': 'Reopen the race',
+  'Inscrever-me na corrida': 'Register me in the race',
+  '{d} às {h}': '{d} at {h}',
+  'o acesso fecha {h} h depois da largada': 'access closes {h} h after the start',
+  'A corrida "{nome}" foi encerrada em {quando} ({regra}). Por isso não dá mais para responder a anamnese nem gerar o plano dela.':
+    'The race "{nome}" closed on {quando} ({regra}). That\'s why you can no longer fill in the questionnaire or generate its plan.',
+  'Você organiza esta corrida e pode reabrir: toque em "Reabrir a corrida" e corrija a "Data da corrida" ou deixe vazio o campo "Acesso dos corredores após a largada (horas)" para ela nunca fechar.':
+    'You organize this race and can reopen it: tap "Reopen the race" and fix the race date, or leave the runner access field empty so it never closes.',
+  'Se a data estiver errada ou você ainda vai correr, fale com a organização da corrida para reabrir o acesso.':
+    "If the date is wrong or you're still going to run, contact the race organizers to reopen access.",
+  'Seu cadastro no Corre+ está desativado, por isso não dá para responder a anamnese da corrida "{nome}". Fale com a organização da corrida para reativar seu acesso e depois tente de novo.':
+    'Your Corre+ account is deactivated, so you can\'t fill in the questionnaire for the race "{nome}". Contact the race organizers to reactivate your access, then try again.',
+  'Você organiza a corrida "{nome}", mas não está inscrito nela como corredor. Para fazer a anamnese, inscreva-se em Gestão → Corredores da corrida.':
+    'You organize the race "{nome}" but aren\'t registered in it as a runner. To fill in the questionnaire, register yourself in Management → Race runners.',
+  'Você não está inscrito na corrida "{nome}". Fale com a organização da corrida para ser associado a ela e depois responda a anamnese.':
+    'You\'re not registered in the race "{nome}". Contact the race organizers to be added to it, then fill in the questionnaire.',
   'Sua participação nesta corrida não está liberada: a corrida pode ter sido encerrada ou seu cadastro pode estar desativado. Fale com a organização da corrida para liberar o acesso e depois responda a anamnese de novo.':
     "Your participation in this race isn't enabled: the race may have ended or your account may be deactivated. Contact the race organizers to restore access, then fill in the questionnaire again.",
   'Seu plano está bloqueado pela triagem de saúde. Toque em "Rever triagem", confira suas respostas ou procure um profissional de saúde para liberar.':

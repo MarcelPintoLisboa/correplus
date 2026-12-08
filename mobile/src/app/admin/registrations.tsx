@@ -47,6 +47,8 @@ export default function RegistrationsScreen() {
         .from('corre_registrations')
         .select('id,user_id,bib_number,shirt_size,level,kit_picked_up,distance:corre_event_distances(label)')
         .eq('event_id', eventId)
+        // desassociados pelo prazo da corrida ficam como histórico: somem da lista e podem ser associados de novo
+        .is('desassociado_em', null)
         .order('created_at', { ascending: false })
         .then(unwrap) as unknown as Promise<Omit<Row, 'profile'>[]>,
       supabase

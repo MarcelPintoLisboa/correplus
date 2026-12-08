@@ -6,6 +6,7 @@ import { ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn as RFadeIn, FadeOut } from 'react-native-reanimated';
 
 import { AnamneseCard } from '@/components/AnamneseCard';
+import { ClosedRaces } from '@/components/ClosedRaces';
 import { SessionCard } from '@/components/SessionCard';
 import { Avatar, Badge, Card, Chip, EmptyState, Loading, Muted, Screen, SectionHeader, Title } from '@/components/ui';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
@@ -29,6 +30,7 @@ export default function TrainingScreen() {
     return (
       <Screen>
         <Title>Treino</Title>
+        <ClosedRaces />
         <EmptyState icon="barbell" title="Sem corrida ainda" message="Nenhuma corrida liberada para você agora. Se você já está inscrito, a corrida pode ter sido encerrada ou seu cadastro pode estar desativado: fale com a organização da corrida." />
       </Screen>
     );
