@@ -1082,8 +1082,23 @@ export const en: Record<string, string> = {
     'Your {w}-week plan with {n} workouts is ready, tailored to your routine and history.',
   'Ver meu plano': 'View my plan',
   'Não foi possível salvar': "Couldn't save",
-  'Rode o arquivo supabase/migrations/20261126000009_st_anamnese.sql no SQL Editor do Supabase.':
-    'Run the file supabase/migrations/20261126000009_st_anamnese.sql in the Supabase SQL Editor.',
+  'Corrida indisponível para você': 'Race unavailable to you',
+  'Sua participação nesta corrida não está liberada: a corrida pode ter sido encerrada ou seu cadastro pode estar desativado. Fale com a organização da corrida para liberar o acesso e depois responda a anamnese de novo.':
+    "Your participation in this race isn't enabled: the race may have ended or your account may be deactivated. Contact the race organizers to restore access, then fill in the questionnaire again.",
+  'Seu plano está bloqueado pela triagem de saúde. Toque em "Rever triagem", confira suas respostas ou procure um profissional de saúde para liberar.':
+    'Your plan is blocked by the health screening. Tap "Review screening", check your answers, or see a health professional to get cleared.',
+  'Suas respostas não foram salvas. Toque em "Gerar meu plano" de novo; se o erro continuar, feche e abra o app.':
+    'Your answers were not saved. Tap "Generate my plan" again; if the error continues, close and reopen the app.',
+  'Não conseguimos montar treinos com essas respostas. Volte à etapa 3 e escolha mais dias ou mais minutos por dia.':
+    "We couldn't build workouts from these answers. Go back to step 3 and choose more days or more minutes per day.",
+  'Sem conexão com a internet. Confira sua conexão e toque em "Gerar meu plano" de novo.':
+    'No internet connection. Check your connection and tap "Generate my plan" again.',
+  'O sistema está em atualização. Tente de novo em alguns minutos; se continuar, avise a organização da corrida.':
+    'The system is being updated. Try again in a few minutes; if it continues, let the race organizers know.',
+  'Algo deu errado ao salvar. Tente de novo; se continuar, avise a organização da corrida informando esta mensagem: {msg}':
+    'Something went wrong while saving. Try again; if it continues, let the race organizers know and include this message: {msg}',
+  'Nenhuma corrida liberada para você agora. Se você já está inscrito, a corrida pode ter sido encerrada ou seu cadastro pode estar desativado: fale com a organização da corrida.':
+    "No race is available to you right now. If you're already registered, the race may have ended or your account may be deactivated: contact the race organizers.",
   'Plano bloqueado pela triagem de saúde': 'Plan locked by the health screening',
   'Responda a anamnese antes de gerar o plano': 'Answer the assessment before generating the plan',
   'Você não está associado a esta corrida': "You're not registered in this race",

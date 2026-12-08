@@ -37,12 +37,18 @@ export function EventProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
-    const { data } = await supabase
-      .from('corre_registrations')
-      .select('*, event:corre_events(*), distance:corre_event_distances(*)')
-      .eq('user_id', session.user.id)
-      .order('created_at', { ascending: false });
-    const regs = ((data ?? []) as Registration[]).filter((r) => r.event);
+    const [{ data }, liberadas] = await Promise.all([
+      supabase
+        .from('corre_registrations')
+        .select('*, event:corre_events(*), distance:corre_event_distances(*)')
+        .eq('user_id', session.user.id)
+        .order('created_at', { ascending: false }),
+      supabase.rpc('corre_minhas_corridas_liberadas'),
+    ]);
+    // só as corridas liberadas para o corredor (cadastro ativo, inscrito e corrida aberta):
+    // as demais ficam fechadas para ele, inclusive a anamnese. Sem a migração 026, mostra todas.
+    const ok = liberadas.error ? null : new Set((liberadas.data ?? []) as string[]);
+    const regs = ((data ?? []) as Registration[]).filter((r) => r.event && (!ok || ok.has(r.event_id)));
     setRegistrations(regs);
     let stored: string | null = null;
     try {

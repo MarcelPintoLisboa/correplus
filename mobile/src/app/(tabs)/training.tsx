@@ -29,7 +29,7 @@ export default function TrainingScreen() {
     return (
       <Screen>
         <Title>Treino</Title>
-        <EmptyState icon="barbell" title="Sem corrida ainda" message="Quando o organizador associar você a uma corrida, ela aparece aqui. O plano de treino vem junto." />
+        <EmptyState icon="barbell" title="Sem corrida ainda" message="Nenhuma corrida liberada para você agora. Se você já está inscrito, a corrida pode ter sido encerrada ou seu cadastro pode estar desativado: fale com a organização da corrida." />
       </Screen>
     );
   }

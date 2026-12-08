@@ -42,7 +42,7 @@ export default function EventScreen() {
     return (
       <Screen>
         <Title>Corrida</Title>
-        <EmptyState icon="flag" title="Nenhuma corrida ainda" message="Quando o organizador associar você a uma corrida, ela aparece aqui." />
+        <EmptyState icon="flag" title="Nenhuma corrida ainda" message="Nenhuma corrida liberada para você agora. Se você já está inscrito, a corrida pode ter sido encerrada ou seu cadastro pode estar desativado: fale com a organização da corrida." />
       </Screen>
     );
   }

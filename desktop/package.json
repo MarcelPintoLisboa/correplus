@@ -30,7 +30,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "Corre+",
-      "artifactName": "corre-mais-${version}-windows-setup.${ext}"
+      "artifactName": "correplus-${version}-windows-setup.${ext}"
     }
   }
 }

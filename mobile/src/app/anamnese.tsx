@@ -34,7 +34,7 @@ import { alpha, colors, font, onColor, radius, themed } from '@/theme';
 export default function AnamneseScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
-  const { event, active, accent } = useActiveEvent();
+  const { event, active, accent, reload } = useActiveEvent();
   const [stage, setStage] = useState(1);
   const [data, setData] = useState<Answers>({});
   const [error, setError] = useState('');
@@ -104,28 +104,33 @@ export default function AnamneseScreen() {
         { user_id: session.user.id, event_id: event.id, answers: data, route: 'manual', health: null, safety_state: state },
         { onConflict: 'user_id,event_id' },
       );
-      if (e1) throw new Error(/relation|schema cache|does not exist/i.test(e1.message) ? t('Rode o arquivo supabase/migrations/20261126000009_st_anamnese.sql no SQL Editor do Supabase.') : e1.message);
+      if (e1) throw new Error(friendlyError(e1.message));
       if (state !== 'eligible') {
         setBusy(null);
         return Alert.alert(t('Anamnese salva'), t('Seu plano fica bloqueado até a triagem de saúde ser liberada. A organização da corrida pode ver suas respostas.'), [{ text: 'OK', onPress: () => router.back() }]);
       }
       const gen = generatePlan(data, event.event_date);
       const { error: e2 } = await supabase.rpc('corre_salvar_plano_pessoal', { p_event_id: event.id, p_plan: gen.plan, p_sessions: gen.sessions });
-      if (e2) throw new Error(t(e2.message));
+      if (e2) throw new Error(friendlyError(e2.message));
       setBusy(null);
       Alert.alert(t('Plano gerado! 🏃'), t('Seu plano de {w} semanas com {n} treinos está pronto, ajustado à sua rotina e ao seu histórico.', { w: gen.plan.weeks, n: gen.sessions.length }), [
         { text: t('Ver meu plano'), onPress: () => router.replace('/training') },
       ]);
     } catch (e) {
       setBusy(null);
-      Alert.alert(t('Não foi possível salvar'), (e as Error).message);
+      const msg = (e as Error).message;
+      // sem acesso à corrida: recarrega a lista (a corrida some para a pessoa) e fecha a anamnese
+      const semAcesso = msg === t(SEM_ACESSO);
+      Alert.alert(t(semAcesso ? 'Corrida indisponível para você' : 'Não foi possível salvar'), msg, [
+        { text: 'OK', onPress: semAcesso ? () => { reload(); router.replace('/training'); } : undefined },
+      ]);
     }
   }
 
   if (!event) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <Text style={{ color: colors.text, textAlign: 'center' }}>{t('Quando o organizador associar você a uma corrida, ela aparece aqui. O plano de treino vem junto.')}</Text>
+        <Text style={{ color: colors.text, textAlign: 'center' }}>{t('Nenhuma corrida liberada para você agora. Se você já está inscrito, a corrida pode ter sido encerrada ou seu cadastro pode estar desativado: fale com a organização da corrida.')}</Text>
       </View>
     );
   }
@@ -277,6 +282,21 @@ export default function AnamneseScreen() {
     </KeyboardAvoidingView>
     </Ctx.Provider>
   );
+}
+
+// ====================================================================== mensagens de erro
+const SEM_ACESSO =
+  'Sua participação nesta corrida não está liberada: a corrida pode ter sido encerrada ou seu cadastro pode estar desativado. Fale com a organização da corrida para liberar o acesso e depois responda a anamnese de novo.';
+
+/** Troca o erro técnico do banco por uma orientação que a pessoa consegue seguir */
+function friendlyError(raw: string): string {
+  if (/row-level security|permission denied|não está associado/i.test(raw)) return t(SEM_ACESSO);
+  if (/Plano bloqueado pela triagem/i.test(raw)) return t('Seu plano está bloqueado pela triagem de saúde. Toque em "Rever triagem", confira suas respostas ou procure um profissional de saúde para liberar.');
+  if (/Responda a anamnese/i.test(raw)) return t('Suas respostas não foram salvas. Toque em "Gerar meu plano" de novo; se o erro continuar, feche e abra o app.');
+  if (/Plano sem sessões/i.test(raw)) return t('Não conseguimos montar treinos com essas respostas. Volte à etapa 3 e escolha mais dias ou mais minutos por dia.');
+  if (/network|fetch|timeout|Failed to/i.test(raw)) return t('Sem conexão com a internet. Confira sua conexão e toque em "Gerar meu plano" de novo.');
+  if (/relation|schema cache|does not exist/i.test(raw)) return t('O sistema está em atualização. Tente de novo em alguns minutos; se continuar, avise a organização da corrida.');
+  return t('Algo deu errado ao salvar. Tente de novo; se continuar, avise a organização da corrida informando esta mensagem: {msg}', { msg: raw });
 }
 
 // ====================================================================== componentes do formulário
