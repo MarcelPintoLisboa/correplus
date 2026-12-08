@@ -24,8 +24,8 @@ export default function SignupScreen() {
   const [resending, setResending] = useState(false);
 
   async function onSignup() {
-    if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()) || password.length < 6) {
-      return Alert.alert(t('Confira os dados'), t('Nome, e-mail válido e senha (mín. 6 caracteres) são obrigatórios.'));
+    if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()) || password.length < 8) {
+      return Alert.alert(t('Confira os dados'), t('Nome, e-mail válido e senha (mín. 8 caracteres) são obrigatórios.'));
     }
     setLoading(true);
     try {
@@ -87,7 +87,7 @@ export default function SignupScreen() {
             <Input label="Nome completo" icon="person-outline" value={name} onChangeText={setName} placeholder="Seu nome" />
             <Input label="WhatsApp" icon="logo-whatsapp" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="(11) 99999-9999" />
             <Input label="E-mail" icon="mail-outline" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="voce@email.com" />
-            <Input label="Senha" icon="lock-closed-outline" value={password} onChangeText={setPassword} secureTextEntry placeholder="mínimo 6 caracteres" />
+            <Input label="Senha" icon="lock-closed-outline" value={password} onChangeText={setPassword} secureTextEntry placeholder="mínimo 8 caracteres" />
             <GradientButton title="Criar conta" icon="rocket" onPress={onSignup} loading={loading} style={{ marginTop: 8 }} />
             <Text onPress={() => router.back()} style={{ color: colors.textMuted, textAlign: 'center', marginTop: 24 }}>
               {t('Já tenho conta')} · <Text style={{ color: colors.primary, fontWeight: '800' }}>{t('Entrar')}</Text>

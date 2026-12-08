@@ -19,7 +19,7 @@ export function ForcePasswordChange() {
   const [saving, setSaving] = useState(false);
 
   async function save() {
-    if (password.length < 6) return Alert.alert(t('A senha deve ter pelo menos 6 caracteres'));
+    if (password.length < 8) return Alert.alert(t('A senha deve ter pelo menos 8 caracteres'));
     if (password !== confirm) return Alert.alert(t('As senhas não conferem'));
     setSaving(true);
     const { error } = await supabase.auth.updateUser({ password });
@@ -50,7 +50,7 @@ export function ForcePasswordChange() {
             <Text style={{ color: colors.text, fontWeight: '800', marginTop: 2 }}>{profile.email}</Text>
           </View>
         ) : null}
-        <Input label="Nova senha" icon="key-outline" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" placeholder="mínimo 6 caracteres" />
+        <Input label="Nova senha" icon="key-outline" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" placeholder="mínimo 8 caracteres" />
         <Input label="Confirmar nova senha" icon="key-outline" value={confirm} onChangeText={setConfirm} secureTextEntry autoCapitalize="none" onSubmitEditing={save} />
         <GradientButton title="Salvar minha senha" icon="checkmark" onPress={save} loading={saving} style={{ marginTop: 8 }} />
         <Text onPress={signOut} style={{ color: colors.textMuted, textAlign: 'center', marginTop: 24 }}>

@@ -102,18 +102,12 @@ export default function LoginScreen() {
     } catch (e) {
       const err = e instanceof LoginError ? e : new LoginError('outro', (e as Error).message);
       if (err.code === 'credenciais') {
-        // descobre qual dos dois está errado para avisar no campo certo
-        const { data: existe, error } = await supabase.rpc('corre_email_cadastrado', { p_email: email.trim() });
-        if (error) {
-          setAviso({ tipo: 'erro', texto: t('E-mail ou senha incorretos') });
-        } else if (!existe) {
-          setEmailErr('Não encontramos uma conta com este e-mail. Confira se digitou certo ou crie uma conta.');
+        // por segurança não dizemos qual dos dois está errado (não revela quem tem conta)
+        tentativasErradas.current += 1;
+        if (tentativasErradas.current >= 3) {
+          setAviso({ tipo: 'info', texto: t('Não lembra a senha? Enviamos um link para você criar uma nova.'), acao: { titulo: t('Esqueci minha senha'), onPress: onForgot } });
         } else {
-          tentativasErradas.current += 1;
-          setSenhaErr('Senha incorreta. Confira e tente de novo.');
-          if (tentativasErradas.current >= 3) {
-            setAviso({ tipo: 'info', texto: t('Não lembra a senha? Enviamos um link para você criar uma nova.'), acao: { titulo: t('Esqueci minha senha'), onPress: onForgot } });
-          }
+          setAviso({ tipo: 'erro', texto: t('E-mail ou senha incorretos. Confira e tente de novo, ou crie uma conta.') });
         }
       } else if (err.code === 'nao_confirmado') {
         setAviso({

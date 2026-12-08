@@ -37,7 +37,10 @@ export async function emailComBiometria(): Promise<string | null> {
 }
 
 export async function salvarBiometria(email: string, password: string) {
-  await SecureStore.setItemAsync(KEY, JSON.stringify({ email: email.trim().toLowerCase(), password }));
+  // só neste aparelho e com ele desbloqueado: não vai para backup nem para outro celular
+  await SecureStore.setItemAsync(KEY, JSON.stringify({ email: email.trim().toLowerCase(), password }), {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
 }
 
 export async function removerBiometria() {

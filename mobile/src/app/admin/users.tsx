@@ -74,7 +74,7 @@ export default function UsersScreen() {
     const email = form.email.trim().toLowerCase();
     const password = form.password.trim();
     if (!/^\S+@\S+\.\S+$/.test(email)) return Alert.alert(t('Informe um e-mail válido'));
-    if (password.length < 6) return Alert.alert(t('A senha deve ter pelo menos 6 caracteres'));
+    if (password.length < 8) return Alert.alert(t('A senha deve ter pelo menos 8 caracteres'));
     setSaving(true);
     const { data, error } = await supabase.rpc('corre_criar_usuario', {
       p_email: email,
@@ -203,7 +203,7 @@ export default function UsersScreen() {
                 icon="key-outline"
                 value={form.password}
                 onChangeText={(v) => setForm({ ...form, password: v })}
-                placeholder="mínimo 6 caracteres"
+                placeholder="mínimo 8 caracteres"
                 autoCapitalize="none"
                 autoCorrect={false}
               />

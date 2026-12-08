@@ -28,7 +28,7 @@ export default function ProfileScreen() {
   const [changingPassword, setChangingPassword] = useState(false);
 
   async function changePassword() {
-    if (newPassword.length < 6) return Alert.alert(t('A senha deve ter pelo menos 6 caracteres'));
+    if (newPassword.length < 8) return Alert.alert(t('A senha deve ter pelo menos 8 caracteres'));
     if (newPassword !== confirmPassword) return Alert.alert(t('As senhas não conferem'));
     setChangingPassword(true);
     const { error } = await supabase.auth.updateUser({ password: newPassword });
@@ -106,7 +106,7 @@ export default function ProfileScreen() {
       {profile?.email ? <BiometriaCard email={profile.email} /> : null}
 
       <SectionHeader title="Alterar senha" />
-      <Input label="Nova senha" value={newPassword} onChangeText={setNewPassword} icon="key-outline" secureTextEntry autoCapitalize="none" placeholder="mínimo 6 caracteres" />
+      <Input label="Nova senha" value={newPassword} onChangeText={setNewPassword} icon="key-outline" secureTextEntry autoCapitalize="none" placeholder="mínimo 8 caracteres" />
       <Input label="Confirmar nova senha" value={confirmPassword} onChangeText={setConfirmPassword} icon="key-outline" secureTextEntry autoCapitalize="none" />
       <GradientButton title="Alterar senha" icon="lock-closed" variant="ghost" onPress={changePassword} loading={changingPassword} />
 

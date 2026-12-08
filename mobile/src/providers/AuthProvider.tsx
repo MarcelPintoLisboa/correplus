@@ -165,7 +165,7 @@ export async function resendConfirmation(email: string) {
 function translateAuthError(msg: string) {
   if (/invalid login/i.test(msg)) return t('E-mail ou senha incorretos');
   if (/already registered/i.test(msg)) return t('Este e-mail já possui cadastro no Corre+. Use "Entrar" ou "Esqueci minha senha".');
-  if (/password should be/i.test(msg)) return t('A senha deve ter pelo menos 6 caracteres');
+  if (/password should be/i.test(msg)) return t('A senha deve ter pelo menos 8 caracteres');
   if (/email not confirmed/i.test(msg)) return t('Confirme seu e-mail antes de entrar. Abra o link que enviamos (veja também o spam).');
   if (/too many/i.test(msg)) return t('Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.');
   if (/rate limit|security purposes/i.test(msg)) return t('Aguarde um minuto antes de pedir outro e-mail.');
