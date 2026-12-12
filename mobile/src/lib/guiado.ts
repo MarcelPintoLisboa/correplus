@@ -47,8 +47,8 @@ function blocosDaEtapa(st: SessionStep, s: TrainingSession, unica: boolean): Blo
   const cc = st.title.match(CORRE_CAMINHA);
   if (cc) {
     return [
-      { kind: 'run', titulo: t('Corra'), segundos: Math.round(num(cc[1]) * 60), estimado: false, pace: st.pace, nota: st.note },
-      { kind: 'walk', titulo: t('Caminhe'), segundos: Math.round(num(cc[2]) * 60), estimado: false },
+      { kind: 'run', titulo: '', segundos: Math.round(num(cc[1]) * 60), estimado: false, pace: st.pace, nota: st.note },
+      { kind: 'walk', titulo: '', segundos: Math.round(num(cc[2]) * 60), estimado: false },
     ];
   }
   let segundos: number;
@@ -125,17 +125,69 @@ export function nomeBloco(b: Bloco) {
   return b.rep ? t('{label} {i} de {n}', { label, i: b.rep.i, n: b.rep.n }) : label;
 }
 
-/** O que o corredor ouve no início de cada etapa */
-export function falaInicio(b: Bloco) {
-  const partes = [nomeBloco(b) + '.'];
-  if (b.titulo && b.titulo.toLowerCase() !== nomeBloco(b).toLowerCase()) partes.push(b.titulo + '.');
-  if (b.distancia_km && b.estimado) partes.push(t('{d}, cerca de {t}.', { d: falaDistancia(b.distancia_km), t: falaTempo(b.segundos) }));
-  else if (b.distancia_km) partes.push(t('{d} em {t}.', { d: falaDistancia(b.distancia_km), t: falaTempo(b.segundos) }));
-  else partes.push(falaTempo(b.segundos) + '.');
+/** O que o corredor tem que fazer na etapa, em uma ordem curta */
+const ACAO: Record<StepKind, string> = {
+  warmup: 'Aqueça trotando bem leve',
+  run: 'Corra',
+  interval: 'Acelere',
+  recovery: 'Recupere trotando leve ou caminhando',
+  walk: 'Caminhe',
+  cooldown: 'Desaqueça diminuindo o ritmo',
+  strength: 'Faça os exercícios de fortalecimento',
+};
+export const acaoBloco = (b: Bloco) => t(ACAO[b.kind] ?? 'Corra');
+
+/** "por 400 metros" (com GPS) / "por 400 metros, cerca de 2 minutos" / "por 5 minutos" */
+function medida(b: Bloco, gps: boolean) {
+  if (b.distancia_km && gps) return t('por {d}', { d: falaDistancia(b.distancia_km) });
+  if (b.distancia_km && b.estimado) return t('por {d}, cerca de {t}', { d: falaDistancia(b.distancia_km), t: falaTempo(b.segundos) });
+  if (b.distancia_km) return t('{d} em {t}', { d: falaDistancia(b.distancia_km), t: falaTempo(b.segundos) });
+  return t('por {t}', { t: falaTempo(b.segundos) });
+}
+
+/** Resumo do próximo passo: "Recuperação 2 de 6: recupere trotando leve ou caminhando, por 1 minuto e 30 segundos" */
+export function falaProximo(b: Bloco, gps = false) {
   const pace = falaPace(b.pace);
-  if (pace) partes.push(pace + '.');
-  if (b.nota) partes.push(b.nota);
+  return `${nomeBloco(b)}: ${acaoBloco(b).toLowerCase()}, ${medida(b, gps)}${pace ? ', ' + pace : ''}`;
+}
+
+/** O que o corredor ouve no início de cada etapa: o que fazer agora e o que vem depois */
+export function falaInicio(b: Bloco, prox?: Bloco, gps = false) {
+  const partes = [t('Agora: {n}.', { n: nomeBloco(b) })];
+  partes.push(`${acaoBloco(b)} ${medida(b, gps)}.`);
+  const pace = falaPace(b.pace);
+  if (pace) partes.push(t('Mantenha o {p}.', { p: pace }));
+  if (b.titulo && !b.titulo.toLowerCase().includes(t(STEP_META[b.kind]?.label ?? '').toLowerCase())) partes.push(b.titulo + '.');
+  if (b.nota) partes.push(/[.!?]$/.test(b.nota.trim()) ? b.nota.trim() : b.nota.trim() + '.');
+  partes.push(prox ? t('Depois: {p}.', { p: falaProximo(prox, gps) }) : t('Este é o último passo do treino.'));
   return partes.join(' ');
+}
+
+/** Roteiro do treino dito na largada: "aquecimento de 10 minutos, 6 vezes: tiro de 400 metros e recuperação de 1 minuto e 30 segundos, e desaquecimento de 5 minutos" */
+export function falaRoteiro(blocos: Bloco[], gps = false) {
+  const curta = (b: Bloco) =>
+    `${t(STEP_META[b.kind]?.label ?? 'Corrida').toLowerCase()} ${b.distancia_km && (gps || b.estimado) ? t('de {d}', { d: falaDistancia(b.distancia_km) }) : t('de {t}', { t: falaTempo(b.segundos) })}`;
+  const partes: string[] = [];
+  for (let i = 0; i < blocos.length; ) {
+    const b = blocos[i];
+    if (!b.rep) {
+      partes.push(curta(b));
+      i++;
+      continue;
+    }
+    // uma série: as etapas da primeira repetição, ditas uma vez
+    const n = b.rep.n;
+    const primeira: Bloco[] = [];
+    let j = i;
+    while (j < blocos.length && blocos[j].rep?.n === n) {
+      if (blocos[j].rep!.i === 1) primeira.push(blocos[j]);
+      j++;
+    }
+    partes.push(t('{n} vezes: {e}', { n, e: primeira.map(curta).join(t(' e ')) }));
+    i = j;
+  }
+  const lista = partes.length > 1 ? partes.slice(0, -1).join(', ') + t(', e por fim ') + partes[partes.length - 1] : partes[0];
+  return t('O treino tem: {l}.', { l: lista });
 }
 
 /** 330 → "5:30" ; 3725 → "1:02:05" */

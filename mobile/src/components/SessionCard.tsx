@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { formatDate, formatKm, sessionTypeMeta } from '@/lib/format';
 import type { ScheduledSession } from '@/lib/plan';
 import { isSameDay } from '@/lib/plan';
-import { alpha, colors, font, radius } from '@/theme';
+import { alpha, colors, font, onColor, radius } from '@/theme';
 
 import type { IconName } from './ui';
 import { t } from '@/i18n';
@@ -22,15 +22,14 @@ export function SessionCard({ s, compact, onToggleCheck }: { s: ScheduledSession
   const canLog = s.type !== 'rest' && !s.done;
   // dá para marcar: tem check, não é descanso, não tem treino registrado e já chegou o dia
   const canCheck = !!onToggleCheck && s.type !== 'rest' && !s.workout && s.date <= new Date();
+  // treino de hoje ainda não registrado: botão para iniciar o treino guiado (voz + GPS)
+  const canStart = today && s.type !== 'rest' && !s.workout;
 
   return (
     <Pressable
       // abre o detalhe da sessão (etapas, aquecimento, esteira, registrar)
       onPress={() => router.push(`/session/${s.id}`)}
       style={({ pressed }) => ({
-        flexDirection: 'row',
-        gap: 12,
-        alignItems: 'center',
         backgroundColor: today ? alpha(meta.color, 0.12) : colors.surface,
         borderRadius: radius.lg,
         padding: compact ? 12 : 14,
@@ -39,6 +38,7 @@ export function SessionCard({ s, compact, onToggleCheck }: { s: ScheduledSession
         borderColor: today ? meta.color : colors.border,
         opacity: pressed ? 0.8 : past && !s.done ? 0.6 : 1,
       })}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
       <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: alpha(meta.color, 0.18), alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={meta.icon as IconName} size={22} color={meta.color} />
       </View>
@@ -76,6 +76,17 @@ export function SessionCard({ s, compact, onToggleCheck }: { s: ScheduledSession
         </View>
       ) : canLog ? (
         <Ionicons name="add-circle" size={30} color={meta.color} />
+      ) : null}
+      </View>
+      {canStart ? (
+        <Pressable
+          onPress={() => router.push(`/guiado/${s.id}`)}
+          accessibilityRole="button"
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, paddingVertical: 12, borderRadius: 99, backgroundColor: meta.color, opacity: pressed ? 0.8 : 1 })}>
+          <Ionicons name="play" size={18} color={onColor(meta.color)} />
+          <Text style={{ color: onColor(meta.color), fontWeight: '900', fontSize: 15 }}>{t('Iniciar treino')}</Text>
+          <Ionicons name="headset" size={16} color={onColor(meta.color)} />
+        </Pressable>
       ) : null}
     </Pressable>
   );

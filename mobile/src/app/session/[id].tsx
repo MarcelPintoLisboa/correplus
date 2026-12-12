@@ -207,7 +207,7 @@ export default function SessionScreen() {
           <Pressable onPress={s.workout ? logWorkout : () => router.push(`/guiado/${s.id}`)} style={({ pressed }) => ({ borderRadius: 99, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
             <LinearGradient colors={[accent, accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 17 }}>
               <Ionicons name={s.workout ? 'logo-instagram' : 'headset'} size={20} color={onColor(accent)} />
-              <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 17 }}>{t(s.workout ? 'Ver post do treino' : 'Começar com voz')}</Text>
+              <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 17 }}>{t(s.workout ? 'Ver post do treino' : 'Iniciar treino')}</Text>
             </LinearGradient>
           </Pressable>
         </View>

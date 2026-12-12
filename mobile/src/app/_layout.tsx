@@ -10,6 +10,8 @@ import { ForcePasswordChange } from '@/components/ForcePasswordChange';
 import { Loading } from '@/components/ui';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { LanguageProvider } from '@/i18n';
+// registra a tarefa do GPS do treino guiado (precisa existir antes de qualquer tela)
+import '@/lib/gps';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { instalarAlertWeb } from '@/lib/webAlert';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';

@@ -19,13 +19,16 @@ import { isEn, t } from '@/i18n';
 const FEELINGS = ['😫', '😕', '🙂', '😄', '🔥'];
 
 export default function NewWorkout() {
-  const params = useLocalSearchParams<{ sessionId?: string; title?: string; km?: string }>();
+  // vindo do treino guiado: tempo cronometrado; com gps=1, distância medida pelo GPS.
+  // Os campos já vêm preenchidos e o corredor pode editar; editado, o treino deixa de ser "medido pelo GPS".
+  const params = useLocalSearchParams<{ sessionId?: string; title?: string; km?: string; tempo?: string; gps?: string }>();
   const { session } = useAuth();
   const { event, accent, accent2 } = useActiveEvent();
+  const porGps = params.gps === '1';
 
   const [title, setTitle] = useState(params.title ?? '');
   const [km, setKm] = useState(params.km ? (isEn() ? String(params.km) : String(params.km).replace('.', ',')) : '');
-  const [time, setTime] = useState('');
+  const [time, setTime] = useState(params.tempo ?? '');
   const [when, setWhen] = useState(() => { const now = new Date().toISOString(); return { date: toDateInputBR(now), time: toTimeInput(now) }; });
   const [feeling, setFeeling] = useState(3);
   const [notes, setNotes] = useState('');
@@ -36,6 +39,10 @@ export default function NewWorkout() {
   const distance = Number(km.replace(',', '.'));
   const seconds = parseDuration(time);
   const pace = distance > 0 && seconds ? seconds / distance : null;
+  const kmGps = Number(params.km);
+  const segGps = params.tempo ? parseDuration(params.tempo) : null;
+  const editouGps = porGps && (Math.abs(distance - kmGps) > 0.005 || seconds !== segGps);
+  const salvaComoGps = porGps && !editouGps;
 
   async function onSave() {
     if (!(distance > 0)) return Alert.alert(t('Informe a distância em km'));
@@ -44,9 +51,10 @@ export default function NewWorkout() {
     setSaving(true);
     try {
       const photoUrl = photo ? await uploadImage(photo.uri, 'workouts', photo.mime) : null;
-      const { data, error } = await supabase
+      const inserir = (fonte: { source?: 'gps' }) => supabase
         .from('corre_workouts')
         .insert({
+          ...fonte,
           user_id: session!.user.id,
           event_id: event?.id ?? null,
           session_id: params.sessionId || null,
@@ -61,7 +69,10 @@ export default function NewWorkout() {
         })
         .select('id')
         .single();
-      if (error) throw error;
+      let { data, error } = await inserir(salvaComoGps ? { source: 'gps' } : {});
+      // banco ainda sem a migration 0033 (source 'gps' não aceito): salva como manual
+      if (error && salvaComoGps && error.code === '23514') ({ data, error } = await inserir({}));
+      if (error || !data) throw error ?? new Error(t('Erro ao salvar'));
       router.replace(`/workout/${data.id}?fresh=1`);
     } catch (e) {
       Alert.alert(t('Erro ao salvar'), (e as Error).message);
@@ -103,6 +114,25 @@ export default function NewWorkout() {
             <Input label="Tempo" icon="timer" placeholder="52:30" keyboardType="numbers-and-punctuation" value={time} onChangeText={setTime} />
           </View>
         </View>
+        {porGps ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -6, marginBottom: 12 }}>
+            <Ionicons name={editouGps ? 'create-outline' : 'navigate'} size={15} color={editouGps ? colors.warning : colors.success} />
+            <Muted style={{ fontSize: 12, flex: 1 }}>
+              {t(editouGps ? 'Você alterou o que o GPS mediu: o treino será salvo como digitado por você.' : 'Distância e tempo medidos pelo GPS no treino guiado. Pode ajustar se precisar.')}
+            </Muted>
+            {editouGps ? (
+              <Pressable
+                onPress={() => {
+                  setKm(isEn() ? String(params.km) : String(params.km).replace('.', ','));
+                  setTime(params.tempo ?? '');
+                }}
+                hitSlop={8}
+              >
+                <Text style={{ color: accent, fontWeight: '800', fontSize: 12 }}>{t('Usar o do GPS')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
 
         <View style={{ backgroundColor: alpha(accent, 0.12), borderRadius: radius.md, padding: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <Text style={{ color: colors.textMuted, fontWeight: '700' }}>{t('PACE MÉDIO')}</Text>

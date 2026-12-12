@@ -1,0 +1,189 @@
+import * as Location from 'expo-location';
+import * as TaskManager from 'expo-task-manager';
+import { Platform } from 'react-native';
+
+import { t } from '@/i18n';
+
+/**
+ * Medição da distância do treino guiado pelo GPS do celular.
+ *
+ * Com a permissão "o tempo todo" o GPS roda numa tarefa de segundo plano
+ * (no Android com a notificação fixa do serviço), então continua medindo com o
+ * celular bloqueado no bolso. Sem ela, mede só com o app aberto.
+ *
+ * Filtros para a distância ser confiável:
+ *  - pontos com precisão pior que 30 m são ignorados;
+ *  - saltos acima de 12 m/s (43 km/h) são ignorados (erro de GPS, carro, ônibus);
+ *  - deslocamentos menores que o ruído do GPS não somam (parado não acumula km);
+ *  - localização simulada (app de GPS falso) não conta e fica marcada.
+ */
+
+export const TAREFA_GPS = 'corre-gps-treino';
+
+const PRECISAO_MAX = 30;
+const VELOCIDADE_MAX = 12;
+
+type Ponto = { lat: number; lon: number; t: number; acc: number };
+
+export interface EstadoGps {
+  ativo: boolean;
+  pausado: boolean;
+  /** 'fundo' = mede com o celular bloqueado; 'tela' = só com o app aberto */
+  modo: 'fundo' | 'tela' | null;
+  metros: number;
+  /** precisão do último ponto recebido, em metros */
+  precisao: number | null;
+  /** horário (ms) do último ponto recebido */
+  sinalEm: number;
+  /** algum ponto veio de localização simulada */
+  simulado: boolean;
+  /** pace do momento em s/km (null parado ou sem sinal) */
+  paceAtual?: number | null;
+}
+
+const estado: EstadoGps = { ativo: false, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false };
+let ultimo: Ponto | null = null;
+let rejeitados = 0;
+let assinatura: Location.LocationSubscription | null = null;
+/** (horário, metros acumulados) dos últimos 60 s, para o pace do momento */
+let amostras: { t: number; m: number }[] = [];
+
+/** Pace do momento (s/km) nos últimos ~30 s de corrida; null se parado ou sem dados */
+function paceAtual() {
+  const ult = amostras[amostras.length - 1];
+  if (!ult || estado.pausado || Date.now() - ult.t > 15000) return null;
+  const ini = amostras.find((a) => a.t >= ult.t - 30000) ?? amostras[0];
+  const dm = ult.m - ini.m;
+  const dt = (ult.t - ini.t) / 1000;
+  return dm >= 20 && dt > 0 ? dt / (dm / 1000) : null;
+}
+
+function distancia(a: Ponto, b: Ponto) {
+  const R = 6371000;
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function receber(locs: Location.LocationObject[]) {
+  if (!estado.ativo) return;
+  for (const l of locs) {
+    estado.sinalEm = Math.max(estado.sinalEm, l.timestamp);
+    estado.precisao = l.coords.accuracy;
+    if (l.mocked) {
+      estado.simulado = true;
+      continue;
+    }
+    if (estado.pausado) continue;
+    const acc = l.coords.accuracy ?? 99;
+    if (acc > PRECISAO_MAX) continue;
+    const p: Ponto = { lat: l.coords.latitude, lon: l.coords.longitude, t: l.timestamp, acc };
+    if (!ultimo) {
+      ultimo = p;
+      continue;
+    }
+    if (p.t <= ultimo.t) continue;
+    const d = distancia(ultimo, p);
+    if (d / ((p.t - ultimo.t) / 1000) > VELOCIDADE_MAX) {
+      // vários saltos seguidos: o ponto antigo é que estava errado, recomeça dele
+      if (++rejeitados >= 5) {
+        ultimo = p;
+        rejeitados = 0;
+      }
+      continue;
+    }
+    rejeitados = 0;
+    // abaixo do ruído do GPS: não soma (senão ficar parado acumula distância)
+    if (d < Math.max(3, (ultimo.acc + acc) / 4)) continue;
+    estado.metros += d;
+    amostras.push({ t: p.t, m: estado.metros });
+    while (amostras.length && amostras[0].t < p.t - 60000) amostras.shift();
+    ultimo = p;
+  }
+}
+
+// A tarefa precisa ser definida no escopo do módulo (importado no _layout raiz)
+if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(TAREFA_GPS)) {
+  TaskManager.defineTask(TAREFA_GPS, async ({ data, error }) => {
+    if (error || !data) return;
+    const locs = (data as { locations?: Location.LocationObject[] }).locations;
+    if (locs?.length) receber(locs);
+  });
+}
+
+/** Já tem a permissão de segundo plano? (para não repetir o aviso antes de pedir) */
+export async function gpsSegundoPlanoLiberado() {
+  if (Platform.OS === 'web') return true;
+  const r = await Location.getBackgroundPermissionsAsync().catch(() => null);
+  return r?.status === 'granted';
+}
+
+/** Liga o GPS (segundoPlano: pedir a permissão "o tempo todo"). Retorna null se o corredor negou a localização. */
+export async function iniciarGps(segundoPlano: boolean): Promise<EstadoGps['modo']> {
+  await pararGps();
+  const fg = await Location.requestForegroundPermissionsAsync().catch(() => null);
+  if (fg?.status !== 'granted') return null;
+
+  Object.assign(estado, { ativo: true, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false });
+  ultimo = null;
+  rejeitados = 0;
+  amostras = [];
+
+  if (segundoPlano && Platform.OS !== 'web') {
+    const bg = await Location.requestBackgroundPermissionsAsync().catch(() => null);
+    if (bg?.status === 'granted') {
+      try {
+        await Location.startLocationUpdatesAsync(TAREFA_GPS, {
+          accuracy: Location.Accuracy.BestForNavigation,
+          distanceInterval: 3,
+          timeInterval: 1000,
+          activityType: Location.ActivityType.Fitness,
+          pausesUpdatesAutomatically: false,
+          showsBackgroundLocationIndicator: true,
+          foregroundService: {
+            notificationTitle: t('Corre+ medindo seu treino'),
+            notificationBody: t('O GPS está registrando a distância do treino guiado.'),
+            notificationColor: '#00E676',
+            killServiceOnDestroy: true,
+          },
+        });
+        estado.modo = 'fundo';
+        return 'fundo';
+      } catch {
+        // cai para a medição com o app aberto
+      }
+    }
+  }
+
+  assinatura = await Location.watchPositionAsync(
+    { accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 3, timeInterval: 1000 },
+    (l) => receber([l]),
+  );
+  estado.modo = 'tela';
+  return 'tela';
+}
+
+export async function pararGps() {
+  estado.ativo = false;
+  assinatura?.remove();
+  assinatura = null;
+  if (Platform.OS !== 'web') {
+    const rodando = await Location.hasStartedLocationUpdatesAsync(TAREFA_GPS).catch(() => false);
+    if (rodando) await Location.stopLocationUpdatesAsync(TAREFA_GPS).catch(() => {});
+  }
+}
+
+/** Pausado não soma distância; ao continuar, recomeça do próximo ponto (o trecho da pausa não conta) */
+export function pausarGps(pausado: boolean) {
+  estado.pausado = pausado;
+  if (!pausado) {
+    ultimo = null;
+    amostras = [];
+  }
+}
+
+export function lerGps(): EstadoGps {
+  return { ...estado, paceAtual: paceAtual() };
+}
