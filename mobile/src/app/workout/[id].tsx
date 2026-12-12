@@ -31,7 +31,7 @@ export default function WorkoutShare() {
   const [show, setShow] = useState<Record<ShareMetric, boolean>>({ distance: true, time: true, pace: true, chart: true, sponsors: true });
   const [chartMode, setChartMode] = useState<'pace' | 'km'>('pace');
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'stories' | 'share' | 'save' | null>(null);
+  const [busy, setBusy] = useState<'stories' | 'share' | 'save' | 'feed' | null>(null);
   const [postedToFeed, setPostedToFeed] = useState(false);
   /** Instagram instalado + Facebook App ID configurado: abre direto no editor de Stories */
   const [storiesOk, setStoriesOk] = useState(false);
@@ -49,11 +49,17 @@ export default function WorkoutShare() {
     const sponsors = workout.event_id
       ? (await api.sponsors(workout.event_id).catch(() => [])).sort((a, b) => (ordemCota[a.tier] ?? 9) - (ordemCota[b.tier] ?? 9) || a.sort_order - b.sort_order)
       : [];
-    return { workout, history, sponsors };
+    // já está no mural? (o botão mostra o estado real, mesmo reabrindo a tela depois)
+    const { count: postsNoMural } = await supabase
+      .from('corre_community_posts')
+      .select('id', { count: 'exact', head: true })
+      .eq('workout_id', workout.id);
+    return { workout, history, sponsors, noMural: (postsNoMural ?? 0) > 0 };
   }, [id]);
 
   if (q.loading || !q.data) return <Loading />;
-  const { workout, history, sponsors } = q.data;
+  const { workout, history, sponsors, noMural } = q.data;
+  const publicadoNoMural = postedToFeed || noMural;
   const arrobasPatrocinadores = show.sponsors
     ? sponsors.slice(0, MAX_SPONSORS_NO_POST).map((sp) => instagramHandle(sp.instagram)).filter(Boolean)
     : [];
@@ -147,15 +153,27 @@ export default function WorkoutShare() {
   }
 
   async function onPostToFeed() {
-    const { error } = await supabase.from('corre_community_posts').insert({
-      event_id: workout.event_id,
-      body: `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')}${workout.notes ? ` — ${workout.notes}` : ''}`,
-      image_url: workout.photo_url,
-      workout_id: workout.id,
-    });
+    if (publicadoNoMural || busy) return;
+    setBusy('feed');
+    const { error } = await supabase
+      .from('corre_community_posts')
+      .insert({
+        event_id: workout.event_id,
+        body: `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')}${workout.notes ? ` — ${workout.notes}` : ''}`,
+        image_url: workout.photo_url,
+        workout_id: workout.id,
+      })
+      .select('id')
+      .single();
+    setBusy(null);
     if (error) return Alert.alert(t('Não foi possível publicar'), error.message);
     setPostedToFeed(true);
-    Alert.alert(t('Publicado! 🎉'), t('Seu treino está no mural da corrida.'), [{ text: 'OK' }, { text: t('Ver mural'), onPress: () => router.push('/community') }]);
+    // tanto o "OK" quanto fechar o aviso levam ao mural, já atualizado com o post
+    const irParaMural = () => router.push('/community');
+    Alert.alert(t('Publicado! 🎉'), t('Seu treino está no mural da corrida.'), [{ text: 'OK', onPress: irParaMural }], {
+      cancelable: true,
+      onDismiss: irParaMural,
+    });
   }
 
   async function onDelete() {
@@ -215,11 +233,12 @@ export default function WorkoutShare() {
       <GradientButton title="Salvar imagem na galeria" icon="download" variant="ghost" colorsPair={[accent, accent2]} onPress={onSave} loading={busy === 'save'} style={{ marginTop: 10 }} />
       {workout.event_id ? (
         <GradientButton
-          title={postedToFeed ? 'Publicado no mural ✓' : 'Publicar no mural da corrida'}
+          title={publicadoNoMural ? 'Publicado no mural ✓' : 'Publicar no mural da corrida'}
           icon="people"
           variant="ghost"
           colorsPair={[colors.lime, colors.cyan]}
-          disabled={postedToFeed}
+          disabled={publicadoNoMural}
+          loading={busy === 'feed'}
           onPress={onPostToFeed}
           style={{ marginTop: 10 }}
         />
