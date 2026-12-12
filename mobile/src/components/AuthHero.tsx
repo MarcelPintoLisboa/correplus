@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -34,8 +34,8 @@ export function AuthHero({ title, subtitle }: { title: string; subtitle: string 
         <Animated.View style={[s.logo, icon]}>
           <Image source={require('@/assets/images/logo-wordmark.png')} style={{ width: 210, height: 54 }} contentFit="contain" accessibilityLabel="Corre+" />
         </Animated.View>
-        <Animated.Text entering={FadeInDown.delay(200).springify()} style={s.title}>{t(title)}</Animated.Text>
-        <Animated.Text entering={FadeInDown.delay(300).springify()} style={s.subtitle}>{t(subtitle)}</Animated.Text>
+        <Animated.Text entering={Platform.OS === 'android' ? undefined : FadeInDown.delay(200).springify()} style={s.title}>{t(title)}</Animated.Text>
+        <Animated.Text entering={Platform.OS === 'android' ? undefined : FadeInDown.delay(300).springify()} style={s.subtitle}>{t(subtitle)}</Animated.Text>
       </View>
     </View>
   );

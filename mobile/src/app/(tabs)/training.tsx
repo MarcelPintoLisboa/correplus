@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn as RFadeIn, FadeOut } from 'react-native-reanimated';
 
 import { AnamneseCard } from '@/components/AnamneseCard';
@@ -109,7 +109,7 @@ function TrainingScreen() {
       ) : null}
 
       <SectionHeader title={selected === plan.weeks ? t('Semana da prova') : t('Semana {n}', { n: selected })} action="Dicas" onAction={() => router.push('/tips')} />
-      <Animated.View key={selected} entering={RFadeIn.duration(300)} exiting={FadeOut.duration(150)}>
+      <Animated.View key={selected} entering={Platform.OS === 'android' ? undefined : RFadeIn.duration(300)} exiting={Platform.OS === 'android' ? undefined : FadeOut.duration(150)}>
         {weekSessions.map((s) => (
           <SessionCard key={s.id} s={s} onToggleCheck={toggleCheck} />
         ))}

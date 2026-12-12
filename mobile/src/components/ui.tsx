@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -218,11 +219,19 @@ export function Card({
     <View style={[styles.card, style]}>{children}</View>
   );
   if (!animated) return body;
-  return <Animated.View entering={FadeInDown.delay(delay).springify().damping(16)}>{body}</Animated.View>;
+  return <Animated.View entering={entrada(delay)}>{body}</Animated.View>;
+}
+
+/**
+ * Animação de entrada (desce e aparece). No Android ela fica desligada: com "Remover animações"
+ * ou a economia de bateria ligada, a animação não termina e o conteúdo fica invisível.
+ */
+export function entrada(delay = 0) {
+  return Platform.OS === 'android' ? undefined : FadeInDown.delay(delay).springify().damping(16);
 }
 
 export function FadeIn({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
-  return <Animated.View entering={FadeInDown.delay(delay).springify().damping(16)}>{children}</Animated.View>;
+  return <Animated.View entering={entrada(delay)}>{children}</Animated.View>;
 }
 
 // ---------------------------------------------------------------- Inputs
