@@ -24,6 +24,10 @@ export const TAREFA_GPS = 'corre-gps-treino';
 
 const PRECISAO_MAX = 30;
 const VELOCIDADE_MAX = 12;
+/** precisão exigida para o primeiro ponto (largada): evita a ponta falsa no começo do desenho */
+const PRECISAO_LARGADA = 15;
+/** sem ponto bom na largada depois disso: aceita até PRECISAO_MAX */
+const ESPERA_LARGADA_MS = 15000;
 
 type Ponto = { lat: number; lon: number; t: number; acc: number };
 
@@ -53,6 +57,8 @@ let assinatura: Location.LocationSubscription | null = null;
 let amostras: { t: number; m: number }[] = [];
 /** pontos aceitos do percurso (para o desenho do trajeto) */
 let trajeto: PontoTrajeto[] = [];
+/** quando o GPS foi ligado (para a espera do primeiro ponto bom) */
+let ligadoEm = 0;
 
 /** Pace do momento (s/km) nos últimos ~30 s de corrida; null se parado ou sem dados */
 function paceAtual() {
@@ -85,6 +91,8 @@ function receber(locs: Location.LocationObject[]) {
     if (estado.pausado) continue;
     const acc = l.coords.accuracy ?? 99;
     if (acc > PRECISAO_MAX) continue;
+    // largada: espera um ponto preciso (os primeiros do GPS costumam vir deslocados)
+    if (!trajeto.length && acc > PRECISAO_LARGADA && Date.now() - ligadoEm < ESPERA_LARGADA_MS) continue;
     const p: Ponto = { lat: l.coords.latitude, lon: l.coords.longitude, t: l.timestamp, acc };
     if (!ultimo) {
       ultimo = p;
@@ -135,14 +143,12 @@ export async function gpsSegundoPlanoLiberado() {
 /** Liga o GPS (segundoPlano: pedir a permissão "o tempo todo"). Retorna null se o corredor negou a localização. */
 export async function iniciarGps(segundoPlano: boolean): Promise<EstadoGps['modo']> {
   await pararGps();
+  zerarGps();
   const fg = await Location.requestForegroundPermissionsAsync().catch(() => null);
   if (fg?.status !== 'granted') return null;
 
-  Object.assign(estado, { ativo: true, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false, pontos: 0 });
-  trajeto = [];
-  ultimo = null;
-  rejeitados = 0;
-  amostras = [];
+  estado.ativo = true;
+  ligadoEm = Date.now();
 
   if (segundoPlano && Platform.OS !== 'web') {
     const bg = await Location.requestBackgroundPermissionsAsync().catch(() => null);
@@ -176,6 +182,15 @@ export async function iniciarGps(segundoPlano: boolean): Promise<EstadoGps['modo
   );
   estado.modo = 'tela';
   return 'tela';
+}
+
+/** Zera distância, percurso, pace e sinal (começo de treino: nada do treino anterior aparece) */
+export function zerarGps() {
+  Object.assign(estado, { ativo: false, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false, pontos: 0 });
+  trajeto = [];
+  ultimo = null;
+  rejeitados = 0;
+  amostras = [];
 }
 
 export async function pararGps() {

@@ -24,7 +24,9 @@ const FEELINGS = ['😫', '😕', '🙂', '😄', '🔥'];
 export default function NewWorkout() {
   // vindo do treino guiado: tempo cronometrado; com gps=1, distância medida pelo GPS.
   // Os campos já vêm preenchidos e o corredor pode editar; editado, o treino deixa de ser "medido pelo GPS".
-  const params = useLocalSearchParams<{ sessionId?: string; title?: string; km?: string; tempo?: string; gps?: string }>();
+  const params = useLocalSearchParams<{ sessionId?: string; livre?: string; title?: string; km?: string; tempo?: string; gps?: string }>();
+  // resultado guardado do treino guiado: da sessão do plano ou da corrida livre
+  const chaveResultado = params.sessionId || (params.livre ? 'livre' : '');
   const { session } = useAuth();
   const { event, accent, accent2 } = useActiveEvent();
   const kmTexto = (v: string | number) => (isEn() ? String(v) : String(v).replace('.', ','));
@@ -45,9 +47,9 @@ export default function NewWorkout() {
   // último treino guiado da sessão: traz o percurso e, se o registro abriu sem o resultado
   // (atalho "Registrar" da sessão, voltou depois…), preenche a distância e o tempo
   useEffect(() => {
-    if (!params.sessionId) return;
+    if (!chaveResultado) return;
     let vivo = true;
-    lerResultado(params.sessionId).then((r) => {
+    lerResultado(chaveResultado).then((r) => {
       if (!vivo || !r) return;
       setTrajeto(r.trajeto ?? null);
       if (params.km && params.tempo) return;
@@ -61,7 +63,7 @@ export default function NewWorkout() {
       vivo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.sessionId]);
+  }, [chaveResultado]);
   const [when, setWhen] = useState(() => { const now = new Date().toISOString(); return { date: toDateInputBR(now), time: toTimeInput(now) }; });
   const [feeling, setFeeling] = useState(3);
   const [notes, setNotes] = useState('');
@@ -109,7 +111,7 @@ export default function NewWorkout() {
       if (error && trajeto && (error.code === 'PGRST204' || error.code === '42703')) ({ data, error } = await inserir(salvaComoGps ? { source: 'gps' } : {}));
       if (error && error.code === '23514') ({ data, error } = await inserir({}));
       if (error || !data) throw error ?? new Error(t('Erro ao salvar'));
-      if (params.sessionId) limparResultado(params.sessionId);
+      if (chaveResultado) limparResultado(chaveResultado);
       router.replace(`/workout/${data.id}?fresh=1`);
     } catch (e) {
       Alert.alert(t('Erro ao salvar'), (e as Error).message);

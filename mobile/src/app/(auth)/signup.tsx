@@ -19,6 +19,7 @@ export default function SignupScreen() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [password2, setPassword2] = useState('');
   const [loading, setLoading] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
@@ -27,6 +28,7 @@ export default function SignupScreen() {
     if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()) || password.length < 8) {
       return Alert.alert(t('Confira os dados'), t('Nome, e-mail válido e senha (mín. 8 caracteres) são obrigatórios.'));
     }
+    if (password !== password2) return Alert.alert(t('As senhas não conferem'), t('Digite a mesma senha nos dois campos.'));
     setLoading(true);
     try {
       const { needsConfirmation } = await signUp(email, password, name.trim(), phone);
@@ -86,8 +88,9 @@ export default function SignupScreen() {
           <FadeIn delay={350}>
             <Input label="Nome completo" icon="person-outline" value={name} onChangeText={setName} placeholder="Seu nome" />
             <Input label="WhatsApp" icon="logo-whatsapp" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="(11) 99999-9999" />
-            <Input label="E-mail" icon="mail-outline" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="voce@email.com" />
+            <Input label="E-mail" icon="mail-outline" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="voce@email.com" />
             <Input label="Senha" icon="lock-closed-outline" value={password} onChangeText={setPassword} secureTextEntry placeholder="mínimo 8 caracteres" />
+            <Input label="Confirmar senha" icon="lock-closed-outline" value={password2} onChangeText={setPassword2} secureTextEntry placeholder="digite a senha de novo" />
             <GradientButton title="Criar conta" icon="rocket" onPress={onSignup} loading={loading} style={{ marginTop: 8 }} />
             <Text onPress={() => router.back()} style={{ color: colors.textMuted, textAlign: 'center', marginTop: 24 }}>
               {t('Já tenho conta')} · <Text style={{ color: colors.primary, fontWeight: '800' }}>{t('Entrar')}</Text>

@@ -122,6 +122,22 @@ export default function HomeScreen() {
       </FadeIn>
       ) : null}
 
+      {/* corrida livre: fora do plano, com GPS, voz e todos os indicadores */}
+      <Pressable onPress={() => router.push('/guiado/livre')} accessibilityRole="button" style={({ pressed }) => ({ borderRadius: radius.lg, overflow: 'hidden', marginTop: 14, opacity: pressed ? 0.85 : 1 })}>
+        <LinearGradient colors={[accent, accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: alpha('#000000', 0.18), alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="play" size={24} color={onColor(accent)} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 17 }}>{t('Corrida livre')}</Text>
+            <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 13, marginTop: 2 }}>
+              {t('Fora do plano, com GPS e voz. Conta nos seus indicadores.')}
+            </Text>
+          </View>
+          <Ionicons name="navigate" size={22} color={onColor(accent)} />
+        </LinearGradient>
+      </Pressable>
+
       {/* atalho: registrar os treinos do plano (o da anamnese ou o da prova) */}
       {training.plan ? <RegistrarPlano scheduled={training.scheduled} /> : null}
 

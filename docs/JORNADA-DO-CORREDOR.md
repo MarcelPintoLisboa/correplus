@@ -53,6 +53,7 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 
 - **Início** (`app/(tabs)/index.tsx`):
   - **Registrar treinos do plano** (`components/RegistrarPlano.tsx`): os treinos do plano que já chegaram (hoje e os últimos 7 dias) e ainda não foram registrados, cada um com **Registrar** (o registro fica ligado ao treino do plano) e, no de hoje, **Iniciar** (treino guiado); embaixo, o registro de um treino fora do plano;
+  - **Corrida livre** (`app/guiado/[id].tsx` com o endereço `/guiado/livre`): corrida fora do plano, sem etapas, com GPS, voz a cada km, pace, parciais e o desenho do percurso; no fim, o registro abre preenchido e a corrida conta nos indicadores, no ranking e no acumulado (só não entra no % do plano);
   - treino de hoje ou o próximo;
   - contagem até a prova;
   - totais de treinos e km;

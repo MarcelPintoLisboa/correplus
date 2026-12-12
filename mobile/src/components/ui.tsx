@@ -250,6 +250,7 @@ export function Input({ label, icon, style, error, secureTextEntry, ...props }: 
         <TextInput
           placeholderTextColor={colors.textDim}
           {...props}
+          {...(secureTextEntry ? { autoCapitalize: 'none' as const, autoCorrect: false, spellCheck: false } : {})}
           secureTextEntry={secureTextEntry && !showPassword}
           placeholder={props.placeholder ? t(props.placeholder) : undefined}
           onFocus={(e) => {

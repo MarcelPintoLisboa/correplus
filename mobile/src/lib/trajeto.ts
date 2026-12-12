@@ -99,7 +99,7 @@ export const CORES_RITMO = ['#00E676', '#AEEA00', '#FFC400', '#FF9100', '#FF3D71
  * Retorna um caminho SVG por cor, os pontos de largada/chegada e as marcas de cada km.
  */
 export function desenharTrajeto(pontos: readonly PontoTrajeto[], largura: number, altura: number, margem = 14) {
-  const pts = pontos.filter((p) => isFinite(p.lat) && isFinite(p.lon));
+  const pts = suavizar(pontos.filter((p) => isFinite(p.lat) && isFinite(p.lon)));
   if (pts.length < 2) return null;
   const lat0 = pts.reduce((a, p) => a + p.lat, 0) / pts.length;
   const k = Math.cos((lat0 * Math.PI) / 180);
@@ -109,7 +109,9 @@ export function desenharTrajeto(pontos: readonly PontoTrajeto[], largura: number
   const maxX = Math.max(...xs);
   const minY = Math.min(...ys);
   const maxY = Math.max(...ys);
-  const escala = Math.min((largura - 2 * margem) / Math.max(maxX - minX, 1e-9), (altura - 2 * margem) / Math.max(maxY - minY, 1e-9));
+  // percurso curto: não amplia além de ~150 m na caixa (senão o ruído do GPS vira rabisco)
+  const minimo = 150 / 111320;
+  const escala = Math.min((largura - 2 * margem) / Math.max(maxX - minX, minimo), (altura - 2 * margem) / Math.max(maxY - minY, minimo));
   // centraliza na caixa
   const offX = (largura - (maxX - minX) * escala) / 2;
   const offY = (altura - (maxY - minY) * escala) / 2;
@@ -158,4 +160,29 @@ export function desenharTrajeto(pontos: readonly PontoTrajeto[], largura: number
     rapido,
     lento,
   };
+}
+
+/**
+ * Suaviza o desenho (média de 5 pontos vizinhos do mesmo trecho), tirando o zigue-zague
+ * do GPS. Só muda a posição no desenho: metros e horários ficam iguais.
+ */
+function suavizar(pts: PontoTrajeto[]): PontoTrajeto[] {
+  if (pts.length < 5) return pts;
+  // trecho de cada ponto (as quebras da pausa separam os trechos)
+  const trecho: number[] = [];
+  let n = 0;
+  pts.forEach((p, i) => trecho.push(i && p.quebra ? ++n : n));
+  return pts.map((p, i) => {
+    let lat = 0;
+    let lon = 0;
+    let c = 0;
+    for (let j = Math.max(0, i - 2); j <= Math.min(pts.length - 1, i + 2); j++) {
+      if (trecho[j] !== trecho[i]) continue;
+      lat += pts[j].lat;
+      lon += pts[j].lon;
+      c++;
+    }
+    // largada e ponto atual ficam no lugar exato
+    return i === 0 || i === pts.length - 1 ? p : { ...p, lat: lat / c, lon: lon / c };
+  });
 }
