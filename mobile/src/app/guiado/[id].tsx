@@ -16,7 +16,7 @@ import { isEn, t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
 import { type EstadoGps, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, pararGps, pausarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
-import { salvarResultado } from '@/lib/resultadoTreino';
+import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
 import { compactar, decimar } from '@/lib/trajeto';
 import { STEP_META } from '@/lib/steps';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -281,7 +281,32 @@ function TreinoGuiado() {
   function encerrar() {
     Alert.alert(t('Encerrar o treino?'), t('O cronômetro e o GPS param e a voz deixa de avisar.'), [
       { text: t('Continuar treinando'), style: 'cancel' },
+      { text: t('Reiniciar do zero'), onPress: zerar },
       { text: t('Encerrar'), style: 'destructive', onPress: () => terminar(true) },
+    ]);
+  }
+
+  /** volta ao começo: zera cronômetro, distância e percurso para fazer o treino de novo */
+  function zerar() {
+    Speech.stop();
+    pararGps();
+    deactivateKeepAwake(TAG).catch(() => {});
+    limparResultado(s!.id);
+    r.current = novaCorrida();
+    mudarFase('pronto');
+    setV({ e: 0, idx: 0, inicioBloco: 0, inicioMetros: 0, gps: lerGps() });
+  }
+
+  function reiniciar() {
+    const msg =
+      fase === 'fim'
+        ? s!.workout
+          ? t('O treino que você já registrou continua salvo. Este resultado será descartado se não for registrado.')
+          : t('Este resultado será descartado se não for registrado.')
+        : t('O cronômetro, a distância e o percurso voltam para o zero.');
+    Alert.alert(t(fase === 'fim' ? 'Fazer o treino de novo?' : 'Reiniciar o treino?'), msg, [
+      { text: t('Cancelar'), style: 'cancel' },
+      { text: t(fase === 'fim' ? 'Fazer de novo' : 'Reiniciar'), style: 'destructive', onPress: zerar },
     ]);
   }
 
@@ -306,7 +331,8 @@ function TreinoGuiado() {
   }
 
   function registrar() {
-    if (s!.workout) return router.replace(`/workout/${s!.workout.id}`);
+    // já registrado e sem treino novo nesta tela: abre o registro existente
+    if (s!.workout && r.current.fim <= 0) return router.replace(`/workout/${s!.workout.id}`);
     const res = resultado();
     router.replace({
       pathname: '/workout/new',
@@ -505,7 +531,10 @@ function TreinoGuiado() {
         {fase === 'pronto' || fase === 'iniciando' ? (
           <BotaoGrande icon="play" label={t(fase === 'iniciando' ? 'Preparando…' : 'Começar treino com voz')} onPress={fase === 'pronto' ? comecar : () => {}} cores={[accent, accent2]} />
         ) : fase === 'fim' ? (
-          <BotaoGrande icon="add-circle" label={t(s.workout ? 'Ver treino registrado' : 'Registrar este treino')} cores={[accent, accent2]} onPress={registrar} />
+          <>
+            <BotaoRedondo icon="refresh" cor={colors.text} onPress={reiniciar} rotulo={t('Fazer de novo')} />
+            <BotaoGrande icon="add-circle" label={t('Registrar este treino')} cores={[accent, accent2]} onPress={registrar} />
+          </>
         ) : (
           <>
             <BotaoRedondo icon="stop" cor={colors.danger} onPress={encerrar} />
@@ -515,7 +544,12 @@ function TreinoGuiado() {
               cores={[accent, accent2]}
               onPress={fase === 'rodando' ? pausar : continuar}
             />
-            <BotaoRedondo icon="play-skip-forward" cor={colors.text} onPress={proxima} disabled={fase !== 'rodando'} />
+            {/* pausado: o botão da direita vira "reiniciar"; rodando: pula a etapa */}
+            {fase === 'pausado' ? (
+              <BotaoRedondo icon="refresh" cor={colors.warning} onPress={reiniciar} rotulo={t('Reiniciar')} />
+            ) : (
+              <BotaoRedondo icon="play-skip-forward" cor={colors.text} onPress={proxima} />
+            )}
           </>
         )}
       </View>
@@ -585,11 +619,13 @@ function BotaoGrande({ icon, label, onPress, cores }: { icon: IconName; label: s
   );
 }
 
-function BotaoRedondo({ icon, cor, onPress, disabled }: { icon: IconName; cor: string; onPress: () => void; disabled?: boolean }) {
+function BotaoRedondo({ icon, cor, onPress, disabled, rotulo }: { icon: IconName; cor: string; onPress: () => void; disabled?: boolean; rotulo?: string }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
       style={({ pressed }) => ({ width: 58, height: 58, borderRadius: 29, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: alpha(cor, 0.6), alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.35 : pressed ? 0.7 : 1 })}
     >
       <Ionicons name={icon} size={24} color={cor} />

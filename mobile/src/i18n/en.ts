@@ -1539,4 +1539,13 @@ export const en: Record<string, string> = {
   'Você': 'You',
   Chegada: 'Finish',
   'Pace de cada km (min/km). Em verde, o km mais rápido.': 'Pace for each km (min/km). In green, your fastest km.',
+  'Reiniciar do zero': 'Restart from zero',
+  'Fazer o treino de novo?': 'Do the workout again?',
+  'Reiniciar o treino?': 'Restart the workout?',
+  'Fazer de novo': 'Do it again',
+  'Reiniciar': 'Restart',
+  'Fazer o treino de novo': 'Do the workout again',
+  'O cronômetro, a distância e o percurso voltam para o zero.': 'The timer, distance and route go back to zero.',
+  'Este resultado será descartado se não for registrado.': 'This result will be discarded if you do not log it.',
+  'O treino que você já registrou continua salvo. Este resultado será descartado se não for registrado.': 'The workout you already logged stays saved. This result will be discarded if you do not log it.',
 };

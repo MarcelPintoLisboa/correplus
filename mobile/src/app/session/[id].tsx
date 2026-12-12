@@ -64,7 +64,7 @@ export default function SessionScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: s.workout ? 190 : 130 }}>
         {/* Cabeçalho na cor do tipo de treino */}
         <LinearGradient colors={[alpha(meta.color, 0.55), alpha(meta.color, 0.12), colors.bg]} style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -202,7 +202,18 @@ export default function SessionScreen() {
 
       {/* Botão fixo */}
       {!isRest ? (
-        <View style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 14) }}>
+        <View style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 14), gap: 10 }}>
+          {/* treino já registrado: dá para fazer de novo pelo treino guiado */}
+          {s.workout ? (
+            <Pressable
+              onPress={() => router.push(`/guiado/${s.id}`)}
+              accessibilityRole="button"
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, borderRadius: 99, borderWidth: 1.5, borderColor: alpha(accent, 0.6), backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 })}
+            >
+              <Ionicons name="refresh" size={18} color={colors.text} />
+              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 15 }}>{t('Fazer o treino de novo')}</Text>
+            </Pressable>
+          ) : null}
           {/* sem treino registrado: o botão principal inicia o treino guiado por voz (registrar fica nos atalhos) */}
           <Pressable onPress={s.workout ? logWorkout : () => router.push(`/guiado/${s.id}`)} style={({ pressed }) => ({ borderRadius: 99, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
             <LinearGradient colors={[accent, accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 17 }}>
