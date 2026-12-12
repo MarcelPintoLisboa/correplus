@@ -4,6 +4,8 @@ export interface ScheduledSession extends TrainingSession {
   date: Date;
   done: boolean;
   workout?: Workout;
+  /** o corredor marcou o check "corri neste dia" (sem registrar o treino completo) */
+  checked: boolean;
 }
 
 /**
@@ -15,6 +17,8 @@ export function scheduleSessions(
   weeks: number,
   raceDateIso: string,
   workouts: Workout[],
+  /** ids das sessões marcadas no check "corri neste dia" */
+  checks: ReadonlySet<string> = new Set(),
 ): ScheduledSession[] {
   const race = new Date(raceDateIso);
   race.setHours(0, 0, 0, 0);
@@ -26,7 +30,8 @@ export function scheduleSessions(
       const date = new Date(race);
       date.setDate(race.getDate() - offsetDays);
       const workout = bySession.get(s.id);
-      return { ...s, date, done: !!workout || (s.type === 'rest' && date < new Date()), workout };
+      const checked = checks.has(s.id);
+      return { ...s, date, done: !!workout || checked || (s.type === 'rest' && date < new Date()), workout, checked };
     })
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 }

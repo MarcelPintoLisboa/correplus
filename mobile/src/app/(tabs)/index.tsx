@@ -161,7 +161,7 @@ export default function HomeScreen() {
         <>
           <SectionHeader title={today ? 'Treino de hoje' : 'Próximo treino'} action="Ver plano" onAction={() => router.push('/training')} />
           <FadeIn delay={150}>
-            <SessionCard s={next} />
+            <SessionCard s={next} onToggleCheck={training.toggleCheck} />
           </FadeIn>
         </>
       ) : null}

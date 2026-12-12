@@ -10,11 +10,18 @@ import { alpha, colors, font, radius } from '@/theme';
 import type { IconName } from './ui';
 import { t } from '@/i18n';
 
-export function SessionCard({ s, compact }: { s: ScheduledSession; compact?: boolean }) {
+/**
+ * Treino do plano. Com onToggleCheck, treinos de hoje e de dias anteriores ganham o check
+ * "corri neste dia" (um toque marca, outro desmarca). Treino registrado (com foto/km/tempo)
+ * aparece sempre como feito.
+ */
+export function SessionCard({ s, compact, onToggleCheck }: { s: ScheduledSession; compact?: boolean; onToggleCheck?: ((s: ScheduledSession) => void) | null }) {
   const meta = sessionTypeMeta[s.type];
   const today = isSameDay(s.date, new Date());
   const past = s.date < new Date() && !today;
   const canLog = s.type !== 'rest' && !s.done;
+  // dá para marcar: tem check, não é descanso, não tem treino registrado e já chegou o dia
+  const canCheck = !!onToggleCheck && s.type !== 'rest' && !s.workout && s.date <= new Date();
 
   return (
     <Pressable
@@ -50,7 +57,20 @@ export function SessionCard({ s, compact }: { s: ScheduledSession; compact?: boo
           {s.target_pace ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>⚡ {s.target_pace}</Text> : null}
         </View>
       </View>
-      {s.done ? (
+      {canCheck ? (
+        <Pressable
+          onPress={() => onToggleCheck!(s)}
+          hitSlop={10}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: s.checked }}
+          accessibilityLabel={t(s.checked ? 'Desmarcar: não corri neste dia' : 'Marcar: corri neste dia')}
+          style={{ alignItems: 'center', gap: 2 }}>
+          <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: s.checked ? colors.success : 'transparent', borderWidth: 2, borderColor: s.checked ? colors.success : meta.color }}>
+            <Ionicons name="checkmark" size={20} color={s.checked ? '#000' : alpha(meta.color, 0.5)} />
+          </View>
+          <Text style={{ color: s.checked ? colors.success : colors.textDim, fontSize: 9, fontWeight: '800' }}>{t(s.checked ? 'CORRI' : 'MARCAR')}</Text>
+        </Pressable>
+      ) : s.done ? (
         <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="checkmark" size={18} color="#000" />
         </View>

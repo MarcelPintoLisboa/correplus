@@ -20,7 +20,7 @@ import { t, tn } from '@/i18n';
 
 function TrainingScreen() {
   const { event, active, accent, accent2 } = useActiveEvent();
-  const { plan, scheduled, loading, refreshing, refresh } = useTraining();
+  const { plan, scheduled, loading, refreshing, refresh, toggleCheck } = useTraining();
   const [week, setWeek] = useState<number | null>(null);
 
   const nowWeek = plan ? currentWeek(scheduled, plan.weeks) : 1;
@@ -54,6 +54,9 @@ function TrainingScreen() {
   const weekKm = weekSessions.reduce((a, s) => a + Number(s.distance_km ?? 0), 0);
   const weekDone = weekSessions.filter((s) => s.done && s.type !== 'rest').length;
   const weekTotal = weekSessions.filter((s) => s.type !== 'rest').length;
+  // acompanhamento: treinos que já chegaram (até hoje) e quantos a pessoa conseguiu fazer
+  const ateHoje = scheduled.filter((s) => s.type !== 'rest' && s.date <= new Date());
+  const feitosAteHoje = ateHoje.filter((s) => s.done).length;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -96,11 +99,19 @@ function TrainingScreen() {
         <MiniStat icon="map" label="Volume" value={`${formatKm(weekKm)} km`} color={accent} />
         <MiniStat icon="checkmark-done" label="Feitos" value={`${weekDone}/${weekTotal}`} color={colors.success} />
       </View>
+      {toggleCheck && ateHoje.length ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4, marginTop: 2 }}>
+          <Ionicons name="calendar-outline" size={16} color={colors.success} />
+          <Text style={{ color: colors.textMuted, fontSize: 13, flex: 1 }}>
+            {t('Até hoje você correu {a} de {b} treinos do plano. Toque no ✓ de cada treino para marcar os dias que conseguiu correr.', { a: feitosAteHoje, b: ateHoje.length })}
+          </Text>
+        </View>
+      ) : null}
 
       <SectionHeader title={selected === plan.weeks ? t('Semana da prova') : t('Semana {n}', { n: selected })} action="Dicas" onAction={() => router.push('/tips')} />
       <Animated.View key={selected} entering={RFadeIn.duration(300)} exiting={FadeOut.duration(150)}>
         {weekSessions.map((s) => (
-          <SessionCard key={s.id} s={s} />
+          <SessionCard key={s.id} s={s} onToggleCheck={toggleCheck} />
         ))}
       </Animated.View>
     </Screen>

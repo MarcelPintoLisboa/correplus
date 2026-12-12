@@ -6,6 +6,7 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { WeeklyBars } from '@/components/charts';
 import { BackHeader } from '@/components/Header';
 import { Card, FadeIn, IconButton, ListRow, Loading, Muted, Screen, SectionHeader } from '@/components/ui';
+import { VerificacaoCorrida } from '@/components/VerificacaoCorrida';
 import { GeneratePlansCard } from '@/features/admin/GeneratePlansCard';
 import { resources } from '@/features/admin/resources';
 import { useAsync } from '@/hooks/useAsync';
@@ -52,6 +53,9 @@ export default function AdminEvent() {
     <Screen refreshing={q.refreshing} onRefresh={q.refresh} bottomInset={false}>
       <BackHeader title={event.name} right={<IconButton icon="create-outline" onPress={() => router.push(`/admin/event-form?id=${id}`)} />} />
       <Muted style={{ marginTop: -8, marginBottom: 12 }}>{formatDateTime(event.event_date)}</Muted>
+
+      {/* o que precisa de atenção: cadastro, acesso, planos e saúde dos corredores */}
+      <VerificacaoCorrida eventId={id} />
 
       <GeneratePlansCard eventId={id} color={c} eventDate={event.event_date} />
 

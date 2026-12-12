@@ -203,10 +203,11 @@ export default function SessionScreen() {
       {/* Botão fixo */}
       {!isRest ? (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 14) }}>
-          <Pressable onPress={logWorkout} style={({ pressed }) => ({ borderRadius: 99, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
+          {/* sem treino registrado: o botão principal inicia o treino guiado por voz (registrar fica nos atalhos) */}
+          <Pressable onPress={s.workout ? logWorkout : () => router.push(`/guiado/${s.id}`)} style={({ pressed }) => ({ borderRadius: 99, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
             <LinearGradient colors={[accent, accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 17 }}>
-              <Ionicons name={s.workout ? 'logo-instagram' : 'play'} size={20} color={onColor(accent)} />
-              <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 17 }}>{t(s.workout ? 'Ver post do treino' : 'Registrar este treino')}</Text>
+              <Ionicons name={s.workout ? 'logo-instagram' : 'headset'} size={20} color={onColor(accent)} />
+              <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 17 }}>{t(s.workout ? 'Ver post do treino' : 'Começar com voz')}</Text>
             </LinearGradient>
           </Pressable>
         </View>
