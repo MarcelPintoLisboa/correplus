@@ -90,10 +90,7 @@ export function validate(stage: number, a: Answers): string {
     if (details.some(([k, d]) => a[k] === 'Sim' && !a[d])) return 'Responda aos detalhes que apareceram na triagem.';
   }
   if (stage === 3) {
-    const chosen = list(a.days);
-    if (!a.frequency || chosen.length < Number(a.frequency)) return 'Escolha uma frequência que caiba nos dias disponíveis.';
-    if (chosen.some((d) => { const m = Number(str(a['minutes' + d])); return !(m > 0) || !Number.isInteger(m); }))
-      return 'Informe os minutos disponíveis em todos os dias selecionados.';
+    if (!a.frequency) return 'Informe quantas vezes por semana deseja correr.';
   }
   if (stage === 4) {
     if (!a.recent) return 'Informe se você tem corrido recentemente.';
@@ -159,4 +156,21 @@ export function summaryRows(a: Answers, route: Route = 'manual', health?: Health
   add('Progressão', str(a.progression));
   add('Observações', str(a.notes).trim());
   return rows;
+}
+
+/** dias de treino quando a anamnese não pergunta os dias: bem espaçados, com o longão no domingo */
+export const DIAS_PADRAO: Record<number, string[]> = {
+  1: ['Domingo'],
+  2: ['Quarta', 'Domingo'],
+  3: ['Terça', 'Quinta', 'Domingo'],
+  4: ['Segunda', 'Quarta', 'Sexta', 'Domingo'],
+  5: ['Segunda', 'Terça', 'Quinta', 'Sexta', 'Domingo'],
+  6: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Domingo'],
+  7: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
+};
+
+/** dias informados (anamneses antigas) ou, sem eles, os dias padrão para a frequência */
+export function diasDoCorredor(a: Answers) {
+  const d = list(a.days).filter((x) => x in DAY_JS);
+  return d.length ? d : DIAS_PADRAO[Math.min(7, Math.max(1, Number(str(a.frequency)) || 3))];
 }

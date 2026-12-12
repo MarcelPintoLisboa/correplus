@@ -236,7 +236,6 @@ export default function AnamneseScreen() {
   }
   if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}><ActivityIndicator color={accent} /></View>;
 
-  const chosenDays = DAYS.filter((d) => list(data.days).includes(d));
   const state = safetyState(data);
 
   // ------------------------------------------------ etapas
@@ -278,12 +277,8 @@ export default function AnamneseScreen() {
       <>
         <Title h="Quando você pode treinar?" p="Escolha os dias e o tempo que cabe na sua rotina." />
         <Options k="frequency" label="11 · Quantos dias por semana deseja correr?" values={OPT.frequency} />
-        <Options k="days" label="12 · Quais dias estão disponíveis?" values={DAYS} multiple />
-        {chosenDays.length ? <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 10 }}>{t('13 · Quanto tempo você tem em cada dia?')}</Text> : null}
-        {chosenDays.map((d) => <Field key={d} k={'minutes' + d} label={`${t(d)} (${t('minutos')})`} numeric />)}
-        {chosenDays.length > 1 ? <Options k="longDay" label="14 · Qual dia prefere para o treino mais longo?" values={[...chosenDays, 'Sem preferência']} /> : null}
-        <Options k="surface" label="15 · Onde costuma correr? (opcional)" values={OPT.surface} />
-        <Options k="cross" label="16 · Pratica musculação ou outra atividade? (opcional)" values={YN} />
+        <Options k="surface" label="12 · Onde costuma correr? (opcional)" values={OPT.surface} />
+        <Options k="cross" label="13 · Pratica musculação ou outra atividade? (opcional)" values={YN} />
         {data.cross === 'Sim' ? <Sub><Field k="crossType" label="Qual atividade? (opcional)" /></Sub> : null}
       </>
     );
@@ -300,11 +295,11 @@ export default function AnamneseScreen() {
             <DateField k="lastRun" label="Data da última corrida (opcional)" />
           </Sub>
         ) : null}
-        <Options k="level" label="17 · Como considera seu condicionamento? (opcional)" values={OPT.level} />
-        <Options k="continuous" label="18 · Quanto tempo consegue correr sem caminhar? (opcional)" values={OPT.continuous} />
-        <Options k="unit" label="19 · Prefere treino por tempo ou distância? (opcional)" values={OPT.unit} />
-        <Options k="progression" label="20 · Como prefere evoluir? (opcional)" values={OPT.progression} />
-        <Field k="notes" label="21 · Algo mais que seu treinador deve saber? (opcional)" placeholder="Ex.: faço musculação às terças, viajo em março, quero correr com meu filho…" multiline />
+        <Options k="level" label="14 · Como considera seu condicionamento? (opcional)" values={OPT.level} />
+        <Options k="continuous" label="15 · Quanto tempo consegue correr sem caminhar? (opcional)" values={OPT.continuous} />
+        <Options k="unit" label="16 · Prefere treino por tempo ou distância? (opcional)" values={OPT.unit} />
+        <Options k="progression" label="17 · Como prefere evoluir? (opcional)" values={OPT.progression} />
+        <Field k="notes" label="18 · Algo mais que seu treinador deve saber? (opcional)" placeholder="Ex.: faço musculação às terças, viajo em março, quero correr com meu filho…" multiline />
       </>
     );
   } else {

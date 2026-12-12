@@ -39,6 +39,22 @@ type Answers = Record<string, string | string[] | undefined>;
 const str = (v: Answers[string]) => (typeof v === 'string' ? v : '');
 const list = (v: Answers[string]) => (Array.isArray(v) ? v : []);
 
+/** dias de treino quando a anamnese não pergunta os dias: bem espaçados, com o longão no domingo */
+const DIAS_PADRAO: Record<number, string[]> = {
+  1: ['Domingo'],
+  2: ['Quarta', 'Domingo'],
+  3: ['Terça', 'Quinta', 'Domingo'],
+  4: ['Segunda', 'Quarta', 'Sexta', 'Domingo'],
+  5: ['Segunda', 'Terça', 'Quinta', 'Sexta', 'Domingo'],
+  6: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Domingo'],
+  7: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
+};
+/** dias informados (anamneses antigas) ou, sem eles, os dias padrão para a frequência */
+const diasDoCorredor = (a: Answers) => {
+  const d = list(a.days).filter((x) => x in DIA_JS);
+  return d.length ? d : DIAS_PADRAO[Math.min(7, Math.max(1, Number(str(a.frequency)) || 3))];
+};
+
 // ---------------------------------------------------------------- calendário do plano
 /** "AAAA-MM-DD" no fuso de São Paulo */
 function ymd(d: Date) {
@@ -134,7 +150,7 @@ const SYSTEM = `Você é treinador(a) de corrida de rua do app Corre+ e monta pl
 Princípios (segurança em primeiro lugar):
 - Parta do volume que a pessoa já faz hoje (histórico informado). Aumente o volume semanal no máximo ~10% por semana (≈7% se a preferência for "Conservadora", até ≈13% se for "Desafiadora").
 - A cada 3–4 semanas, uma semana de recuperação (~20% a menos). Antes da prova, polimento: penúltima semana ~70% do volume, semana da prova bem leve.
-- Treine só nos dias disponíveis informados, com no máximo a quantidade de dias por semana pedida, e nenhuma sessão pode passar dos minutos disponíveis naquele dia.
+- Treine só nos dias disponíveis informados, com no máximo a quantidade de dias por semana pedida, e nenhuma sessão pode passar dos minutos disponíveis naquele dia (quando informados).
 - O treino longo vai no dia preferido para o longão (se houver).
 - Quem ainda não corre 10 min sem parar, nunca correu, ou está começando: use corrida + caminhada (etapas "run"/"walk" com repeat), progredindo até correr contínuo. Sem tiros para essas pessoas.
 - Treinos de qualidade (tiros, ritmo, fartlek): no máximo 1 por semana para iniciantes que já correm contínuo e até 2 para avançados, nunca em dias seguidos nem na véspera do longão. A maior parte do volume é em ritmo leve, de conversa.
@@ -151,8 +167,13 @@ Formato:
 - Não crie sessões de descanso (dias sem sessão já são descanso).`;
 
 function prompt(a: Answers, c: ReturnType<typeof calendario>, extra: { corrida: string; distanciaInscricao: string | null }) {
-  const escolhidos = list(a.days).filter((d) => d in DIA_JS);
-  const tabelaDias = escolhidos.map((d) => `- ${d}: day_of_week ${c.dowOf(d)} · até ${str(a['minutes' + d]) || '?'} min`).join('\n');
+  const escolhidos = diasDoCorredor(a);
+  const tabelaDias = escolhidos
+    .map((d) => {
+      const m = str(a['minutes' + d]);
+      return `- ${d}: day_of_week ${c.dowOf(d)} · ${m ? `até ${m} min` : 'sem limite de tempo'}`;
+    })
+    .join('\n');
   const semanas = Array.from({ length: c.semanas }, (_, i) => `- Semana ${i + 1}: ${br(c.dataDe(i + 1, 1))} a ${br(c.dataDe(i + 1, 7))}`).join('\n');
   const respostas = Object.entries(a)
     .filter(([k, v]) => v !== undefined && v !== '' && !k.startsWith('minutes'))
@@ -192,7 +213,7 @@ const texto = (v: unknown, max = 600) => (typeof v === 'string' && v.trim() ? v.
 const ritmo = (v: unknown) => { const t = texto(v, 20)?.replace(/\s*\/\s*km/i, ''); return t && /^\d{1,2}:[0-5]\d(-\d{1,2}:[0-5]\d)?$/.test(t) ? t : null; };
 
 function conferir(r: Resposta, a: Answers, c: ReturnType<typeof calendario>) {
-  const permitidos = new Set(list(a.days).filter((d) => d in DIA_JS).map((d) => c.dowOf(d)));
+  const permitidos = new Set(diasDoCorredor(a).map((d) => c.dowOf(d)));
   const esteira = a.surface === 'Esteira' || a.surface === 'Misto'
     ? 'Na esteira, use 1% de inclinação. As velocidades em km/h aparecem na aba Esteira.'
     : null;

@@ -3,7 +3,7 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
 import { t } from '@/i18n';
-import { formatPace } from '@/lib/format';
+import { formatKm, formatPace } from '@/lib/format';
 import { CORES_RITMO, desenharTrajeto, expandir, parciaisKm, type PontoTrajeto, type TrajetoSalvo } from '@/lib/trajeto';
 import { alpha, colors, radius } from '@/theme';
 
@@ -104,10 +104,14 @@ export function ParciaisKm({ pontos, cor = colors.primary }: { pontos: readonly 
             <Text style={{ color: destaque ? colors.success : colors.text, fontWeight: '900', width: 54, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
               {formatPace(r)}
             </Text>
+            {/* velocidade média do km: 3600 s ÷ pace (s/km) */}
+            <Text style={{ color: destaque ? colors.success : colors.textMuted, fontWeight: '800', width: 72, textAlign: 'right', fontSize: 13, fontVariant: ['tabular-nums'] }}>
+              {formatKm(r > 0 ? 3600 / r : 0, 1)} km/h
+            </Text>
           </View>
         );
       })}
-      <Text style={{ color: colors.textDim, fontSize: 11 }}>{t('Pace de cada km (min/km). Em verde, o km mais rápido.')}</Text>
+      <Text style={{ color: colors.textDim, fontSize: 11 }}>{t('Pace (min/km) e velocidade (km/h) de cada km. Em verde, o km mais rápido.')}</Text>
     </View>
   );
 }

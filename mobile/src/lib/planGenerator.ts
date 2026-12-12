@@ -11,7 +11,7 @@
  */
 import { t } from '@/i18n';
 
-import { DAY_JS, list, targetKm, type Answers } from './anamnese';
+import { DAY_JS, diasDoCorredor, list, targetKm, type Answers } from './anamnese';
 import { formatKm, formatPace } from './format';
 import { CATALOGO_PADRAO, num as parametro, opcoes, type PerfilTreino, type TreinoCatalogo } from './treinosCatalogo';
 import type { RunnerLevel, SessionStep, SessionType } from './types';
@@ -57,8 +57,11 @@ function parseHms(v: string) {
 export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), catalogo: TreinoCatalogo[] = CATALOGO_PADRAO): GeneratedPlan {
   const dist = targetKm(a);
   const freq = clamp(Number(s(a.frequency)) || 3, 1, 7);
-  const chosenDays = list(a.days).filter((d) => d in DAY_JS);
-  const minutesOf = (d: string) => num(a['minutes' + d]) || 45;
+  // dias: os informados (anamneses antigas) ou os padrão para a frequência (a anamnese só pergunta quantas vezes)
+  const semDias = !list(a.days).some((d) => d in DAY_JS);
+  const chosenDays = diasDoCorredor(a);
+  // sem o tempo de cada dia: o treino não é limitado pelo relógio (longão com folga)
+  const minutesOf = (d: string) => num(a['minutes' + d]) || (d === longDay ? 240 : 90);
   const byTime = a.unit === 'Tempo';
   const treadmill = a.surface === 'Esteira' || a.surface === 'Misto';
   const growth = (a.progression === 'Conservadora' ? 0.07 : a.progression === 'Desafiadora' ? 0.13 : 0.1) * (a.injury === 'Sim' ? 0.8 : 1);
@@ -550,7 +553,8 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), 
    */
   function addStrength(w: number, leve: boolean) {
     if (doesCross) return;
-    const livre = chosenDays.find((d) => !trainDays.includes(d));
+    // fortalecimento num dia sem corrida (sem dias informados: o primeiro livre da semana, fora do fim de semana do longão)
+    const livre = (semDias ? ['Quarta', 'Sexta', 'Segunda', 'Terça', 'Quinta', 'Sábado'] : chosenDays).find((d) => !trainDays.includes(d));
     if (!livre) return;
     const fase: Fase = w <= Math.max(1, Math.round(weeks * 0.35)) ? 'base' : w <= Math.round(weeks * 0.75) ? 'build' : 'specific';
     let lista = opcoes(catalogo, 'forca', perfil(fase));

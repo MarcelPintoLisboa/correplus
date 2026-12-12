@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -17,7 +18,7 @@ import { formatKm, formatPace } from '@/lib/format';
 import { type EstadoGps, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, pararGps, pausarGps, zerarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
 import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
-import { compactar, decimar } from '@/lib/trajeto';
+import { compactar, decimar, parciaisKm } from '@/lib/trajeto';
 import type { ScheduledSession } from '@/lib/plan';
 import { STEP_META } from '@/lib/steps';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -42,8 +43,15 @@ interface Corrida {
   kmEm: number;
   fim: number;
   metrosFim: number;
+  /** corrida livre: quantos avisos de distância já foram dados (a cada N metros) */
+  marco: number;
 }
-const novaCorrida = (): Corrida => ({ base: 0, desde: Date.now(), idx: 0, inicioBloco: 0, inicioMetros: 0, avisos: new Set(), cinco: 0, km: 0, kmEm: 0, fim: 0, metrosFim: 0 });
+const novaCorrida = (): Corrida => ({ base: 0, desde: Date.now(), idx: 0, inicioBloco: 0, inicioMetros: 0, avisos: new Set(), cinco: 0, km: 0, kmEm: 0, fim: 0, metrosFim: 0, marco: 0 });
+
+/** corrida livre: de quantos em quantos metros a voz avisa a distância (0 = só a cada km) */
+const AVISO_OPCOES = [100, 200, 500, 0] as const;
+const AVISO_PADRAO = 100;
+const AVISO_CHAVE = 'corre.livre.avisoMetros';
 
 interface Vista {
   e: number;
@@ -86,6 +94,26 @@ function TreinoGuiado() {
   const r = useRef<Corrida>(novaCorrida());
   const vozRef = useRef(true);
   const faseRef = useRef<Fase>('pronto');
+  // corrida livre: aviso de distância a cada N metros (escolha do corredor, guardada no aparelho)
+  const [avisoM, setAvisoM] = useState<number>(AVISO_PADRAO);
+  const avisoRef = useRef<number>(AVISO_PADRAO);
+  useEffect(() => {
+    if (!livre) return;
+    AsyncStorage.getItem(AVISO_CHAVE)
+      .then((v) => {
+        const n = v == null ? NaN : Number(v);
+        if ((AVISO_OPCOES as readonly number[]).includes(n)) {
+          avisoRef.current = n;
+          setAvisoM(n);
+        }
+      })
+      .catch(() => {});
+  }, [livre]);
+  const escolherAviso = (n: number) => {
+    avisoRef.current = n;
+    setAvisoM(n);
+    AsyncStorage.setItem(AVISO_CHAVE, String(n)).catch(() => {});
+  };
   const { width: larguraTela } = useWindowDimensions();
   const larguraGrafico = Math.min(larguraTela, 720) - 32;
   // percurso para o desenho: reduzido e só recalculado a cada poucos pontos novos
@@ -134,7 +162,10 @@ function TreinoGuiado() {
     deactivateKeepAwake(TAG).catch(() => {});
     vibrar();
     const dist = g.modo && g.metros > 50 && !g.simulado ? ' ' + t('Distância: {d} quilômetros.', { d: formatKm(g.metros / 1000, 2) }) : '';
-    if (livre) falar(t('Corrida concluída! Tempo total: {t}.', { t: falaTempo(e) }) + dist, true);
+    if (livre) {
+      const ritmo = dist && g.metros >= 500 ? ' ' + t('Ritmo médio: {p} por quilômetro.', { p: falaTempo(e / (g.metros / 1000)) }) : '';
+      falar(t('Corrida concluída! Tempo total: {t}.', { t: falaTempo(e) }) + dist + ritmo, true);
+    }
     else falar((antes ?t('Treino encerrado. Tempo total: {t}.', { t: falaTempo(e) }) : t('Treino concluído! Parabéns. Tempo total: {t}.', { t: falaTempo(e) })) + dist, true);
     atualizar();
     // guarda o resultado: o registro do treino abre preenchido por qualquer caminho
@@ -181,7 +212,16 @@ function TreinoGuiado() {
           }
         };
         if (livre) {
-          // corrida livre: sem avisos de etapa (só o km do GPS e, sem GPS, o tempo a cada 5 min)
+          // corrida livre: sem etapas; a voz diz a distância a cada N metros (o km fecha com o tempo do último km)
+          const passo = avisoRef.current;
+          if (passo > 0 && g.modo && !g.simulado) {
+            const n = Math.floor(g.metros / passo);
+            if (n > st.marco) {
+              st.marco = n;
+              const m = n * passo;
+              if (m % 1000 !== 0) falar(falaMetros(m));
+            }
+          }
         } else if (porDistancia(b, g, dentro)) {
           const alvo = b.distancia_km! * 1000;
           const feito = g.metros - st.inicioMetros;
@@ -197,7 +237,12 @@ function TreinoGuiado() {
         // a cada quilômetro do GPS: tempo do último km
         const km = Math.floor(g.metros / 1000);
         if (g.modo && !g.simulado && km > st.km) {
-          falar(t('Quilômetro {n}. Último quilômetro em {t}.', { n: km, t: falaTempo((e - st.kmEm) / (km - st.km)) }));
+          const ultimoKm = (e - st.kmEm) / (km - st.km);
+          falar(
+            t('Quilômetro {n}. Último quilômetro em {t}.', { n: km, t: falaTempo(ultimoKm) }) +
+              // corrida livre: também a velocidade do km
+              (livre && ultimoKm > 0 ? ' ' + t('{v} quilômetros por hora.', { v: formatKm(kmh(ultimoKm), 1) }) : ''),
+          );
           st.km = km;
           st.kmEm = e;
         }
@@ -268,7 +313,14 @@ function TreinoGuiado() {
     r.current.avisos = new Set();
     vibrar();
     if (livre) {
-      falar(t('Vamos lá! Corrida livre: corra no seu ritmo.') + (modo ? ' ' + t('O GPS está medindo a distância. A cada quilômetro eu aviso o seu tempo.') : ''), true);
+      const passo = avisoRef.current;
+      falar(
+        t('Vamos lá! Corrida livre: corra no seu ritmo.') +
+          (modo
+            ? ' ' + (passo > 0 ? t('O GPS está medindo a distância. Eu aviso a cada {d} e, a cada quilômetro, o seu tempo.', { d: falaMetros(passo) }) : t('O GPS está medindo a distância. A cada quilômetro eu aviso o seu tempo.'))
+            : ''),
+        true,
+      );
     } else {
       const intro = t('Vamos lá! {titulo}. Treino de cerca de {t}.', { titulo: s!.title, t: falaTempo(total) });
       falar(intro + (modo ? ' ' + t('O GPS está medindo a distância.') : '') + ' ' + falaRoteiro(blocos, !!modo), true);
@@ -379,6 +431,8 @@ function TreinoGuiado() {
   const kmTotal = gps.metros / 1000;
   const semSinal = !!gps.modo && Date.now() - gps.sinalEm > SINAL_MS;
   const medidoFim = gps.modo && !gps.simulado && kmTotal > 0.05;
+  // corrida livre, no fim: pace do km mais rápido (só kms completos)
+  const melhorKm = livre && fase === 'fim' && medidoFim ? Math.min(...parciaisKm(percurso).filter((p) => p.metros === 1000).map((p) => p.seg / (p.metros / 1000)), Infinity) : Infinity;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -414,13 +468,41 @@ function TreinoGuiado() {
                 <Switch value={usarGps} onValueChange={setUsarGps} trackColor={{ true: accent }} />
               </View>
             ) : null}
+            {/* corrida livre com GPS: de quantos em quantos metros a voz avisa a distância */}
+            {livre && usarGps && Platform.OS !== 'web' ? (
+              <View style={{ backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 14 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Ionicons name="megaphone" size={20} color={avisoM ? accent : colors.textMuted} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Avisar a distância')}</Text>
+                    <Muted style={{ fontSize: 12 }}>{t('A voz diz quanto você já correu. A cada km, também o tempo do último km.')}</Muted>
+                  </View>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                  {AVISO_OPCOES.map((n) => {
+                    const sel = avisoM === n;
+                    return (
+                      <Pressable
+                        key={n}
+                        onPress={() => escolherAviso(n)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: sel }}
+                        style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.pill, borderWidth: 1.5, borderColor: sel ? accent : colors.border, backgroundColor: sel ? alpha(accent, 0.15) : 'transparent', opacity: pressed ? 0.7 : 1 })}
+                      >
+                        <Text style={{ color: sel ? colors.text : colors.textMuted, fontWeight: '800', fontSize: 13 }}>{n ? `${n} m` : t('Só km')}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
             {livre ? (
               <View style={{ flexDirection: 'row', gap: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 14 }}>
                 <Ionicons name="infinite" size={26} color={accent} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16 }}>{t('Corra no seu ritmo, sem etapas')}</Text>
                   <Muted style={{ fontSize: 13, marginTop: 4 }}>
-                    {t('Distância, tempo, pace, parciais de cada km e o desenho do percurso são medidos como num treino do plano. No fim, registre: a corrida entra nos seus indicadores, no ranking e no acumulado.')}
+                    {t('Distância, tempo, pace, parciais de cada km e o desenho do percurso são medidos. No fim, você vê o resultado da corrida.')}
                   </Muted>
                 </View>
               </View>
@@ -453,6 +535,13 @@ function TreinoGuiado() {
               {medidoFim ? <Total label={t('Distância (GPS)')} value={`${formatKm(kmTotal, 2)} km`} /> : null}
               {medidoFim ? <Total label={t('Pace médio')} value={formatPace(e / kmTotal)} /> : null}
             </View>
+            {/* corrida livre: velocidade média e máxima (melhor km) */}
+            {livre && medidoFim ? (
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, alignSelf: 'stretch' }}>
+                <Total label={t('Velocidade média')} value={`${formatKm(kmh(e / kmTotal), 1)} km/h`} />
+                {Number.isFinite(melhorKm) ? <Total label={t('Km mais rápido')} value={`${formatPace(melhorKm)} · ${formatKm(kmh(melhorKm), 1)} km/h`} /> : null}
+              </View>
+            ) : null}
             {gps.simulado ? <AvisoGps cor={colors.danger} icon="warning" texto={t('Localização simulada detectada: a distância do GPS não foi considerada.')} /> : null}
             {medidoFim && percurso.length > 1 ? (
               <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 10 }}>
@@ -471,9 +560,9 @@ function TreinoGuiado() {
                 <Text style={{ color: colors.text, fontWeight: '800', fontSize: 15 }}>{t(s.checked ? 'Marcado como feito ✓' : 'Marcar como feito no plano')}</Text>
               </Pressable>
             ) : null}
-            <Muted style={{ fontSize: 13, marginTop: 14, textAlign: 'center' }}>
+            {livre ? null : <Muted style={{ fontSize: 13, marginTop: 14, textAlign: 'center' }}>
               {t(medidoFim ? 'Registre o treino: a distância e o tempo medidos entram no ranking e no histórico.' : 'Registre o treino com a distância do seu relógio ou app de corrida para entrar no ranking e no histórico.')}
-            </Muted>
+            </Muted>}
           </View>
         ) : (
           <>
@@ -490,6 +579,13 @@ function TreinoGuiado() {
                   <Metrica label={t('Pace atual')} value={gps.paceAtual ? formatPace(gps.paceAtual) : '--:--'} destaque={meta.color} />
                   <Metrica label={t('Pace médio')} value={kmTotal > 0.05 ? formatPace(e / kmTotal) : '--:--'} />
                 </View>
+                {/* corrida livre: velocidade em km/h, atual e média */}
+                {livre ? (
+                  <View style={{ flexDirection: 'row', alignSelf: 'stretch', marginTop: 10 }}>
+                    <Metrica label={t('Velocidade atual')} value={gps.paceAtual ? `${formatKm(kmh(gps.paceAtual), 1)} km/h` : '-- km/h'} destaque={meta.color} />
+                    <Metrica label={t('Velocidade média')} value={kmTotal > 0.05 ? `${formatKm(kmh(e / kmTotal), 1)} km/h` : '-- km/h'} />
+                  </View>
+                ) : null}
               </View>
             ) : null}
 
@@ -567,6 +663,13 @@ function TreinoGuiado() {
                 <TrajetoGrafico pontos={percurso} largura={larguraGrafico} altura={200} aoVivo />
               </View>
             ) : null}
+            {/* corrida livre: pace e km/h de cada km já fechado, durante a corrida */}
+            {livre && gps.modo && !gps.simulado && kmTotal >= 1 ? (
+              <View style={{ marginTop: 14 }}>
+                <Muted style={{ fontSize: 12, fontWeight: '800', marginBottom: 6 }}>{t('SEUS KM')}</Muted>
+                <ParciaisKm pontos={percurso} cor={accent} />
+              </View>
+            ) : null}
             {prox ? (
               <View style={{ marginTop: 14 }}>
                 <Muted style={{ fontSize: 12, fontWeight: '800', marginBottom: 6 }}>{t('A SEGUIR')}</Muted>
@@ -586,7 +689,12 @@ function TreinoGuiado() {
         ) : fase === 'fim' ? (
           <>
             <BotaoRedondo icon="refresh" cor={colors.text} onPress={reiniciar} rotulo={t('Fazer de novo')} />
-            <BotaoGrande icon="add-circle" label={t('Registrar este treino')} cores={[accent, accent2]} onPress={registrar} />
+            {/* corrida livre: só o resultado; o treino do plano vai para o registro */}
+            {livre ? (
+              <BotaoGrande icon="checkmark-circle" label={t('Concluir')} cores={[accent, accent2]} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+            ) : (
+              <BotaoGrande icon="add-circle" label={t('Registrar este treino')} cores={[accent, accent2]} onPress={registrar} />
+            )}
           </>
         ) : (
           <>
@@ -610,7 +718,13 @@ function TreinoGuiado() {
   );
 }
 
-export default exigeAnamnese(TreinoGuiado);
+const TreinoComAnamnese = exigeAnamnese(TreinoGuiado);
+
+/** treino do plano exige a anamnese; a corrida livre é de todos */
+export default function TelaTreinoGuiado() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return id === LIVRE ? <TreinoGuiado /> : <TreinoComAnamnese />;
+}
 
 /** endereço da corrida livre: /guiado/livre */
 const LIVRE = 'livre';
@@ -701,4 +815,9 @@ function Metrica({ label, value, destaque }: { label: string; value: string; des
       <Muted style={{ fontSize: 11 }}>{label}</Muted>
     </View>
   );
+}
+
+/** pace (segundos por km) → velocidade em km/h */
+function kmh(paceSegKm: number) {
+  return paceSegKm > 0 ? 3600 / paceSegKm : 0;
 }

@@ -63,15 +63,7 @@ export default function HomeScreen() {
             {t('Enquanto o admin libera a sua corrida, você já pode registrar seus treinos e acompanhar a sua evolução. Tudo o que você registrar agora continua com você depois.')}
           </Muted>
         </View>
-        <Pressable onPress={() => router.push('/guiado/livre')} accessibilityRole="button" style={({ pressed }) => ({ borderRadius: radius.lg, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
-          <LinearGradient colors={[accent, accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
-            <Ionicons name="play" size={24} color={onColor(accent)} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 17 }}>{t('Corrida livre')}</Text>
-              <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 13, marginTop: 2 }}>{t('Com GPS e voz. No fim, é só registrar.')}</Text>
-            </View>
-          </LinearGradient>
-        </Pressable>
+        <BotaoCorridaLivre accent={accent} accent2={accent2} />
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 18 }}>
           <AtalhoSemCorrida icon="add-circle" label="Registrar treino" cor={accent} onPress={() => router.push('/workout/new')} />
           <AtalhoSemCorrida icon="stats-chart" label="Minha evolução" cor={accent} onPress={() => router.push('/results')} />
@@ -88,6 +80,8 @@ export default function HomeScreen() {
         {header}
         {registrations.length > 1 ? <MyRaces registrations={registrations} activeId={active.event_id} /> : null}
         <AnamneseDestaque />
+        {/* a corrida livre não depende da anamnese: todos podem correr */}
+        <BotaoCorridaLivre accent={accent} accent2={accent2} />
       </Screen>
     );
   }
@@ -142,21 +136,9 @@ export default function HomeScreen() {
       </FadeIn>
       ) : null}
 
-      {/* corrida livre: fora do plano, com GPS, voz e todos os indicadores */}
-      <Pressable onPress={() => router.push('/guiado/livre')} accessibilityRole="button" style={({ pressed }) => ({ borderRadius: radius.lg, overflow: 'hidden', marginTop: 14, opacity: pressed ? 0.85 : 1 })}>
-        <LinearGradient colors={[accent, accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
-          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: alpha('#000000', 0.18), alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="play" size={24} color={onColor(accent)} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 17 }}>{t('Corrida livre')}</Text>
-            <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 13, marginTop: 2 }}>
-              {t('Fora do plano, com GPS e voz. Conta nos seus indicadores.')}
-            </Text>
-          </View>
-          <Ionicons name="navigate" size={22} color={onColor(accent)} />
-        </LinearGradient>
-      </Pressable>
+      {/* corrida livre: fora do plano, com GPS e voz */}
+      <BotaoCorridaLivre accent={accent} accent2={accent2} />
+
 
       {/* atalho: registrar os treinos do plano (o da anamnese ou o da prova) */}
       {training.plan ? <RegistrarPlano scheduled={training.scheduled} /> : null}
@@ -306,6 +288,24 @@ function AtalhoSemCorrida({ icon, label, cor, onPress }: { icon: 'add-circle' | 
       style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: radius.lg, borderWidth: 1.5, borderColor: alpha(cor, 0.6), backgroundColor: alpha(cor, 0.1), opacity: pressed ? 0.8 : 1 })}>
       <Ionicons name={icon} size={20} color={cor} />
       <Text style={{ color: colors.text, fontWeight: '800' }}>{t(label)}</Text>
+    </Pressable>
+  );
+}
+
+/** Corrida livre: para todos (com ou sem corrida, com ou sem anamnese); fora do plano, com GPS e voz */
+function BotaoCorridaLivre({ accent, accent2 }: { accent: string; accent2: string }) {
+  return (
+    <Pressable onPress={() => router.push('/guiado/livre')} accessibilityRole="button" style={({ pressed }) => ({ borderRadius: radius.lg, overflow: 'hidden', marginTop: 14, opacity: pressed ? 0.85 : 1 })}>
+      <LinearGradient colors={[accent, accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
+        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: alpha('#000000', 0.18), alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="play" size={24} color={onColor(accent)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 17 }}>{t('Corrida livre')}</Text>
+          <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 13, marginTop: 2 }}>{t('Com GPS e voz. No fim, você vê o seu resultado.')}</Text>
+        </View>
+        <Ionicons name="navigate" size={22} color={onColor(accent)} />
+      </LinearGradient>
     </Pressable>
   );
 }
