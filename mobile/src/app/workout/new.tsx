@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, Switch, Text, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
@@ -9,6 +9,8 @@ import { RaceSwitcher, RaceTag } from '@/components/RaceSwitcher';
 import { GradientButton, Input, Muted, Screen, SectionHeader } from '@/components/ui';
 import { DateTimeFields } from '@/components/DateTimeFields';
 import { formatPace, parseDateTimeBR, parseDuration, toDateInputBR, toTimeInput } from '@/lib/format';
+import { relogio } from '@/lib/guiado';
+import { lerResultado, limparResultado } from '@/lib/resultadoTreino';
 import { supabase } from '@/lib/supabase';
 import { pickImage, uploadImage } from '@/lib/upload';
 import { useAuth } from '@/providers/AuthProvider';
@@ -24,11 +26,35 @@ export default function NewWorkout() {
   const params = useLocalSearchParams<{ sessionId?: string; title?: string; km?: string; tempo?: string; gps?: string }>();
   const { session } = useAuth();
   const { event, accent, accent2 } = useActiveEvent();
-  const porGps = params.gps === '1';
+  const kmTexto = (v: string | number) => (isEn() ? String(v) : String(v).replace('.', ','));
+
+  // resultado do treino (o que veio do treino guiado): base para o preenchimento e para o selo de GPS
+  const [medido, setMedido] = useState<{ km: string; tempo: string; gps: boolean } | null>(() =>
+    params.km || params.tempo ? { km: params.km ?? '', tempo: params.tempo ?? '', gps: params.gps === '1' } : null,
+  );
+  const porGps = !!medido?.gps;
 
   const [title, setTitle] = useState(params.title ?? '');
-  const [km, setKm] = useState(params.km ? (isEn() ? String(params.km) : String(params.km).replace('.', ',')) : '');
+  const [km, setKm] = useState(params.km ? kmTexto(params.km) : '');
   const [time, setTime] = useState(params.tempo ?? '');
+
+  // aberto sem o resultado (atalho "Registrar" da sessão, voltou depois…): usa o último treino guiado da sessão
+  useEffect(() => {
+    if (!params.sessionId || (params.km && params.tempo)) return;
+    let vivo = true;
+    lerResultado(params.sessionId).then((r) => {
+      if (!vivo || !r) return;
+      const kmR = r.km != null ? String(r.km) : '';
+      const tempoR = relogio(r.segundos);
+      setMedido({ km: kmR, tempo: tempoR, gps: r.gps });
+      if (kmR) setKm((atual) => (atual && !r.gps ? atual : kmTexto(kmR)));
+      setTime((atual) => atual || tempoR);
+    });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.sessionId]);
   const [when, setWhen] = useState(() => { const now = new Date().toISOString(); return { date: toDateInputBR(now), time: toTimeInput(now) }; });
   const [feeling, setFeeling] = useState(3);
   const [notes, setNotes] = useState('');
@@ -39,8 +65,8 @@ export default function NewWorkout() {
   const distance = Number(km.replace(',', '.'));
   const seconds = parseDuration(time);
   const pace = distance > 0 && seconds ? seconds / distance : null;
-  const kmGps = Number(params.km);
-  const segGps = params.tempo ? parseDuration(params.tempo) : null;
+  const kmGps = Number(medido?.km);
+  const segGps = medido?.tempo ? parseDuration(medido.tempo) : null;
   const editouGps = porGps && (Math.abs(distance - kmGps) > 0.005 || seconds !== segGps);
   const salvaComoGps = porGps && !editouGps;
 
@@ -73,6 +99,7 @@ export default function NewWorkout() {
       // banco ainda sem a migration 0033 (source 'gps' não aceito): salva como manual
       if (error && salvaComoGps && error.code === '23514') ({ data, error } = await inserir({}));
       if (error || !data) throw error ?? new Error(t('Erro ao salvar'));
+      if (params.sessionId) limparResultado(params.sessionId);
       router.replace(`/workout/${data.id}?fresh=1`);
     } catch (e) {
       Alert.alert(t('Erro ao salvar'), (e as Error).message);
@@ -123,8 +150,8 @@ export default function NewWorkout() {
             {editouGps ? (
               <Pressable
                 onPress={() => {
-                  setKm(isEn() ? String(params.km) : String(params.km).replace('.', ','));
-                  setTime(params.tempo ?? '');
+                  setKm(medido?.km ? kmTexto(medido.km) : '');
+                  setTime(medido?.tempo ?? '');
                 }}
                 hitSlop={8}
               >

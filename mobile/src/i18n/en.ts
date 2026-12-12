@@ -1422,8 +1422,6 @@ export const en: Record<string, string> = {
   'CORRI': "DONE",
   'MARCAR': "MARK",
   'Não foi possível salvar o check': "Couldn't save the check",
-  'Só dá para marcar treinos de hoje ou de dias anteriores. Confira a conexão e tente de novo.':
-    "You can only mark workouts from today or earlier days. Check your connection and try again.",
   'Até hoje você correu {a} de {b} treinos do plano. Toque no ✓ de cada treino para marcar os dias que conseguiu correr.':
     "So far you've run {a} of {b} workouts in the plan. Tap the ✓ on each workout to mark the days you managed to run.",
   // treino guiado por voz
@@ -1529,4 +1527,7 @@ export const en: Record<string, string> = {
   'DISTÂNCIA PERCORRIDA': 'DISTANCE COVERED',
   'Pace atual': 'Current pace',
   'faltam · {d} nesta etapa': 'left · {d} in this step',
+  // check: motivo real do erro
+  'Só dá para marcar treinos de hoje, de dias anteriores ou da próxima semana.': 'You can only mark workouts from today, earlier days or the coming week.',
+  'Confira a conexão e tente de novo. ({m})': 'Check your connection and try again. ({m})',
 };

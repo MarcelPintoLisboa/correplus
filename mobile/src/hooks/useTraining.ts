@@ -60,8 +60,18 @@ export function useTraining() {
       : await supabase.from('corre_treinos_feitos').delete().eq('user_id', uid).eq('session_id', s.id);
     if (error) {
       q.setData({ ...data, checks: data.checks });
-      Alert.alert(t('Não foi possível salvar o check'), t('Só dá para marcar treinos de hoje ou de dias anteriores. Confira a conexão e tente de novo.'));
+      // 42501 = regra do banco recusou (data do treino); outros: conexão etc. — mostra o motivo real
+      const regra = error.code === '42501';
+      Alert.alert(
+        t('Não foi possível salvar o check'),
+        regra
+          ? t('Só dá para marcar treinos de hoje, de dias anteriores ou da próxima semana.')
+          : t('Confira a conexão e tente de novo. ({m})', { m: error.message }),
+      );
+      return;
     }
+    // confirma com o banco (e com outras telas abertas)
+    q.reload();
   }
 
   return {

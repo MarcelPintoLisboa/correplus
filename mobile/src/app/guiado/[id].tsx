@@ -15,6 +15,7 @@ import { isEn, t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
 import { type EstadoGps, gpsSegundoPlanoLiberado, iniciarGps, lerGps, pararGps, pausarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
+import { salvarResultado } from '@/lib/resultadoTreino';
 import { STEP_META } from '@/lib/steps';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, onColor, radius } from '@/theme';
@@ -118,6 +119,8 @@ function TreinoGuiado() {
     const dist = g.modo && g.metros > 50 && !g.simulado ? ' ' + t('Distância: {d} quilômetros.', { d: formatKm(g.metros / 1000, 2) }) : '';
     falar((antes ? t('Treino encerrado. Tempo total: {t}.', { t: falaTempo(e) }) : t('Treino concluído! Parabéns. Tempo total: {t}.', { t: falaTempo(e) })) + dist, true);
     atualizar();
+    // guarda o resultado: o registro do treino abre preenchido por qualquer caminho
+    salvarResultado(s!.id, resultado());
   }
 
   // laço do cronômetro
@@ -287,16 +290,21 @@ function TreinoGuiado() {
     setVoz(!voz);
   }
 
+  /** resultado do treino para o registro: distância do GPS (ou a planejada) e o tempo cronometrado */
+  function resultado() {
+    const st = r.current;
+    const g = lerGps();
+    const gpsOk = !!g.modo && !g.simulado && st.metrosFim > 0;
+    const km = gpsOk ? Math.round(st.metrosFim / 10) / 100 : s?.distance_km ?? null;
+    return { km, segundos: Math.max(1, Math.round(st.fim)), gps: gpsOk };
+  }
+
   function registrar() {
     if (s!.workout) return router.replace(`/workout/${s!.workout.id}`);
-    const st = r.current;
-    const g = v.gps;
-    const medido = g.modo && !g.simulado && st.metrosFim > 50;
+    const res = resultado();
     router.replace({
       pathname: '/workout/new',
-      params: medido
-        ? { sessionId: s!.id, title: s!.title, km: (st.metrosFim / 1000).toFixed(2), tempo: relogio(st.fim), gps: '1' }
-        : { sessionId: s!.id, title: s!.title, km: s!.distance_km ?? '', tempo: relogio(st.fim) },
+      params: { sessionId: s!.id, title: s!.title, km: res.km != null ? String(res.km) : '', tempo: relogio(res.segundos), ...(res.gps ? { gps: '1' } : {}) },
     });
   }
 
@@ -376,7 +384,7 @@ function TreinoGuiado() {
             </View>
             {gps.simulado ? <AvisoGps cor={colors.danger} icon="warning" texto={t('Localização simulada detectada: a distância do GPS não foi considerada.')} /> : null}
 
-            {toggleCheck && !s.workout ? (
+            {toggleCheck && !s.workout && s.date.getTime() <= Date.now() + 6 * 86400000 ? (
               <Pressable
                 onPress={() => toggleCheck(s)}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22, paddingVertical: 14, paddingHorizontal: 20, borderRadius: 99, borderWidth: 1.5, borderColor: s.checked ? colors.success : colors.border, backgroundColor: s.checked ? alpha(colors.success, 0.15) : 'transparent', opacity: pressed ? 0.7 : 1 })}
