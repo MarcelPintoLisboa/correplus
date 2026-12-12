@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useAsync } from '@/hooks/useAsync';
@@ -17,6 +17,9 @@ interface AnamneseRow {
   safety_state: SafetyState;
   plan_id: string | null;
   updated_at: string;
+  /** plano pela IA (migração 0029): gerando | pronto | erro */
+  plano_ia_status?: string | null;
+  plano_ia_em?: string | null;
 }
 
 /** Chamada para a anamnese na aba Treino (ou status dela, se já respondida) */
@@ -27,7 +30,7 @@ export function AnamneseCard({ onChanged, compact }: { onChanged?: () => void; c
     if (!event || !session) return null;
     const { data, error } = await supabase
       .from('corre_anamneses')
-      .select('safety_state, plan_id, updated_at')
+      .select('*') // "*": funciona mesmo antes da migração 0029 (colunas da IA)
       .eq('event_id', event.id)
       .eq('user_id', session.user.id)
       .maybeSingle();
@@ -43,9 +46,31 @@ export function AnamneseCard({ onChanged, compact }: { onChanged?: () => void; c
     }, []),
   );
 
+  // a IA está montando o plano: confere de novo a cada 15 s até ficar pronto
+  const gerando =
+    q.data?.plano_ia_status === 'gerando' && !!q.data.plano_ia_em && Date.now() - new Date(q.data.plano_ia_em).getTime() < 10 * 60_000;
+  useEffect(() => {
+    if (!gerando) return;
+    const id = setInterval(() => { reload(); onChanged?.(); }, 15_000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gerando]);
+
   if (q.loading) return null;
   const a = q.data;
   const open = () => router.push('/anamnese');
+
+  if (a && gerando) {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: alpha(accent, 0.1), borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(accent, 0.45), padding: 14, marginBottom: 14 }}>
+        <Ionicons name="sparkles" size={24} color={accent} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>{t('A IA está montando seu plano')}</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 13 }}>{t('Ele aparece aqui assim que ficar pronto. Pode levar alguns minutos.')}</Text>
+        </View>
+      </View>
+    );
+  }
 
   // ainda não respondeu: chamada principal
   if (!a) {

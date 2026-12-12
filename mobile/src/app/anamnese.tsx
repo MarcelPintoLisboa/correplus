@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { IconButton } from '@/components/ui';
+import { IconButton, type IconName } from '@/components/ui';
 import { t } from '@/i18n';
 import {
   DAYS,
@@ -40,6 +40,11 @@ export default function AnamneseScreen() {
   const [data, setData] = useState<Answers>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<'save' | null>(null);
+  /** como montar o plano: pela IA (Edge Function corre-plano-ia) ou pelo gerador automático do app */
+  const [modo, setModo] = useState<'ia' | 'auto'>('ia');
+  /** a IA está ligada no servidor? (null = verificando; false = "em breve") */
+  const [iaAtiva, setIaAtiva] = useState<boolean | null>(null);
+  const [iaMsg, setIaMsg] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [access, setAccess] = useState<RaceAccess | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -49,6 +54,18 @@ export default function AnamneseScreen() {
     if (!event) return;
     checkRaceAccess(event.id).then(setAccess);
   }, [event]);
+
+  // a opção da IA só fica disponível quando a chave da IA estiver configurada no servidor
+  useEffect(() => {
+    supabase.functions
+      .invoke('corre-plano-ia', { body: { verificar: true } })
+      .then(({ data: r, error: e }) => {
+        const on = !e && !!(r as { ativa?: boolean } | null)?.ativa;
+        setIaAtiva(on);
+        if (!on) setModo('auto');
+      })
+      .catch(() => { setIaAtiva(false); setModo('auto'); });
+  }, []);
 
   // retoma a anamnese anterior (refazer) ou pré-preenche com a inscrição
   useEffect(() => {
@@ -117,14 +134,32 @@ export default function AnamneseScreen() {
         setBusy(null);
         return Alert.alert(t('Anamnese salva'), t('Seu plano fica bloqueado até a triagem de saúde ser liberada. A organização da corrida pode ver suas respostas.'), [{ text: 'OK', onPress: () => router.back() }]);
       }
-      const gen = generatePlan(data, event.event_date);
-      const { error: e2 } = await supabase.rpc('corre_salvar_plano_pessoal', { p_event_id: event.id, p_plan: gen.plan, p_sessions: gen.sessions });
-      if (e2) throw new Error(friendlyError(e2.message));
-      setBusy(null);
-      Alert.alert(t('Plano gerado! 🏃'), t('Seu plano de {w} semanas com {n} treinos está pronto, ajustado à sua rotina e ao seu histórico.', { w: gen.plan.weeks, n: gen.sessions.length }), [
-        { text: t('Ver meu plano'), onPress: () => router.replace('/training') },
-      ]);
+      if (modo === 'ia' && iaAtiva) {
+        const r = await planoPelaIa(event.id, session.user.id, setIaMsg);
+        setIaMsg('');
+        if (r.ok) {
+          setBusy(null);
+          return Alert.alert(t('Plano montado pela IA! 🤖🏃'), t('Seu plano pessoal está pronto, feito a partir das suas respostas.'), [
+            { text: t('Ver meu plano'), onPress: () => router.replace('/training') },
+          ]);
+        }
+        if (r.code === 'sem_acesso') throw new Error(t(SEM_ACESSO));
+        if (r.code === 'demorando') {
+          setBusy(null);
+          return Alert.alert(t('A IA ainda está montando'), t('Seu plano continua sendo montado e aparece na aba Treino assim que ficar pronto.'), [
+            { text: 'OK', onPress: () => router.replace('/training') },
+          ]);
+        }
+        // a IA não conseguiu: oferece o plano automático na hora
+        setBusy(null);
+        return Alert.alert(t('A IA não conseguiu montar o plano'), `${r.message}\n\n${t('Quer gerar o plano automático agora?')}`, [
+          { text: t('Agora não'), style: 'cancel' },
+          { text: t('Gerar automático'), onPress: () => { setModo('auto'); planoAutomatico(); } },
+        ]);
+      }
+      await salvarAutomatico();
     } catch (e) {
+      setIaMsg('');
       const msg = (e as Error).message;
       if (msg === t(SEM_ACESSO)) {
         // sem acesso à corrida: mostra o motivo exato e o que fazer, na própria tela
@@ -135,6 +170,29 @@ export default function AnamneseScreen() {
       }
       setBusy(null);
       Alert.alert(t('Não foi possível salvar'), msg);
+    }
+  }
+
+  /** grava o plano do gerador do app (sem IA); erros sobem para quem chamou */
+  async function salvarAutomatico() {
+    if (!event) return;
+    const gen = generatePlan(data, event.event_date);
+    const { error: e2 } = await supabase.rpc('corre_salvar_plano_pessoal', { p_event_id: event.id, p_plan: gen.plan, p_sessions: gen.sessions });
+    if (e2) throw new Error(friendlyError(e2.message));
+    setBusy(null);
+    Alert.alert(t('Plano gerado! 🏃'), t('Seu plano de {w} semanas com {n} treinos está pronto, ajustado à sua rotina e ao seu histórico.', { w: gen.plan.weeks, n: gen.sessions.length }), [
+      { text: t('Ver meu plano'), onPress: () => router.replace('/training') },
+    ]);
+  }
+
+  /** plano automático pedido depois que a IA falhou (a anamnese já está salva) */
+  async function planoAutomatico() {
+    setBusy('save');
+    try {
+      await salvarAutomatico();
+    } catch (e) {
+      setBusy(null);
+      Alert.alert(t('Não foi possível salvar'), (e as Error).message);
     }
   }
 
@@ -242,6 +300,7 @@ export default function AnamneseScreen() {
         <Options k="continuous" label="18 · Quanto tempo consegue correr sem caminhar? (opcional)" values={OPT.continuous} />
         <Options k="unit" label="19 · Prefere treino por tempo ou distância? (opcional)" values={OPT.unit} />
         <Options k="progression" label="20 · Como prefere evoluir? (opcional)" values={OPT.progression} />
+        <Field k="notes" label="21 · Algo mais que seu treinador deve saber? (opcional)" placeholder="Ex.: faço musculação às terças, viajo em março, quero correr com meu filho…" multiline />
       </>
     );
   } else {
@@ -264,12 +323,40 @@ export default function AnamneseScreen() {
             </Pressable>
           ) : null}
         </View>
+        {state === 'eligible' ? (
+          <View style={{ marginBottom: 16 }}>
+            <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 8 }}>{t('Como montar seu plano?')}</Text>
+            <View style={{ gap: 8 }}>
+              <ModoOpcao
+                on={modo === 'ia'}
+                disabled={!iaAtiva}
+                icon="sparkles"
+                title={iaAtiva === false ? t('Montado pela IA · em breve') : t('Montado pela IA')}
+                text={iaAtiva === null ? t('Verificando…') : t('Um treinador com inteligência artificial lê todas as suas respostas, inclusive as observações, e monta um plano só seu. Leva alguns minutos.')}
+                onPress={() => setModo('ia')}
+              />
+              <ModoOpcao
+                on={modo === 'auto'}
+                icon="flash"
+                title={t('Automático')}
+                text={t('Gerado na hora pelo app, com regras de progressão seguras.')}
+                onPress={() => setModo('auto')}
+              />
+            </View>
+          </View>
+        ) : null}
         {summaryRows(data).map((r) => (
           <View key={r.label} style={{ flexDirection: 'row', gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: colors.border }}>
             <Text style={{ color: colors.textMuted, width: 140, fontSize: 13 }}>{t(r.label)}</Text>
             <Text style={{ color: colors.text, flex: 1, fontSize: 13, fontWeight: '600' }}>{r.value.split(', ').map((v) => t(v)).join(', ')}</Text>
           </View>
         ))}
+        {iaMsg ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: alpha(accent, 0.12) }}>
+            <ActivityIndicator color={accent} />
+            <Text style={{ color: colors.text, flex: 1, fontWeight: '600' }}>{iaMsg}</Text>
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
           {state === 'eligible' ? <Btn label="Gerar meu plano" primary onPress={finish} loading={busy === 'save'} /> : <Btn label="Salvar respostas" primary onPress={finish} loading={busy === 'save'} />}
           <Btn label="Rever triagem" onPress={() => go(2)} />
@@ -381,7 +468,7 @@ function Options({ k, label, values, multiple }: { k: string; label: string; val
 
 const inputStyle = themed(() => ({ color: colors.text, backgroundColor: colors.bgElevated, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 } as const));
 
-function Field({ k, label, placeholder, numeric, mask }: { k: string; label: string; placeholder?: string; numeric?: boolean; mask?: (v: string) => string }) {
+function Field({ k, label, placeholder, numeric, mask, multiline }: { k: string; label: string; placeholder?: string; numeric?: boolean; mask?: (v: string) => string; multiline?: boolean }) {
   const { data, setData } = useAnam();
   const [value, setValue] = useState(typeof data[k] === 'string' ? (data[k] as string) : '');
   return (
@@ -397,7 +484,9 @@ function Field({ k, label, placeholder, numeric, mask }: { k: string; label: str
         placeholder={placeholder ? t(placeholder) : undefined}
         placeholderTextColor={colors.textDim}
         keyboardType={numeric ? 'decimal-pad' : 'default'}
-        style={[inputStyle, { maxWidth: 380 }]}
+        multiline={multiline}
+        maxLength={multiline ? 600 : undefined}
+        style={[inputStyle, { maxWidth: 380 }, multiline ? { minHeight: 90, textAlignVertical: 'top' } : null]}
       />
     </View>
   );
@@ -456,3 +545,71 @@ function Btn({ label, onPress, primary, loading }: { label: string; onPress: () 
   );
 }
 
+
+/** Opção de como montar o plano (IA ou automático) */
+function ModoOpcao({ on, disabled, icon, title, text, onPress }: { on: boolean; disabled?: boolean; icon: IconName; title: string; text: string; onPress: () => void }) {
+  const { accent, busy } = useAnam();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on, disabled: disabled || !!busy }}
+      disabled={disabled || !!busy}
+      onPress={onPress}
+      style={{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: on ? accent : colors.border, backgroundColor: on ? alpha(accent, 0.14) : colors.surface, opacity: disabled ? 0.55 : 1 }}>
+      <Ionicons name={icon} size={22} color={on ? accent : colors.textMuted} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.text, fontWeight: '900' }}>{title}</Text>
+        <Text style={{ color: colors.textMuted, marginTop: 3, fontSize: 13, lineHeight: 18 }}>{text}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+// ====================================================================== plano pela IA
+type ResultadoIa = { ok: true } | { ok: false; code: string; message: string };
+
+/**
+ * Pede o plano à IA (Edge Function corre-plano-ia) e acompanha corre_anamneses.plano_ia_status
+ * até ficar pronto. A IA leva alguns minutos; depois de ~8 min o app para de esperar
+ * (o plano continua sendo montado no servidor e aparece na aba Treino).
+ */
+async function planoPelaIa(eventId: string, userId: string, onMsg: (m: string) => void): Promise<ResultadoIa> {
+  onMsg(t('Enviando suas respostas para a IA…'));
+  const { data: r, error } = await supabase.functions.invoke('corre-plano-ia', { body: { event_id: eventId } });
+  const resp = (r ?? {}) as { ok?: boolean; code?: string; error?: string };
+  if (error || !resp.ok) {
+    const code = resp.code ?? 'erro';
+    const message =
+      code === 'ia_desligada' ? t('A IA ainda não está ativa.')
+        : code === 'bloqueado' ? t('Plano bloqueado pela triagem de saúde.')
+          : resp.error ? t(resp.error)
+            : t('Não foi possível falar com a IA. Confira sua conexão.');
+    return { ok: false, code, message };
+  }
+
+  const frases = [
+    'A IA está lendo sua anamnese…',
+    'Calculando seus ritmos de treino…',
+    'Distribuindo os treinos nos seus dias livres…',
+    'Planejando a progressão até o dia da prova…',
+    'Conferindo o plano…',
+  ];
+  const inicio = Date.now();
+  for (let i = 0; Date.now() - inicio < 8 * 60_000; i++) {
+    onMsg(`${t(frases[Math.min(frases.length - 1, Math.floor(i / 6))])} ${t('Pode levar alguns minutos.')}`);
+    await new Promise((ok) => setTimeout(ok, 4000));
+    const { data: row } = await supabase
+      .from('corre_anamneses')
+      .select('plano_ia_status, plano_ia_erro')
+      .eq('event_id', eventId)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (row?.plano_ia_status === 'pronto') return { ok: true };
+    if (row?.plano_ia_status === 'erro') {
+      const raw: string = row.plano_ia_erro ?? '';
+      if (/row-level security|permission denied|não está associado/i.test(raw)) return { ok: false, code: 'sem_acesso', message: raw };
+      return { ok: false, code: 'erro', message: t(raw || 'Erro desconhecido ao montar o plano.') };
+    }
+  }
+  return { ok: false, code: 'demorando', message: '' };
+}

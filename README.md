@@ -63,6 +63,7 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 20. Cole `supabase/migrations/20261201000023_corre_ranking_postagens.sql` e clique em **Run**. Ele cria o **ranking de postagens de treino** (aba Stories: top 5 e a lista completa).
 21. Cole `supabase/migrations/20261201000024_corre_whatsapp.sql` e clique em **Run**. Ele cria o histórico dos **lembretes de kit pelo WhatsApp** e a opção do corredor de desligar esses avisos (veja a seção "Lembrete de kit pelo WhatsApp").
 22. Edge Functions: publique de novo a de boas-vindas (`supabase functions deploy st-boas-vindas`) e apague a do Strava (`supabase functions delete st-strava`).
+23. Cole `supabase/migrations/20261212000029_corre_plano_ia.sql` e clique em **Run**. Ele prepara o **plano de treino montado pela IA** a partir da anamnese (veja a seção "Plano de treino pela IA").
 
 > Banco novo: rode 0001 → 0002 → … → 0015 e depois o 0019, o 0020, o 0021, o 0022, o 0023 e o 0024 (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
@@ -179,6 +180,23 @@ Quando o gestor associa um corredor a uma corrida, o app chama a Edge Function `
 3. Em **Edge Functions → Deploy a new function → Via editor**, use o nome `st-boas-vindas` e cole os arquivos de `supabase/functions/st-boas-vindas/` (`index.ts` e `template.ts`).
    Ou pelo terminal: `npx supabase login` e depois `npx supabase functions deploy st-boas-vindas --project-ref eoowbybfrbmjxcjfniuu`.
 4. Associe um corredor em **Admin → Corredores da corrida**. O alerta confirma se o e-mail foi enviado.
+
+## Plano de treino pela IA (opcional)
+
+No fim da anamnese (etapa **Revisão**), o corredor escolhe como montar o plano:
+
+- **Montado pela IA**: a Edge Function `corre-plano-ia` envia as respostas da anamnese (incluindo o campo livre **"Algo mais que seu treinador deve saber?"**) para a IA Claude, da Anthropic. Ela monta o plano até o dia da prova, e o plano é conferido e gravado com as mesmas regras do automático (corrida liberada e triagem de saúde liberada). Leva alguns minutos: o app mostra o andamento, e se a pessoa sair da tela o plano aparece na aba **Treino** quando ficar pronto. O plano aparece com o treinador **"Treinador IA Corre+"**.
+- **Automático**: o gerador do app, na hora, como antes.
+
+Enquanto a chave da IA não estiver configurada, a opção aparece como **"Montado pela IA · em breve"** e o app usa o automático. Se a IA falhar (sem créditos, fora do ar…), o app explica o motivo e oferece o plano automático na hora.
+
+**Para ativar** (depois de contratar o pacote):
+1. Crie a conta em **console.anthropic.com**, adicione créditos em **Billing** e crie uma chave em **API Keys**.
+2. Rode a migração `20261212000029_corre_plano_ia.sql` (passo 23 acima).
+3. Supabase → **Edge Functions → Secrets**: crie `ANTHROPIC_API_KEY` com a chave. Opcionais: `CORRE_IA_MODELO` (padrão `claude-opus-5-5`) e `CORRE_IA_ESFORCO` (`low`, `medium` ou `high`; padrão `medium`).
+4. Publique a função: `npx supabase functions deploy corre-plano-ia --project-ref eoowbybfrbmjxcjfniuu`.
+
+Não precisa publicar uma versão nova do app para ligar ou desligar a IA: o app pergunta à função se a chave existe.
 
 ## Lembrete de kit pelo WhatsApp (opcional)
 

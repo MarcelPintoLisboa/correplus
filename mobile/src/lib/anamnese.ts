@@ -157,5 +157,6 @@ export function summaryRows(a: Answers, route: Route = 'manual', health?: Health
   add('Corre sem caminhar', str(a.continuous));
   add('Treino por', str(a.unit));
   add('Progressão', str(a.progression));
+  add('Observações', str(a.notes).trim());
   return rows;
 }
