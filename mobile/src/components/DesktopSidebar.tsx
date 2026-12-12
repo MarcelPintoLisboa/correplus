@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { IconName } from '@/components/ui';
 import { t } from '@/i18n';
 import { useAuth } from '@/providers/AuthProvider';
-import { useActiveEvent } from '@/providers/EventProvider';
+import { useActiveEvent, useSemCorrida } from '@/providers/EventProvider';
 import { alpha, colors, themed } from '@/theme';
 
 export const SIDEBAR_WIDTH = 248;
@@ -38,9 +38,12 @@ export function DesktopSidebar() {
   const pathname = usePathname();
   const { profile, isAdmin, signOut } = useAuth();
   const { event, accent, anamnesePendente } = useActiveEvent();
+  // sem corrida: só Início, Evolução e Meu perfil (o resto depende de uma corrida)
+  const semCorrida = useSemCorrida();
 
   const renderItem = (it: Item) => {
     if (it.adminOnly && !isAdmin) return null;
+    if (semCorrida && it.exigeAnamnese && it.href !== '/results') return null;
     const active = it.match(pathname);
     return (
       <NavButton key={it.href} active={active} accent={accent} onPress={() => router.navigate(it.href as never)}>

@@ -10,17 +10,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '@/components/ui';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { useAuth } from '@/providers/AuthProvider';
-import { useActiveEvent } from '@/providers/EventProvider';
+import { useActiveEvent, useSemCorrida } from '@/providers/EventProvider';
 import { t as tr } from '@/i18n';
 import { alpha, colors, getThemeMode, themed } from '@/theme';
 
 // exigeAnamnese: aba travada (cadeado) até o corredor responder a anamnese
-const TABS: { name: string; label: string; icon: IconName; iconActive: IconName; adminOnly?: boolean; exigeAnamnese?: boolean }[] = [
+// exigeCorrida: aba escondida para quem ainda não tem corrida (só Início e Evolução)
+const TABS: { name: string; label: string; icon: IconName; iconActive: IconName; adminOnly?: boolean; exigeAnamnese?: boolean; exigeCorrida?: boolean }[] = [
   { name: 'index', label: 'Início', icon: 'home-outline', iconActive: 'home' },
-  { name: 'training', label: 'Treino', icon: 'barbell-outline', iconActive: 'barbell', exigeAnamnese: true },
+  { name: 'training', label: 'Treino', icon: 'barbell-outline', iconActive: 'barbell', exigeAnamnese: true, exigeCorrida: true },
   { name: 'results', label: 'Evolução', icon: 'stats-chart-outline', iconActive: 'stats-chart', exigeAnamnese: true },
-  { name: 'community', label: 'Stories', icon: 'people-outline', iconActive: 'people', exigeAnamnese: true },
-  { name: 'event', label: 'Corrida', icon: 'flag-outline', iconActive: 'flag', exigeAnamnese: true },
+  { name: 'community', label: 'Stories', icon: 'people-outline', iconActive: 'people', exigeAnamnese: true, exigeCorrida: true },
+  { name: 'event', label: 'Corrida', icon: 'flag-outline', iconActive: 'flag', exigeAnamnese: true, exigeCorrida: true },
   // menu exclusivo do administrador (escondido para corredores)
   { name: 'gestao', label: 'Admin', icon: 'construct-outline', iconActive: 'construct', adminOnly: true },
 ];
@@ -32,11 +33,12 @@ function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const { accent, anamnesePendente } = useActiveEvent();
   const { isAdmin } = useAuth();
+  const semCorrida = useSemCorrida();
   return (
     <View style={[s.bar, { bottom: Math.max(insets.bottom, 12) }]}>
       {state.routes.map((route, i) => {
         const tab = TABS.find((t) => t.name === route.name);
-        if (!tab || (tab.adminOnly && !isAdmin)) return null;
+        if (!tab || (tab.adminOnly && !isAdmin) || (tab.exigeCorrida && semCorrida)) return null;
         const focused = state.index === i;
         return (
           <TabItem

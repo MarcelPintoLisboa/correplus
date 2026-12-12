@@ -30,7 +30,7 @@ A cada login, o banco roda `corre_minha_conta`. Essa função:
 
 O corredor só usa o app dentro de uma corrida, e quem associa é o organizador (Admin → Inscrições).
 
-- **Ainda sem corrida:** o Início mostra o que o app oferece e avisa que falta o organizador fazer a associação (`components/RaceOnboarding.tsx`).
+- **Ainda sem corrida:** enquanto o admin não associa a pessoa a uma corrida, ela vê só o Início (boas-vindas, com **Corrida livre**, **Registrar treino** e **Minha evolução**), o registro de treino e a Evolução. As abas Treino, Stories e Corrida (e, no desktop, Ranking, Atualizações, Dicas e Patrocinadores) ficam escondidas (`useSemCorrida` em `providers/EventProvider.tsx`). Os treinos registrados nesse período ficam sem corrida e continuam na Evolução depois. Admin e organizadores veem tudo.
 - **Mais de uma corrida:** o corredor escolhe qual está ativa pelo seletor de corrida (`components/RaceSwitcher.tsx`). Planos, treinos, mural e ranking seguem a corrida escolhida.
 - **Fim do acesso:** a corrida fecha algumas horas depois da largada, conforme `acesso_horas_apos`. Depois disso, ela vai para "corridas encerradas" (`components/ClosedRaces.tsx`, `lib/raceAccess.ts`).
 

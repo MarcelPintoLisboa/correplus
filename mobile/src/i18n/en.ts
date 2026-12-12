@@ -1793,4 +1793,9 @@ export const en: Record<string, string> = {
   'Distância, tempo, pace, parciais de cada km e o desenho do percurso são medidos como num treino do plano. No fim, registre: a corrida entra nos seus indicadores, no ranking e no acumulado.': 'Distance, time, pace, splits for each km and your route are measured just like a plan workout. At the end, log it: the run counts toward your stats, the ranking and your totals.',
   'Começar corrida': 'Start run',
   'Corrida concluída!': 'Run complete!',
+  // Início sem corrida
+  'Boas-vindas ao Corre+!': 'Welcome to Corre+!',
+  'Enquanto o admin libera a sua corrida, você já pode registrar seus treinos e acompanhar a sua evolução. Tudo o que você registrar agora continua com você depois.': 'While the admin unlocks your race, you can already log your workouts and track your progress. Everything you log now stays with you afterwards.',
+  'Com GPS e voz. No fim, é só registrar.': 'With GPS and voice. At the end, just log it.',
+  'Minha evolução': 'My progress',
 };

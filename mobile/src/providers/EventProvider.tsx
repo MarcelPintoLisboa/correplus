@@ -122,3 +122,13 @@ export function useActiveEvent() {
   if (!ctx) throw new Error('useActiveEvent must be used inside EventProvider');
   return ctx;
 }
+
+/**
+ * Corredor sem nenhuma corrida liberada (ainda não foi associado pelo admin): só tem o Início
+ * (boas-vindas), o registro de treino e a Evolução. Admin e organizadores veem tudo.
+ */
+export function useSemCorrida() {
+  const { isAdmin } = useAuth();
+  const { registrations, loading } = useActiveEvent();
+  return !isAdmin && !loading && registrations.length === 0;
+}
