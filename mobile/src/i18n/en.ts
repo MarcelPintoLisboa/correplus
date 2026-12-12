@@ -1769,4 +1769,12 @@ export const en: Record<string, string> = {
   'Já enviamos um e-mail agora há pouco. Use o último que chegou ou aguarde {s} s para pedir outro.': 'We just sent you an email. Use the latest one you received or wait {s} s to request another.',
   'Confira a caixa de entrada e o spam. Use o link do e-mail mais recente: os anteriores deixam de valer.': 'Check your inbox and spam folder. Use the link in the most recent email: earlier ones stop working.',
   'E-mail reenviado 📩 Use o link do e-mail mais recente: os anteriores deixam de valer.': 'Email resent 📩 Use the link in the most recent email: earlier ones stop working.',
+  // atalho do Início: registrar treinos do plano
+  'Registrar treinos do plano': 'Log your plan workouts',
+  'Treinos do plano em dia!': 'Plan workouts up to date!',
+  'Próximo: {titulo} · {data}': 'Next: {titulo} · {data}',
+  'Nenhum treino para registrar agora.': 'No workouts to log right now.',
+  'Registrar outro treino (fora do plano)': 'Log another workout (not in the plan)',
+  'ONTEM': 'YESTERDAY',
+  'Iniciar': 'Start',
 };

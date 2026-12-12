@@ -7,6 +7,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import { AnamneseDestaque } from '@/components/AnamneseObrigatoria';
 import { ProgressRing } from '@/components/charts';
 import { RaceOnboarding } from '@/components/RaceOnboarding';
+import { RegistrarPlano } from '@/components/RegistrarPlano';
 import { SessionCard } from '@/components/SessionCard';
 import { SponsorCarousel } from '@/components/sponsors';
 import { UpdatesList, useUpdates } from '@/components/UpdatesFeed';
@@ -120,6 +121,9 @@ export default function HomeScreen() {
         </Pressable>
       </FadeIn>
       ) : null}
+
+      {/* atalho: registrar os treinos do plano (o da anamnese ou o da prova) */}
+      {training.plan ? <RegistrarPlano scheduled={training.scheduled} /> : null}
 
       {/* Tudo o que a organização adicionou/alterou nas corridas do corredor */}
       {updates.items.length ? (
