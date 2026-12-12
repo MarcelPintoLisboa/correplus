@@ -1,3 +1,4 @@
+import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
@@ -18,7 +19,7 @@ import { alpha, colors, font, radius, onColor } from '@/theme';
 import { t } from '@/i18n';
 
 /** Mural interno da corrida: só os corredores associados à MESMA corrida veem, publicam fotos/treinos e comentam */
-export default function CommunityScreen() {
+function CommunityScreen() {
   const { session, isAdmin } = useAuth();
   const { event, accent } = useActiveEvent();
   const uid = session?.user.id;
@@ -309,3 +310,6 @@ function Comments({ post, comments, accent, uid, canModerate, onChanged, likeBut
     </View>
   );
 }
+
+// só depois da anamnese respondida (obrigatória para o corredor)
+export default exigeAnamnese(CommunityScreen);

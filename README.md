@@ -4,13 +4,13 @@ App para organizadores de corrida e participantes, feito com **Expo (React Nativ
 
 | Corredor | Administrador (organiza as corridas) |
 |---|---|
-| Cria conta, inscreve-se na corrida (com código do kit, opcional) | **Controle de acesso** (`corre_usuarios`): cadastra administradores pelo e-mail, ativa e desativa acessos |
+| Cria conta e é associado à corrida pelo organizador | **Controle de acesso** (`corre_usuarios`): cadastra administradores pelo e-mail, ativa e desativa acessos |
 | Home com a identidade da corrida (capa, cores, logo) e contagem regressiva | **Corridas de rua**: adicionar, editar (nome, logo, capa, cores, local, data) e excluir |
 | Plano de treino da sua distância e nível, com datas até a prova | **Gerar treinos**: planos por distância × nível até o dia da prova, editáveis |
-| Registra treinos diários com foto, km, tempo e pace | **Retirada de kits**: locais, datas e horários |
+| Registra treinos diários com foto, km, tempo e pace | **Anamnese e plano pessoal** (automático ou montado pela IA) |
 | Gráficos de evolução (pace, km acumulado, km por semana) | **Patrocinadores**: banners, cotas, cupons, material (link) e métricas |
 | **Post para o Instagram** com foto, km, tempo, pace e gráfico da evolução | Publicações (avisos, notícias, promoções), dicas e nutrição |
-| **Comunidade**: mural interno da corrida (texto, foto, treino, curtidas) | Inscritos e check-in de kit · CRM de leads · importação de compras |
+| **Comunidade**: mural interno da corrida (texto, foto, treino, curtidas) | Inscritos e nº de peito · CRM de leads |
 
 ## Estrutura
 
@@ -42,13 +42,13 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 
 1. No painel do projeto, abra **SQL Editor → New query**.
 2. Cole **todo** o conteúdo de `supabase/migrations/20261126000001_st_schema.sql` e clique em **Run**. O script pode ser rodado mais de uma vez e também remove as tabelas antigas sem prefixo do app.
-3. Pronto: o banco começa vazio. Entre no app com `mapl11@hotmail.com` e cadastre tudo pela área do administrador (corridas, distâncias, kits, planos, dicas, patrocinadores, publicações).
+3. Pronto: o banco começa vazio. Entre no app com `mapl11@hotmail.com` e cadastre tudo pela área do administrador (corridas, distâncias, planos, dicas, patrocinadores, publicações).
 
 4. Cole também `supabase/migrations/20261126000002_st_demo.sql` e clique em **Run**. Ele ativa os botões **Preencher** e **Limpar** do *Modelo de demonstração* na aba **Admin**: um cria um fluxo completo de exemplo (2 corridas com tudo, e você inscrito com treinos), o outro apaga só esse exemplo.
 5. Cole também `supabase/migrations/20261126000003_st_corredores.sql` e clique em **Run**. Ele permite ao administrador associar pessoas do controle de acesso a uma corrida (inclusive outros administradores, que também podem correr). Quem ainda não fez o 1º acesso é inscrito automaticamente ao entrar. O mural de cada corrida é visto só pelos corredores inscritos nela.
 6. Cole também `supabase/migrations/20261126000004_st_gestores.sql` e clique em **Run**. Ele ativa o modelo de venda: o administrador geral cadastra **gestores**; cada gestor cria as próprias corridas, associa os corredores pelo e-mail e não vê as corridas de outros gestores. O corredor vê só as corridas em que foi associado, e o mural (fotos e comentários) é só entre os corredores da mesma corrida.
 
-7. Cole também `supabase/migrations/20261126000005_st_atualizacoes.sql` e clique em **Run**. Tudo o que o gestor adicionar ou alterar numa corrida (publicações, patrocinadores, kits, distâncias, dicas, planos e dados da corrida) aparece no **Início** dos corredores associados, com a marcação **Novo**.
+7. Cole também `supabase/migrations/20261126000005_st_atualizacoes.sql` e clique em **Run**. Tudo o que o gestor adicionar ou alterar numa corrida (publicações, patrocinadores, distâncias, dicas, planos e dados da corrida) aparece no **Início** dos corredores associados, com a marcação **Novo**.
 8. Cole também `supabase/migrations/20261126000006_st_senha_inicial.sql` e clique em **Run**. Assim o administrador cadastra gestores e corredores já com uma **senha inicial** (digitada ou gerada), e a pessoa entra direto no app com e-mail + senha.
 9. Cole também `supabase/migrations/20261126000007_st_sessao_detalhada.sql` e clique em **Run**. As sessões dos planos de treino ganham faixa de duração, aquecimento, etapas (aquecimento, tiros, recuperação…) e instruções para esteira, que o corredor vê na tela de detalhe do treino.
 10. Cole também `supabase/migrations/20261126000008_st_relogio.sql` e clique em **Run**. Ele cria colunas extras nos treinos (origem, frequência cardíaca, calorias). O app não importa mais do relógio, mas as migrações seguintes dependem dessas colunas.
@@ -61,9 +61,10 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 18. Cole `supabase/migrations/20261201000021_corre_limpeza_final_st.sql` e clique em **Run**. Limpeza final: apaga o que ainda tiver `st_` no banco e lista no fim o que sobrou (o esperado é "nada"). Se o bucket `st_media` ainda tiver fotos, rode antes o passo 16.
 19. Cole `supabase/migrations/20261201000022_corre_atualizacoes_vistas.sql` e clique em **Run**. Ele guarda no banco, **por corrida**, até quando cada pessoa já viu as atualizações: a marcação **Novo** do Início vale em todos os aparelhos e no computador, e ver as novidades de uma corrida não apaga as da outra.
 20. Cole `supabase/migrations/20261201000023_corre_ranking_postagens.sql` e clique em **Run**. Ele cria o **ranking de postagens de treino** (aba Stories: top 5 e a lista completa).
-21. Cole `supabase/migrations/20261201000024_corre_whatsapp.sql` e clique em **Run**. Ele cria o histórico dos **lembretes de kit pelo WhatsApp** e a opção do corredor de desligar esses avisos (veja a seção "Lembrete de kit pelo WhatsApp").
+21. Cole `supabase/migrations/20261201000024_corre_whatsapp.sql` e clique em **Run**. Ele criava o histórico dos lembretes de kit pelo WhatsApp (recurso removido; o arquivo fica para manter a ordem).
 22. Edge Functions: publique de novo a de boas-vindas (`supabase functions deploy st-boas-vindas`) e apague a do Strava (`supabase functions delete st-strava`).
 23. Cole `supabase/migrations/20261212000029_corre_plano_ia.sql` e clique em **Run**. Ele prepara o **plano de treino montado pela IA** a partir da anamnese (veja a seção "Plano de treino pela IA").
+24. Cole `supabase/migrations/20261212000030_corre_sem_kits.sql` e clique em **Run**. Os **kits saíram do app**: nenhuma corrida exige mais o código do kit e as retiradas de kit saem das atualizações. As tabelas e os dados de kit continuam no banco. Se a função `corre-whatsapp-kit` estiver publicada, apague: `npx supabase functions delete corre-whatsapp-kit --project-ref eoowbybfrbmjxcjfniuu`.
 
 > Banco novo: rode 0001 → 0002 → … → 0015 e depois o 0019, o 0020, o 0021, o 0022, o 0023 e o 0024 (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
@@ -197,36 +198,6 @@ Enquanto a chave da IA não estiver configurada, a opção aparece como **"Monta
 4. Publique a função: `npx supabase functions deploy corre-plano-ia --project-ref eoowbybfrbmjxcjfniuu`.
 
 Não precisa publicar uma versão nova do app para ligar ou desligar a IA: o app pergunta à função se a chave existe.
-
-## Lembrete de kit pelo WhatsApp (opcional)
-
-> **Desligado por enquanto.** Depois de concluir os passos abaixo, mude `mobile/app.json` → `expo.extra.whatsappKitAtivo` para `true` e gere uma nova versão. Desligado, o botão no admin e a opção no perfil não aparecem.
-
-Em **Admin → corrida → Lembrete de kit pelo WhatsApp**, o gestor envia aos corredores uma mensagem com a arte da corrida (capa, nome, local e horário da retirada, logos e @ dos patrocinadores). Por padrão a mensagem vai só para quem ainda não retirou o kit. Antes de enviar a todos, use **Enviar teste para meu WhatsApp**. O envio usa a WhatsApp Cloud API da Meta, pela Edge Function `corre-whatsapp-kit`.
-
-1. **Conta empresarial da Meta:** em [business.facebook.com](https://business.facebook.com), crie (ou use) o portfólio empresarial. No app da Meta (developers.facebook.com → seu app), adicione o produto **WhatsApp**.
-2. **Número:** em WhatsApp → Configuração da API, adicione e verifique o número que vai enviar. Ele não pode estar em uso no app WhatsApp comum. Use um chip novo ou apague a conta do WhatsApp nele antes. Anote a **Identificação do número de telefone** (Phone number ID).
-3. **Pagamento:** no WhatsApp Manager, cadastre um cartão. A Meta cobra por mensagem entregue. As de categoria Utilidade, no Brasil, custam alguns centavos cada.
-4. **Modelo de mensagem:** em WhatsApp Manager → Modelos de mensagem, crie o modelo `lembrete_kit`, categoria **Utilidade**, idioma **Português (BR)**:
-   - Cabeçalho: **Imagem**
-   - Corpo:
-     ```
-     Olá, {{1}}! 🏃 A retirada do kit da {{2}} está chegando.
-     📍 Onde e quando: {{3}}
-     📄 Leve: {{4}}
-     Patrocínio: {{5}}
-     Nos vemos na largada!
-     ```
-   - Exemplos para a aprovação: `Ana`, `Corrida da Cidade`, `Ginásio Central, 05/12 das 10:00 às 18:00`, `documento com foto`, `Marca X @marcax`.
-   Espere o status **Aprovado** (minutos a algumas horas). Se a Meta reclassificar o modelo como Marketing, o custo por mensagem sobe.
-5. **Token permanente:** em Configurações do negócio → Usuários do sistema, crie um usuário Administrador, adicione o app e o WhatsApp como ativos e gere um token com a permissão `whatsapp_business_messaging` (validade: nunca expira).
-6. **Segredos no Supabase** (Edge Functions → Secrets):
-   - `WHATSAPP_TOKEN` = o token do passo 5
-   - `WHATSAPP_PHONE_ID` = o Phone number ID do passo 2
-   - `WHATSAPP_TEMPLATE` = `lembrete_kit` (opcional; é o padrão)
-7. **Publicar a função:** `npx supabase functions deploy corre-whatsapp-kit --project-ref eoowbybfrbmjxcjfniuu`. Pelo painel, use Deploy a new function → Via editor, com o nome `corre-whatsapp-kit`.
-
-O corredor recebe se tiver o WhatsApp no perfil (com DDD) e não tiver desligado **Avisos pelo WhatsApp** em Meu perfil. O plano Free do Supabase atende: as Edge Functions estão incluídas.
 
 ## Sobre a postagem no Instagram
 

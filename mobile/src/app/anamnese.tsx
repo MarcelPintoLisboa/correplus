@@ -130,6 +130,8 @@ export default function AnamneseScreen() {
         { onConflict: 'user_id,event_id' },
       );
       if (e1) throw new Error(friendlyError(e1.message));
+      // anamnese respondida: libera as funcionalidades do corredor
+      reload();
       if (state !== 'eligible') {
         setBusy(null);
         return Alert.alert(t('Anamnese salva'), t('Seu plano fica bloqueado até a triagem de saúde ser liberada. A organização da corrida pode ver suas respostas.'), [{ text: 'OK', onPress: () => router.back() }]);

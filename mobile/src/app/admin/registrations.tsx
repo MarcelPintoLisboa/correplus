@@ -19,7 +19,6 @@ interface Row {
   bib_number: string | null;
   shirt_size: string | null;
   level: string;
-  kit_picked_up: boolean;
   profile: { full_name: string | null; email: string | null; phone: string | null; role: string } | null;
   distance: { label: string } | null;
   anamnese?: string | null;
@@ -34,18 +33,17 @@ interface Pending {
 
 const LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
 
-/** Corredores da corrida: associar pessoas cadastradas, nº de peito e entrega de kit */
+/** Corredores da corrida: associar pessoas cadastradas e nº de peito */
 export default function RegistrationsScreen() {
   const { eventId } = useLocalSearchParams<{ eventId: string }>();
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'pending' | 'done'>('all');
   const [adding, setAdding] = useState(false);
 
   const q = useAsync(async () => {
     const [regs, pending, distances] = await Promise.all([
       supabase
         .from('corre_registrations')
-        .select('id,user_id,bib_number,shirt_size,level,kit_picked_up,distance:corre_event_distances(label)')
+        .select('id,user_id,bib_number,shirt_size,level,distance:corre_event_distances(label)')
         .eq('event_id', eventId)
         // desassociados pelo prazo da corrida ficam como histórico: somem da lista e podem ser associados de novo
         .is('desassociado_em', null)
@@ -75,13 +73,11 @@ export default function RegistrationsScreen() {
 
   if (q.loading || !q.data) return <Loading />;
   const all = q.data.rows;
-  const rows = all.filter((r) => {
-    if (filter === 'pending' && r.kit_picked_up) return false;
-    if (filter === 'done' && !r.kit_picked_up) return false;
-    return `${r.profile?.full_name ?? ''} ${r.profile?.email ?? ''} ${r.bib_number ?? ''}`.toLowerCase().includes(search.toLowerCase());
-  });
+  const rows = all.filter((r) =>
+    `${r.profile?.full_name ?? ''} ${r.profile?.email ?? ''} ${r.bib_number ?? ''}`.toLowerCase().includes(search.toLowerCase()),
+  );
 
-  async function update(id: string, patch: Partial<Row> & { kit_picked_up_at?: string | null }) {
+  async function update(id: string, patch: Partial<Row>) {
     const { error } = await supabase.from('corre_registrations').update(patch).eq('id', id);
     if (error) return Alert.alert(t('Erro'), t(error.message));
     q.setData({ ...q.data!, rows: all.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
@@ -108,7 +104,6 @@ export default function RegistrationsScreen() {
     q.reload();
   }
 
-  const done = all.filter((r) => r.kit_picked_up).length;
   const enrolledEmails = new Set([...all.map((r) => r.profile?.email), ...q.data.pending.map((p) => p.usuario?.email)].filter(Boolean) as string[]);
 
   return (
@@ -116,7 +111,7 @@ export default function RegistrationsScreen() {
       <Screen refreshing={q.refreshing} onRefresh={q.refresh} bottomInset={false}>
         <BackHeader title="Corredores da corrida" right={<IconButton icon="person-add" bg={colors.primary} onPress={() => setAdding(true)} />} />
         <Muted style={{ marginTop: -8, marginBottom: 12 }}>
-          {t('{n} inscritos', { n: all.length })} · {t('{n} kits retirados', { n: done })}{q.data.pending.length ? ` · ${t('{n} aguardando 1º acesso', { n: q.data.pending.length })}` : ''}
+          {t('{n} inscritos', { n: all.length })}{q.data.pending.length ? ` · ${t('{n} aguardando 1º acesso', { n: q.data.pending.length })}` : ''}
         </Muted>
 
         <GradientButton title="Associar corredor cadastrado" icon="person-add" onPress={() => setAdding(true)} style={{ marginBottom: 14 }} />
@@ -142,11 +137,6 @@ export default function RegistrationsScreen() {
         ) : null}
 
         <Input icon="search" placeholder="Nome, e-mail ou nº de peito" value={search} onChangeText={setSearch} />
-        <View style={{ flexDirection: 'row', marginBottom: 12 }}>
-          <Chip label="Todos" active={filter === 'all'} onPress={() => setFilter('all')} />
-          <Chip label="Kit pendente" active={filter === 'pending'} onPress={() => setFilter('pending')} />
-          <Chip label="Kit retirado" active={filter === 'done'} color={colors.success} onPress={() => setFilter('done')} />
-        </View>
         {!rows.length ? <EmptyState icon="people" title="Nenhum inscrito" message="Associe corredores cadastrados ou aguarde as inscrições pelo app." /> : null}
         {rows.map((r) => (
           <Card key={r.id} animated={false}>
@@ -176,15 +166,10 @@ export default function RegistrationsScreen() {
                 style={{ width: 64, height: 44, borderRadius: radius.sm, backgroundColor: colors.bgElevated, color: colors.text, textAlign: 'center', fontWeight: '900', fontSize: 16, borderWidth: 1, borderColor: colors.border }}
               />
             </View>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              <Pressable
-                onPress={() => update(r.id, { kit_picked_up: !r.kit_picked_up, kit_picked_up_at: !r.kit_picked_up ? new Date().toISOString() : null })}
-                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: r.kit_picked_up ? colors.success : colors.surfaceAlt }}>
-                <Ionicons name={r.kit_picked_up ? 'checkmark-circle' : 'cube-outline'} size={18} color={r.kit_picked_up ? '#000' : colors.text} />
-                <Text style={{ color: r.kit_picked_up ? '#000' : colors.text, fontWeight: '800' }}>{t(r.kit_picked_up ? 'Kit entregue' : 'Marcar kit entregue')}</Text>
-              </Pressable>
-              <Pressable onPress={() => removeRegistration(r)} style={{ width: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.surfaceAlt }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
+              <Pressable onPress={() => removeRegistration(r)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt }}>
                 <Ionicons name="person-remove-outline" size={18} color={colors.textMuted} />
+                <Text style={{ color: colors.textMuted, fontWeight: '800' }}>{t('Remover da corrida')}</Text>
               </Pressable>
             </View>
           </Card>

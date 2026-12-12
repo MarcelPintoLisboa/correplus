@@ -1,3 +1,4 @@
+import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -15,7 +16,7 @@ import { alpha, colors, font, radius } from '@/theme';
 import { t } from '@/i18n';
 
 
-export default function ResultsScreen() {
+function ResultsScreen() {
   const { width } = useWindowDimensions();
   const { accent, accent2, event } = useActiveEvent();
   const { workouts, loading, refreshing, refresh } = useTraining();
@@ -137,3 +138,6 @@ export default function ResultsScreen() {
     </Screen>
   );
 }
+
+// só depois da anamnese respondida (obrigatória para o corredor)
+export default exigeAnamnese(ResultsScreen);

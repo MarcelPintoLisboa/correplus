@@ -1,3 +1,4 @@
+import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -17,7 +18,7 @@ import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius } from '@/theme';
 import { t, tn } from '@/i18n';
 
-export default function TrainingScreen() {
+function TrainingScreen() {
   const { event, active, accent, accent2 } = useActiveEvent();
   const { plan, scheduled, loading, refreshing, refresh } = useTraining();
   const [week, setWeek] = useState<number | null>(null);
@@ -117,3 +118,6 @@ function MiniStat({ icon, label, value, color }: { icon: 'map' | 'checkmark-done
     </View>
   );
 }
+
+// só depois da anamnese respondida (obrigatória para o corredor)
+export default exigeAnamnese(TrainingScreen);

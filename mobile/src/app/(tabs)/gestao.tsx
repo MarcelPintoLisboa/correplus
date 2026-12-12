@@ -66,7 +66,7 @@ export default function GestaoScreen() {
     Alert.alert(
       t(kind === 'fill' ? 'Preencher modelo?' : 'Limpar modelo?'),
       t(kind === 'fill'
-        ? 'Cria um fluxo completo de ponta a ponta: corridas, distâncias, kits, planos, dicas, patrocinadores, publicações, leads e a sua inscrição com treinos. Se o modelo já existir, ele é recriado.'
+        ? 'Cria um fluxo completo de ponta a ponta: corridas, distâncias, planos, dicas, patrocinadores, publicações, leads e a sua inscrição com treinos. Se o modelo já existir, ele é recriado.'
         : 'Apaga só as corridas de demonstração e tudo ligado a elas. Corridas cadastradas por você continuam.'),
       [
         { text: t('Cancelar'), style: 'cancel' },
@@ -118,7 +118,7 @@ export default function GestaoScreen() {
       </View>
 
       {!ev ? (
-        <EmptyState icon="flag" title="Nenhuma corrida cadastrada" message="Crie a primeira corrida. Depois cadastre distâncias, kits, planos de treino, dicas, patrocinadores e publicações aqui." />
+        <EmptyState icon="flag" title="Nenhuma corrida cadastrada" message="Crie a primeira corrida. Depois cadastre distâncias, planos de treino, dicas, patrocinadores e publicações aqui." />
       ) : (
         <>
           <SectionHeader title="Gerenciar corrida" action="Todas" onAction={() => router.push('/admin')} />
@@ -153,8 +153,7 @@ export default function GestaoScreen() {
 
           <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, marginBottom: 8, marginTop: 4 }}>{t('PARTICIPANTES E MARKETING')}</Text>
           <Card animated={false}>
-            <ListRow icon="people" color={c} title="Corredores da corrida" subtitle="Associar corredores cadastrados, nº de peito e kits" onPress={() => router.push(`/admin/registrations?eventId=${ev.id}`)} />
-            <ListRow icon="cloud-upload" color={c} title="Importar compras de kit" subtitle="Colar planilha (CSV) da plataforma de vendas" onPress={() => router.push(`/admin/import?eventId=${ev.id}`)} />
+            <ListRow icon="people" color={c} title="Corredores da corrida" subtitle="Associar corredores cadastrados e nº de peito" onPress={() => router.push(`/admin/registrations?eventId=${ev.id}`)} />
             <ListRow icon="magnet" color={c} title="Leads (CRM)" subtitle="Funil, contatos, WhatsApp e exportação" onPress={() => router.push(`/admin/leads?eventId=${ev.id}`)} />
           </Card>
         </>

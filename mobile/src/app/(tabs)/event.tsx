@@ -1,15 +1,15 @@
+import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Linking, Pressable, Text, View } from 'react-native';
 
-import { Badge, Card, EmptyState, FadeIn, ListRow, Loading, Muted, Screen, SectionHeader, Title } from '@/components/ui';
+import { Card, EmptyState, FadeIn, ListRow, Loading, Muted, Screen, SectionHeader, Title } from '@/components/ui';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useAsync } from '@/hooks/useAsync';
 import { api } from '@/lib/api';
-import { formatDate, formatDateTime, formatTime, levelLabel } from '@/lib/format';
-import type { KitPickup } from '@/lib/types';
+import { formatDate, formatDateTime, levelLabel } from '@/lib/format';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, brand, colors, font, radius, themed } from '@/theme';
 import { t } from '@/i18n';
@@ -21,21 +21,12 @@ const postMeta = themed(() => ({
   schedule: { label: 'Programação', icon: 'time', color: colors.secondary },
 } as const));
 
-function pickupStatus(p: KitPickup) {
-  const now = Date.now();
-  const s = new Date(p.starts_at).getTime();
-  const e = new Date(p.ends_at).getTime();
-  if (now < s) return { label: t('EM BREVE'), color: colors.cyan };
-  if (now <= e) return { label: t('ABERTO AGORA'), color: colors.success };
-  return { label: t('ENCERRADO'), color: colors.textDim };
-}
-
-export default function EventScreen() {
+function EventScreen() {
   const { event, active, accent } = useActiveEvent();
   const q = useAsync(async () => {
     if (!event) return null;
-    const [pickups, posts, distances] = await Promise.all([api.pickups(event.id), api.posts(event.id), api.distances(event.id)]);
-    return { pickups, posts, distances };
+    const [posts, distances] = await Promise.all([api.posts(event.id), api.distances(event.id)]);
+    return { posts, distances };
   }, [event?.id]);
 
   if (!event || !active) {
@@ -78,55 +69,8 @@ export default function EventScreen() {
                 <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900' }}>{active.bib_number ?? '---'}</Text>
               </View>
             </View>
-            <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: radius.md, padding: 10 }}>
-              <Ionicons name={active.kit_picked_up ? 'checkmark-circle' : 'cube'} size={20} color={active.kit_picked_up ? brand.lime : '#fff'} />
-              <Text style={{ color: '#fff', fontWeight: '700', flex: 1 }}>
-                {t(active.kit_picked_up ? 'Kit retirado! Bora pra prova 🔥' : 'Kit ainda não retirado')}
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>#{active.id.slice(0, 8).toUpperCase()}</Text>
-            </View>
           </LinearGradient>
         </FadeIn>
-
-        {/* Kits */}
-        <SectionHeader title="Retirada de kits" />
-        {q.data?.pickups.length ? (
-          q.data.pickups.map((p, i) => {
-            const st = pickupStatus(p);
-            return (
-              <Card key={p.id} delay={i * 60}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[font.h3, { color: colors.text }]}>{p.location_name}</Text>
-                    {p.address ? <Muted style={{ fontSize: 13 }}>{p.address}</Muted> : null}
-                  </View>
-                  <Badge label={st.label} color={st.color} />
-                </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
-                  <Ionicons name="calendar" size={16} color={accent} />
-                  <Text style={{ color: colors.text, fontWeight: '700' }}>
-                    {formatDate(p.starts_at, true)} · {formatTime(p.starts_at)} {t('às')} {formatTime(p.ends_at)}
-                  </Text>
-                </View>
-                {p.required_docs ? (
-                  <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
-                    <Ionicons name="id-card" size={16} color={colors.textMuted} />
-                    <Muted style={{ fontSize: 13, flex: 1 }}>{p.required_docs}</Muted>
-                  </View>
-                ) : null}
-                {p.notes ? <Muted style={{ fontSize: 13, marginTop: 6, fontStyle: 'italic' }}>💡 {p.notes}</Muted> : null}
-                {p.maps_url ? (
-                  <Pressable onPress={() => Linking.openURL(p.maps_url!)} style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: alpha(accent, 0.15), paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill }}>
-                    <Ionicons name="navigate" size={16} color={accent} />
-                    <Text style={{ color: accent, fontWeight: '800' }}>{t('Como chegar')}</Text>
-                  </Pressable>
-                ) : null}
-              </Card>
-            );
-          })
-        ) : (
-          <Muted>Locais de retirada serão divulgados em breve.</Muted>
-        )}
 
         {/* Informações */}
         <SectionHeader title="Informações" />
@@ -175,3 +119,6 @@ export default function EventScreen() {
     </Screen>
   );
 }
+
+// só depois da anamnese respondida (obrigatória para o corredor)
+export default exigeAnamnese(EventScreen);

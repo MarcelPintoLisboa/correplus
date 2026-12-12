@@ -1,3 +1,4 @@
+import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { Text } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
@@ -11,7 +12,7 @@ import { colors } from '@/theme';
 import { t } from '@/i18n';
 
 /** Patrocinadores da corrida: banners, ofertas/cupons e materiais */
-export default function SponsorsScreen() {
+function SponsorsScreen() {
   const { event } = useActiveEvent();
   const q = useAsync(() => (event ? api.sponsors(event.id) : Promise.resolve([])), [event?.id]);
 
@@ -52,3 +53,6 @@ export default function SponsorsScreen() {
     </Screen>
   );
 }
+
+// só depois da anamnese respondida (obrigatória para o corredor)
+export default exigeAnamnese(SponsorsScreen);

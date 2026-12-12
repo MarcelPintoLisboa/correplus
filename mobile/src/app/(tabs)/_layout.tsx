@@ -14,12 +14,13 @@ import { useActiveEvent } from '@/providers/EventProvider';
 import { t as tr } from '@/i18n';
 import { alpha, colors, getThemeMode, themed } from '@/theme';
 
-const TABS: { name: string; label: string; icon: IconName; iconActive: IconName; adminOnly?: boolean }[] = [
+// exigeAnamnese: aba travada (cadeado) até o corredor responder a anamnese
+const TABS: { name: string; label: string; icon: IconName; iconActive: IconName; adminOnly?: boolean; exigeAnamnese?: boolean }[] = [
   { name: 'index', label: 'Início', icon: 'home-outline', iconActive: 'home' },
-  { name: 'training', label: 'Treino', icon: 'barbell-outline', iconActive: 'barbell' },
-  { name: 'results', label: 'Evolução', icon: 'stats-chart-outline', iconActive: 'stats-chart' },
-  { name: 'community', label: 'Stories', icon: 'people-outline', iconActive: 'people' },
-  { name: 'event', label: 'Corrida', icon: 'flag-outline', iconActive: 'flag' },
+  { name: 'training', label: 'Treino', icon: 'barbell-outline', iconActive: 'barbell', exigeAnamnese: true },
+  { name: 'results', label: 'Evolução', icon: 'stats-chart-outline', iconActive: 'stats-chart', exigeAnamnese: true },
+  { name: 'community', label: 'Stories', icon: 'people-outline', iconActive: 'people', exigeAnamnese: true },
+  { name: 'event', label: 'Corrida', icon: 'flag-outline', iconActive: 'flag', exigeAnamnese: true },
   // menu exclusivo do administrador (escondido para corredores)
   { name: 'gestao', label: 'Admin', icon: 'construct-outline', iconActive: 'construct', adminOnly: true },
 ];
@@ -29,7 +30,7 @@ type TabBarProps = Pick<BottomTabBarProps, 'state' | 'emitter' | 'navigateToTab'
 
 function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
-  const { accent } = useActiveEvent();
+  const { accent, anamnesePendente } = useActiveEvent();
   const { isAdmin } = useAuth();
   return (
     <View style={[s.bar, { bottom: Math.max(insets.bottom, 12) }]}>
@@ -43,6 +44,7 @@ function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
             tab={tab}
             focused={focused}
             accent={accent}
+            locked={!!tab.exigeAnamnese && anamnesePendente}
             onPress={() => {
               const ev = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!focused && !ev.defaultPrevented) {
@@ -57,7 +59,7 @@ function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   );
 }
 
-function TabItem({ tab, focused, accent, onPress }: { tab: (typeof TABS)[number]; focused: boolean; accent: string; onPress: () => void }) {
+function TabItem({ tab, focused, accent, locked, onPress }: { tab: (typeof TABS)[number]; focused: boolean; accent: string; locked?: boolean; onPress: () => void }) {
   const v = useSharedValue(focused ? 1 : 0);
   useEffect(() => {
     v.value = withSpring(focused ? 1 : 0, { damping: 14 });
@@ -68,7 +70,12 @@ function TabItem({ tab, focused, accent, onPress }: { tab: (typeof TABS)[number]
     <Pressable onPress={onPress} style={s.item}>
       <Animated.View style={[s.pill, { backgroundColor: alpha(accent, 0.2) }, pill]} />
       <Animated.View style={icon}>
-        <Ionicons name={focused ? tab.iconActive : tab.icon} size={22} color={focused ? accent : colors.textMuted} />
+        <Ionicons name={focused ? tab.iconActive : tab.icon} size={22} color={focused ? accent : locked ? colors.textDim : colors.textMuted} />
+        {locked ? (
+          <View style={s.lock}>
+            <Ionicons name="lock-closed" size={9} color={colors.text} />
+          </View>
+        ) : null}
       </Animated.View>
       <Text style={[s.label, { color: focused ? colors.text : colors.textDim }]}>{tr(tab.label)}</Text>
     </Pressable>
@@ -111,4 +118,5 @@ const s = themed(() => StyleSheet.create({
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   pill: { position: 'absolute', top: 0, bottom: 0, left: 6, right: 6, borderRadius: 20 },
   label: { fontSize: 10, fontWeight: '700', marginTop: 3 },
+  lock: { position: 'absolute', right: -7, top: -4, width: 15, height: 15, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
 }));

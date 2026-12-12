@@ -17,6 +17,11 @@ interface EventCtx {
   accent: string;
   accent2: string;
   loading: boolean;
+  /**
+   * O corredor ainda não respondeu a anamnese da corrida ativa: as funcionalidades do corredor
+   * ficam travadas até ele responder (o Início mostra a anamnese em destaque).
+   */
+  anamnesePendente: boolean;
   setActiveEventId: (id: string) => void;
   reload: () => Promise<void>;
 }
@@ -29,6 +34,8 @@ export function EventProvider({ children }: { children: ReactNode }) {
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  /** corridas em que a pessoa já respondeu a anamnese (null = não deu para consultar: não trava nada) */
+  const [comAnamnese, setComAnamnese] = useState<Set<string> | null>(null);
 
   const reload = useCallback(async () => {
     await Promise.resolve(); // evita setState síncrono dentro do effect
@@ -37,14 +44,16 @@ export function EventProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
-    const [{ data }, liberadas] = await Promise.all([
+    const [{ data }, liberadas, anamneses] = await Promise.all([
       supabase
         .from('corre_registrations')
         .select('*, event:corre_events(*), distance:corre_event_distances(*)')
         .eq('user_id', session.user.id)
         .order('created_at', { ascending: false }),
       supabase.rpc('corre_minhas_corridas_liberadas'),
+      supabase.from('corre_anamneses').select('event_id').eq('user_id', session.user.id),
     ]);
+    setComAnamnese(anamneses.error ? null : new Set(((anamneses.data ?? []) as { event_id: string }[]).map((a) => a.event_id)));
     // só as corridas liberadas para o corredor (cadastro ativo, inscrito e corrida aberta):
     // as demais ficam fechadas para ele, inclusive a anamnese. Sem a migração 026, mostra todas.
     const ok = liberadas.error ? null : new Set((liberadas.data ?? []) as string[]);
@@ -96,13 +105,14 @@ export function EventProvider({ children }: { children: ReactNode }) {
       accent: colors.primary,
       accent2: colors.secondary,
       loading,
+      anamnesePendente: !!active && !!comAnamnese && !comAnamnese.has(active.event_id),
       setActiveEventId: (id) => {
         setActiveId(id);
         AsyncStorage.setItem(STORAGE_KEY, id).catch(() => {});
       },
       reload,
     };
-  }, [registrations, activeId, loading, reload]);
+  }, [registrations, activeId, loading, comAnamnese, reload]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

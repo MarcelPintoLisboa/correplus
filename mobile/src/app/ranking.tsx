@@ -1,3 +1,4 @@
+import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { BackHeader } from '@/components/Header';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { RankingRow, useRanking } from '@/components/PostRanking';
@@ -7,7 +8,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
 
 /** Lista completa do ranking de postagens de treino da corrida */
-export default function RankingScreen() {
+function RankingScreen() {
   const { session } = useAuth();
   const { event, accent } = useActiveEvent();
   const q = useRanking(event?.id);
@@ -47,3 +48,6 @@ export default function RankingScreen() {
     </Screen>
   );
 }
+
+// só depois da anamnese respondida (obrigatória para o corredor)
+export default exigeAnamnese(RankingScreen);

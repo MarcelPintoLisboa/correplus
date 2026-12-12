@@ -67,18 +67,6 @@ export interface EventDistance {
   sort_order: number;
 }
 
-export interface KitPickup {
-  id: string;
-  event_id: string;
-  location_name: string;
-  address: string | null;
-  maps_url: string | null;
-  starts_at: string;
-  ends_at: string;
-  required_docs: string | null;
-  notes: string | null;
-}
-
 export interface Registration {
   id: string;
   event_id: string;

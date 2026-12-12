@@ -10,7 +10,6 @@ import { GeneratePlansCard } from '@/features/admin/GeneratePlansCard';
 import { resources } from '@/features/admin/resources';
 import { useAsync } from '@/hooks/useAsync';
 import { api } from '@/lib/api';
-import { whatsappKitAtivo } from '@/lib/features';
 import { formatDateTime, formatKm } from '@/lib/format';
 import { supabase, unwrap } from '@/lib/supabase';
 import type { EventMetrics } from '@/lib/types';
@@ -38,7 +37,6 @@ export default function AdminEvent() {
 
   const kpis = [
     { label: 'Inscritos', value: m.registrations, icon: 'people', color: c },
-    { label: 'Kits retirados', value: `${m.kits_picked_up}/${m.registrations}`, icon: 'cube', color: colors.success },
     { label: 'Leads', value: m.leads_total, icon: 'magnet', color: colors.cyan, sub: t('{n} novos', { n: m.leads_new }) },
     { label: 'Conversão', value: m.leads_total ? `${Math.round((m.leads_converted / m.leads_total) * 100)}%` : '—', icon: 'trending-up', color: colors.lime },
     { label: 'Treinos', value: m.workouts, icon: 'barbell', color: colors.secondary, sub: `${formatKm(m.km_total, 0)} km` },
@@ -85,11 +83,7 @@ export default function AdminEvent() {
       <SectionHeader title="Marketing & participantes" />
       <Card animated={false}>
         <ListRow icon="magnet" color={colors.cyan} title="Leads (CRM)" subtitle="Funil, contatos, WhatsApp e exportação" onPress={() => router.push(`/admin/leads?eventId=${id}`)} />
-        <ListRow icon="people" color={c} title="Corredores da corrida" subtitle="Associar corredores cadastrados, nº de peito e kits" onPress={() => router.push(`/admin/registrations?eventId=${id}`)} />
-        {whatsappKitAtivo ? (
-          <ListRow icon="logo-whatsapp" color="#25D366" title="Lembrete de kit pelo WhatsApp" subtitle="Arte da corrida, local da retirada e patrocinadores" onPress={() => router.push(`/admin/whatsapp-kit?eventId=${id}`)} />
-        ) : null}
-        <ListRow icon="cloud-upload" color={colors.lime} title="Importar compras de kit" subtitle="Colar planilha (CSV) da plataforma de vendas" onPress={() => router.push(`/admin/import?eventId=${id}`)} />
+        <ListRow icon="people" color={c} title="Corredores da corrida" subtitle="Associar corredores cadastrados e nº de peito" onPress={() => router.push(`/admin/registrations?eventId=${id}`)} />
       </Card>
 
       <SectionHeader title="Conteúdo da corrida" />

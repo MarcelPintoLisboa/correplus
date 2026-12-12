@@ -18,7 +18,7 @@ import { t, tn } from '@/i18n';
 export interface Atualizacao {
   id: string;
   event_id: string;
-  tipo: 'publicacao' | 'patrocinador' | 'kit' | 'distancia' | 'dica' | 'plano' | 'corrida';
+  tipo: 'publicacao' | 'patrocinador' | 'distancia' | 'dica' | 'plano' | 'corrida';
   acao: 'novo' | 'atualizado';
   titulo: string;
   detalhe: string | null;
@@ -28,7 +28,6 @@ export interface Atualizacao {
 const META: Record<Atualizacao['tipo'], { label: string; icon: IconName; color: string; href: Href }> = themed(() => ({
   publicacao: { label: 'Publicação', icon: 'megaphone', color: colors.cyan, href: '/event' },
   patrocinador: { label: 'Patrocinador', icon: 'diamond', color: colors.lime, href: '/sponsors' },
-  kit: { label: 'Retirada de kit', icon: 'cube', color: colors.warning, href: '/event' },
   distancia: { label: 'Distância', icon: 'trail-sign', color: colors.primary, href: '/event' },
   dica: { label: 'Dica', icon: 'bulb', color: colors.success, href: '/tips' },
   plano: { label: 'Plano de treino', icon: 'barbell', color: colors.secondary, href: '/training' },
@@ -79,7 +78,7 @@ export function useUpdates(eventId: string | null | undefined, limit = 30) {
 
   const q = useAsync(async () => {
     if (!eventId) return [] as Atualizacao[];
-    const { data, error } = await supabase.from('corre_atualizacoes').select('*').eq('event_id', eventId).order('quando', { ascending: false }).limit(limit);
+    const { data, error } = await supabase.from('corre_atualizacoes').select('*').eq('event_id', eventId).neq('tipo', 'kit').order('quando', { ascending: false }).limit(limit);
     return error ? ([] as Atualizacao[]) : (data as Atualizacao[]);
   }, [eventId, limit]);
 

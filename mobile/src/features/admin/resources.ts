@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/ui';
-import { formatDate, formatDateTime, formatTime, sessionTypeMeta, tipCategoryLabel } from '@/lib/format';
+import { formatDateTime, formatTime, sessionTypeMeta, tipCategoryLabel } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 
 import type { Field, Option } from './form';
@@ -86,26 +86,6 @@ export const resources: Record<string, Resource> = {
     ],
     display: (r) => ({ title: r.name, subtitle: [r.tier?.toUpperCase(), r.offer_title, r.active ? null : t('inativo')].filter(Boolean).join(' · '), image: r.logo_url }),
     rowAction: { label: 'Métricas', icon: 'analytics', href: (r) => `/admin/sponsor/${r.id}` },
-  },
-
-  pickups: {
-    key: 'pickups',
-    table: 'corre_kit_pickups',
-    title: 'Retirada de kits',
-    icon: 'cube',
-    description: 'Locais, datas e horários',
-    parentKey: 'event_id',
-    order: [{ column: 'starts_at', ascending: true }],
-    fields: [
-      { key: 'location_name', label: 'Local', type: 'text', required: true },
-      { key: 'address', label: 'Endereço', type: 'text' },
-      { key: 'maps_url', label: 'Link do mapa', type: 'url' },
-      { key: 'starts_at', label: 'Data de início', timeLabel: 'Hora de início', type: 'datetime', required: true },
-      { key: 'ends_at', label: 'Data de término', timeLabel: 'Hora de término', type: 'datetime', required: true },
-      { key: 'required_docs', label: 'Documentos necessários', type: 'text' },
-      { key: 'notes', label: 'Observações', type: 'multiline' },
-    ],
-    display: (r) => ({ title: r.location_name, subtitle: `${formatDate(r.starts_at, true)} · ${formatTime(r.starts_at)}–${formatTime(r.ends_at)}` }),
   },
 
   distances: {
@@ -204,27 +184,6 @@ export const resources: Record<string, Resource> = {
         .join(' · '),
     }),
   },
-
-  kits: {
-    key: 'kits',
-    table: 'corre_kit_purchases',
-    title: 'Compras de kit',
-    icon: 'ticket',
-    description: 'Códigos de pedido para vincular inscrições',
-    parentKey: 'event_id',
-    order: [{ column: 'created_at', ascending: false }],
-    fields: [
-      { key: 'order_code', label: 'Código do pedido', type: 'text', required: true },
-      { key: 'buyer_name', label: 'Comprador', type: 'text' },
-      { key: 'buyer_email', label: 'E-mail', type: 'text' },
-      { key: 'buyer_document', label: 'CPF', type: 'text' },
-      { key: 'distance_id', label: 'Distância', type: 'select' },
-      { key: 'shirt_size', label: 'Camiseta', type: 'select', options: ['PP', 'P', 'M', 'G', 'GG', 'XG'].map((s) => ({ label: s, value: s })) },
-      { key: 'kit_type', label: 'Tipo de kit', type: 'text', default: 'standard' },
-    ],
-    loadOptions: distanceOptions,
-    display: (r) => ({ title: `${r.order_code} — ${r.buyer_name ?? ''}`, subtitle: `${r.buyer_email ?? ''} · ${r.claimed_by ? `✅ ${t('vinculado')}` : `⏳ ${t('aguardando app')}`}` }),
-  },
 };
 
 export const eventFields: Field[] = [
@@ -249,7 +208,6 @@ export const eventFields: Field[] = [
   { key: 'registration_url', label: 'Link de inscrição', type: 'url' },
   { key: 'regulation_url', label: 'Regulamento (link)', type: 'url' },
   { key: 'route_map_url', label: 'Mapa do percurso', type: 'image', aspect: [4, 3] },
-  { key: 'require_order_code', label: 'Exigir código do kit', type: 'bool', help: 'Só quem comprou o kit consegue se vincular' },
   { key: 'status', label: 'Status', type: 'select', required: true, default: 'draft', options: [
     { label: 'Rascunho', value: 'draft' }, { label: 'Publicado', value: 'published' }, { label: 'Finalizado', value: 'finished' }, { label: 'Cancelado', value: 'canceled' },
   ] },

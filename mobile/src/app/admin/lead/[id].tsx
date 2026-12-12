@@ -50,7 +50,7 @@ export default function LeadDetail() {
     const phone = (lead.phone ?? '').replace(/\D/g, '');
     const first = lead.name.split(' ')[0];
     const event = lead.event?.name ?? t('nossa corrida');
-    const msg = encodeURIComponent(t('Olá {first}! Aqui é da organização da {event} 🏃 Ainda dá tempo de garantir seu kit! Posso te ajudar?', { first, event }));
+    const msg = encodeURIComponent(t('Olá {first}! Aqui é da organização da {event} 🏃 Ainda dá tempo de garantir sua inscrição! Posso te ajudar?', { first, event }));
     const url =
       type === 'whatsapp'
         ? `https://wa.me/${phone.length <= 11 ? '55' + phone : phone}?text=${msg}`

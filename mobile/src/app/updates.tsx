@@ -1,3 +1,4 @@
+import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { useEffect, useState } from 'react';
 
 import { BackHeader } from '@/components/Header';
@@ -8,7 +9,7 @@ import { t } from '@/i18n';
 import { useActiveEvent } from '@/providers/EventProvider';
 
 /** Todas as atualizações da corrida escolhida */
-export default function UpdatesScreen() {
+function UpdatesScreen() {
   const { registrations, event } = useActiveEvent();
   const u = useUpdates(event?.id, 100);
   const { loading, seenAt, markSeen } = u;
@@ -35,3 +36,6 @@ export default function UpdatesScreen() {
     </Screen>
   );
 }
+
+// só depois da anamnese respondida (obrigatória para o corredor)
+export default exigeAnamnese(UpdatesScreen);

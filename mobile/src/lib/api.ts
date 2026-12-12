@@ -1,7 +1,6 @@
 import { supabase, unwrap } from './supabase';
 import type {
   EventDistance,
-  KitPickup,
   Post,
   RaceEvent,
   Registration,
@@ -28,12 +27,6 @@ export const api = {
     return unwrap(
       await supabase.from('corre_event_distances').select('*').eq('event_id', eventId).order('sort_order'),
     ) as EventDistance[];
-  },
-
-  async pickups(eventId: string) {
-    return unwrap(
-      await supabase.from('corre_kit_pickups').select('*').eq('event_id', eventId).order('starts_at'),
-    ) as KitPickup[];
   },
 
   async sponsors(eventId: string) {

@@ -32,7 +32,6 @@ export default function EventJoin() {
   const [goal, setGoal] = useState('');
   const [weekly, setWeekly] = useState(existing?.weekly_runs ?? 3);
   const [size, setSize] = useState<string | null>(existing?.shirt_size ?? null);
-  const [orderCode, setOrderCode] = useState('');
   const [saving, setSaving] = useState(false);
   const [interestSent, setInterestSent] = useState(false);
 
@@ -42,8 +41,7 @@ export default function EventJoin() {
   const c2 = colors.secondary;
 
   async function onSubmit() {
-    if (!event.require_order_code && !distanceId) return Alert.alert(t('Escolha sua distância'));
-    if (event.require_order_code && !orderCode.trim()) return Alert.alert(t('Informe o código do pedido do seu kit'));
+    if (!distanceId) return Alert.alert(t('Escolha sua distância'));
     setSaving(true);
     try {
       await api.register({
@@ -53,7 +51,7 @@ export default function EventJoin() {
         goalSeconds: goal ? parseDuration(goal) : null,
         weeklyRuns: weekly,
         shirtSize: size,
-        orderCode: orderCode.trim() || null,
+        orderCode: null,
       });
       await reload();
       setActiveEventId(event.id);
@@ -94,16 +92,6 @@ export default function EventJoin() {
         </FadeIn>
 
         {event.description ? <Muted style={{ marginTop: 14 }}>{event.description}</Muted> : null}
-
-        <SectionHeader title="Código do kit" />
-        <Input
-          icon="ticket"
-          placeholder={event.require_order_code ? 'Obrigatório — nº do pedido da compra' : 'Opcional — nº do pedido da compra'}
-          value={orderCode}
-          onChangeText={setOrderCode}
-          autoCapitalize="characters"
-        />
-        <Muted style={{ fontSize: 12, marginTop: -8 }}>Com o código, distância e camiseta são preenchidas automaticamente a partir da sua compra.</Muted>
 
         <SectionHeader title="Distância" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

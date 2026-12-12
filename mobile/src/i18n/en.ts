@@ -514,6 +514,7 @@ export const en: Record<string, string> = {
   'Kit entregue': 'Kit handed out',
   'Marcar kit entregue': 'Mark kit as handed out',
   'Remover da corrida?': 'Remove from race?',
+  'Remover da corrida': 'Remove from race',
   '{name} deixa de ver os treinos e o mural desta corrida.': "{name} will no longer see this race's workouts and wall.",
   'Este corredor': 'This runner',
   'Nenhum inscrito': 'No one registered',
@@ -673,8 +674,8 @@ export const en: Record<string, string> = {
   'Adicionar nota': 'Add note',
   'Lead criado em {date}': 'Lead created on {date}',
   'nossa corrida': 'our race',
-  'Olá {first}! Aqui é da organização da {event} 🏃 Ainda dá tempo de garantir seu kit! Posso te ajudar?':
-    "Hi {first}! This is the {event} team 🏃 There's still time to get your kit! Can I help?",
+  'Olá {first}! Aqui é da organização da {event} 🏃 Ainda dá tempo de garantir sua inscrição! Posso te ajudar?':
+    "Hi {first}! This is the {event} team 🏃 There's still time to sign up! Can I help?",
   'Mensagem de WhatsApp enviada': 'WhatsApp message sent',
   'E-mail enviado': 'Email sent',
   'Ligação realizada': 'Call made',
@@ -1391,4 +1392,19 @@ export const en: Record<string, string> = {
   'O plano ficou longo demais para a IA. Tente com menos semanas ou menos dias.': "The plan was too long for the AI. Try with fewer weeks or fewer days.",
   'A IA não devolveu treinos válidos.': "The AI did not return valid workouts.",
   'Responda a anamnese antes de gerar o plano.': "Answer the assessment before generating the plan.",
+  // ------------------------------------------------------------ anamnese obrigatória
+  'OBRIGATÓRIO': "REQUIRED",
+  'Responda a anamnese para começar': "Answer the assessment to get started",
+  'São 5 minutos sobre seu objetivo, sua saúde, sua rotina e sua corrida hoje. Com as respostas, a {name} libera tudo para você:':
+    "It takes 5 minutes: your goal, your health, your routine and your running today. With your answers, {name} unlocks everything for you:",
+  'São 5 minutos sobre seu objetivo, sua saúde, sua rotina e sua corrida hoje. Com as respostas, o app libera tudo para você:':
+    "It takes 5 minutes: your goal, your health, your routine and your running today. With your answers, the app unlocks everything for you:",
+  'Seu plano de treino até o dia da prova': "Your training plan up to race day",
+  'Registro de treinos e sua evolução': "Workout logging and your progress",
+  'Stories e ranking da corrida': "Race Stories and ranking",
+  'Informações, dicas e ofertas dos patrocinadores': "Race info, tips and sponsor offers",
+  'Responder anamnese agora': "Answer the assessment now",
+  'Responda a anamnese para liberar': "Answer the assessment to unlock",
+  'Treinos, evolução, Stories e as informações da corrida ficam disponíveis assim que você responder a anamnese. Leva uns 5 minutos.':
+    "Workouts, progress, Stories and race info become available as soon as you answer the assessment. It takes about 5 minutes.",
 };

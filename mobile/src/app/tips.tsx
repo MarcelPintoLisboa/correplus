@@ -1,3 +1,4 @@
+import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -12,7 +13,7 @@ import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius } from '@/theme';
 import { t, tn } from '@/i18n';
 
-export default function TipsScreen() {
+function TipsScreen() {
   const { event, accent } = useActiveEvent();
   const [cat, setCat] = useState<string | null>(null);
   const q = useAsync(() => (event ? api.tips(event.id, event.event_date) : Promise.resolve([])), [event?.id]);
@@ -65,3 +66,6 @@ export default function TipsScreen() {
     </Screen>
   );
 }
+
+// só depois da anamnese respondida (obrigatória para o corredor)
+export default exigeAnamnese(TipsScreen);

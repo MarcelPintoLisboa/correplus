@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { FlatList, Pressable, Text, View } from 'react-native';
 
+import { AnamneseDestaque } from '@/components/AnamneseObrigatoria';
 import { ProgressRing } from '@/components/charts';
 import { RaceOnboarding } from '@/components/RaceOnboarding';
 import { SessionCard } from '@/components/SessionCard';
@@ -11,8 +12,7 @@ import { SponsorCarousel } from '@/components/sponsors';
 import { UpdatesList, useUpdates } from '@/components/UpdatesFeed';
 import { Avatar, Card, Countdown, FadeIn, Loading, Muted, PulseBadge, Screen, SectionHeader, Stat } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
-import { supabase, unwrap } from '@/lib/supabase';
-import type { KitPickup, Post, Registration } from '@/lib/types';
+import type { Registration } from '@/lib/types';
 import { useTraining } from '@/hooks/useTraining';
 import { api } from '@/lib/api';
 import { daysUntil, formatDate, formatKm, formatTime, tipCategoryLabel } from '@/lib/format';
@@ -24,7 +24,7 @@ import { t, tn } from '@/i18n';
 
 export default function HomeScreen() {
   const { profile } = useAuth();
-  const { event, active, registrations, accent, accent2, loading } = useActiveEvent();
+  const { event, active, registrations, accent, accent2, loading, anamnesePendente, reload } = useActiveEvent();
   const training = useTraining();
 
   const content = useAsync(async () => {
@@ -32,20 +32,6 @@ export default function HomeScreen() {
     const [posts, tips, sponsors] = await Promise.all([api.posts(event.id), api.tips(event.id, event.event_date), api.sponsors(event.id)]);
     return { posts, tips, sponsors };
   }, [event?.id, event?.event_date]);
-
-  // tudo do Início é da corrida escolhida (trocar a corrida troca o conteúdo)
-  const allRaces = useAsync(async () => {
-    if (!event) return { pickups: [] as KitPickup[] };
-    const pickups = await supabase
-      .from('corre_kit_pickups')
-      .select('*')
-      .eq('event_id', event.id)
-      .gte('ends_at', new Date().toISOString())
-      .order('starts_at')
-      .limit(4)
-      .then(unwrap);
-    return { pickups: pickups as KitPickup[] };
-  }, [event?.id]);
 
   const updates = useUpdates(event?.id, 6);
 
@@ -74,6 +60,17 @@ export default function HomeScreen() {
     );
   }
 
+  // anamnese obrigatória: até responder, o Início mostra só ela (em destaque) e o resto fica travado
+  if (anamnesePendente) {
+    return (
+      <Screen refreshing={false} onRefresh={() => reload()}>
+        {header}
+        {registrations.length > 1 ? <MyRaces registrations={registrations} activeId={active.event_id} /> : null}
+        <AnamneseDestaque />
+      </Screen>
+    );
+  }
+
   const today = training.scheduled.find((s) => isSameDay(s.date, new Date()));
   const next = today ?? training.scheduled.find((s) => s.date > new Date());
   const totalKm = training.workouts.reduce((a, w) => a + Number(w.distance_km), 0);
@@ -85,7 +82,6 @@ export default function HomeScreen() {
       onRefresh={() => {
         training.refresh();
         content.refresh();
-        allRaces.refresh();
         updates.refresh();
       }}>
       {header}
@@ -144,8 +140,6 @@ export default function HomeScreen() {
           <UpdatesList items={updates.items} seenAt={updates.seenAt} registrations={registrations} />
         </>
       ) : null}
-
-      <RaceNews posts={[]} pickups={allRaces.data?.pickups ?? []} registrations={registrations} />
 
       {/* Progresso */}
       <Card delay={100} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
@@ -211,8 +205,6 @@ export default function HomeScreen() {
 }
 
 
-const POST_LABEL = { news: 'Notícia', alert: 'Aviso', promo: 'Promoção', schedule: 'Programação' } as const;
-
 /** Todas as corridas em que a pessoa está associada */
 function MyRaces({ registrations, activeId }: { registrations: Registration[]; activeId: string }) {
   const { setActiveEventId } = useActiveEvent();
@@ -252,7 +244,7 @@ function MyRaces({ registrations, activeId }: { registrations: Registration[]; a
                   </Text>
                   <Text style={[font.h2, { color: '#fff' }]} numberOfLines={2}>{e.name}</Text>
                   <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 12, marginTop: 2 }}>
-                    {item.distance?.label ?? t('Distância a definir')} · {item.kit_picked_up ? t('Kit retirado ✓') : t('Kit pendente')}
+                    {item.distance?.label ?? t('Distância a definir')}
                   </Text>
                 </View>
               </LinearGradient>
@@ -261,72 +253,6 @@ function MyRaces({ registrations, activeId }: { registrations: Registration[]; a
         }}
       />
       <Muted style={{ fontSize: 11, marginBottom: 4 }}>{t('Toque para trocar de corrida · segure para abrir os detalhes')}</Muted>
-    </>
-  );
-}
-
-/** Publicações e retiradas de kit de TODAS as corridas associadas */
-function RaceNews({ posts, pickups, registrations }: { posts: Post[]; pickups: KitPickup[]; registrations: Registration[] }) {
-  const { setActiveEventId } = useActiveEvent();
-  const byId = new Map(registrations.map((r) => [r.event_id, r.event!]));
-  const multi = registrations.length > 1;
-  const open = (eventId: string) => {
-    setActiveEventId(eventId);
-    router.push('/event');
-  };
-  if (!posts.length && !pickups.length) return null;
-  return (
-    <>
-      {pickups.length ? (
-        <>
-          <SectionHeader title="Retirada de kits" />
-          {pickups.map((p, i) => {
-            const e = byId.get(p.event_id);
-            return (
-              <Card key={p.id} delay={i * 50} onPress={() => open(p.event_id)}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: alpha(colors.primary, 0.18), alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="cube" size={20} color={colors.primary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    {multi && e ? <Text style={[font.tiny, { color: colors.primary, fontSize: 10 }]}>{e.name}</Text> : null}
-                    <Text style={{ color: colors.text, fontWeight: '800' }}>{p.location_name}</Text>
-                    <Muted style={{ fontSize: 12 }}>
-                      {formatDate(p.starts_at, true)} · {formatTime(p.starts_at)} {t('às')} {formatTime(p.ends_at)}
-                    </Muted>
-                  </View>
-                </View>
-              </Card>
-            );
-          })}
-        </>
-      ) : null}
-
-      {posts.length ? (
-        <>
-          <SectionHeader title={multi ? 'Novidades das suas corridas' : 'Novidades da prova'} />
-          {posts.map((p, i) => {
-            const e = byId.get(p.event_id);
-            const c = p.type === 'alert' ? colors.warning : colors.primary;
-            return (
-              <Card key={p.id} delay={i * 60} style={p.type === 'alert' ? { borderColor: colors.warning } : undefined} onPress={() => open(p.event_id)}>
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  {p.image_url ? <Image source={p.image_url} style={{ width: 64, height: 64, borderRadius: 12 }} /> : null}
-                  <View style={{ flex: 1 }}>
-                    <Text style={[font.tiny, { color: c, fontSize: 10 }]}>
-                      {p.pinned ? '📌 ' : ''}
-                      {t(POST_LABEL[p.type])}
-                      {multi && e ? ` · ${e.name}` : ''}
-                    </Text>
-                    <Text style={[font.h3, { color: colors.text }]}>{p.title}</Text>
-                    {p.body ? <Muted numberOfLines={2} style={{ fontSize: 13 }}>{p.body}</Muted> : null}
-                  </View>
-                </View>
-              </Card>
-            );
-          })}
-        </>
-      ) : null}
     </>
   );
 }
