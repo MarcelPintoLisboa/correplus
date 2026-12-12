@@ -4,6 +4,8 @@ import { Platform } from 'react-native';
 
 import { t } from '@/i18n';
 
+import type { PontoTrajeto } from './trajeto';
+
 /**
  * Medição da distância do treino guiado pelo GPS do celular.
  *
@@ -39,14 +41,18 @@ export interface EstadoGps {
   simulado: boolean;
   /** pace do momento em s/km (null parado ou sem sinal) */
   paceAtual?: number | null;
+  /** quantos pontos o trajeto tem (muda quando o desenho precisa atualizar) */
+  pontos: number;
 }
 
-const estado: EstadoGps = { ativo: false, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false };
+const estado: EstadoGps = { ativo: false, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false, pontos: 0 };
 let ultimo: Ponto | null = null;
 let rejeitados = 0;
 let assinatura: Location.LocationSubscription | null = null;
 /** (horário, metros acumulados) dos últimos 60 s, para o pace do momento */
 let amostras: { t: number; m: number }[] = [];
+/** pontos aceitos do percurso (para o desenho do trajeto) */
+let trajeto: PontoTrajeto[] = [];
 
 /** Pace do momento (s/km) nos últimos ~30 s de corrida; null se parado ou sem dados */
 function paceAtual() {
@@ -82,6 +88,9 @@ function receber(locs: Location.LocationObject[]) {
     const p: Ponto = { lat: l.coords.latitude, lon: l.coords.longitude, t: l.timestamp, acc };
     if (!ultimo) {
       ultimo = p;
+      // começo do trajeto (ou recomeço depois da pausa): o trecho anterior não liga neste
+      trajeto.push({ lat: p.lat, lon: p.lon, t: p.t, m: estado.metros, quebra: true });
+      estado.pontos = trajeto.length;
       continue;
     }
     if (p.t <= ultimo.t) continue;
@@ -90,6 +99,7 @@ function receber(locs: Location.LocationObject[]) {
       // vários saltos seguidos: o ponto antigo é que estava errado, recomeça dele
       if (++rejeitados >= 5) {
         ultimo = p;
+        trajeto.push({ lat: p.lat, lon: p.lon, t: p.t, m: estado.metros, quebra: true });
         rejeitados = 0;
       }
       continue;
@@ -101,6 +111,8 @@ function receber(locs: Location.LocationObject[]) {
     amostras.push({ t: p.t, m: estado.metros });
     while (amostras.length && amostras[0].t < p.t - 60000) amostras.shift();
     ultimo = p;
+    trajeto.push({ lat: p.lat, lon: p.lon, t: p.t, m: estado.metros });
+    estado.pontos = trajeto.length;
   }
 }
 
@@ -126,7 +138,8 @@ export async function iniciarGps(segundoPlano: boolean): Promise<EstadoGps['modo
   const fg = await Location.requestForegroundPermissionsAsync().catch(() => null);
   if (fg?.status !== 'granted') return null;
 
-  Object.assign(estado, { ativo: true, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false });
+  Object.assign(estado, { ativo: true, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false, pontos: 0 });
+  trajeto = [];
   ultimo = null;
   rejeitados = 0;
   amostras = [];
@@ -186,4 +199,9 @@ export function pausarGps(pausado: boolean) {
 
 export function lerGps(): EstadoGps {
   return { ...estado, paceAtual: paceAtual() };
+}
+
+/** Pontos do percurso do treino atual (não altere o array devolvido) */
+export function lerTrajeto(): readonly PontoTrajeto[] {
+  return trajeto;
 }

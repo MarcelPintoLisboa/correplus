@@ -5,17 +5,19 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ParciaisKm, TrajetoGrafico } from '@/components/Trajeto';
 import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { EmptyState, IconButton, Loading, Muted, Screen, type IconName } from '@/components/ui';
 import { useTraining } from '@/hooks/useTraining';
 import { isEn, t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
-import { type EstadoGps, gpsSegundoPlanoLiberado, iniciarGps, lerGps, pararGps, pausarGps } from '@/lib/gps';
+import { type EstadoGps, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, pararGps, pausarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
 import { salvarResultado } from '@/lib/resultadoTreino';
+import { compactar, decimar } from '@/lib/trajeto';
 import { STEP_META } from '@/lib/steps';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, onColor, radius } from '@/theme';
@@ -73,6 +75,10 @@ function TreinoGuiado() {
   const r = useRef<Corrida>(novaCorrida());
   const vozRef = useRef(true);
   const faseRef = useRef<Fase>('pronto');
+  const { width: larguraTela } = useWindowDimensions();
+  const larguraGrafico = Math.min(larguraTela, 720) - 32;
+  // percurso para o desenho: reduzido e só recalculado a cada poucos pontos novos
+  const percurso = useMemo(() => decimar(lerTrajeto(), 400), [Math.floor(v.gps.pontos / 3), fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mudarFase = (f: Fase) => {
     faseRef.current = f;
@@ -296,7 +302,7 @@ function TreinoGuiado() {
     const g = lerGps();
     const gpsOk = !!g.modo && !g.simulado && st.metrosFim > 0;
     const km = gpsOk ? Math.round(st.metrosFim / 10) / 100 : s?.distance_km ?? null;
-    return { km, segundos: Math.max(1, Math.round(st.fim)), gps: gpsOk };
+    return { km, segundos: Math.max(1, Math.round(st.fim)), gps: gpsOk, trajeto: gpsOk ? compactar(lerTrajeto()) : null };
   }
 
   function registrar() {
@@ -383,6 +389,13 @@ function TreinoGuiado() {
               {medidoFim ? <Total label={t('Pace médio')} value={formatPace(e / kmTotal)} /> : null}
             </View>
             {gps.simulado ? <AvisoGps cor={colors.danger} icon="warning" texto={t('Localização simulada detectada: a distância do GPS não foi considerada.')} /> : null}
+            {medidoFim && percurso.length > 1 ? (
+              <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 10 }}>
+                <Muted style={{ fontSize: 12, fontWeight: '800' }}>{t('SEU PERCURSO')}</Muted>
+                <TrajetoGrafico pontos={percurso} largura={larguraGrafico} altura={240} />
+                <ParciaisKm pontos={percurso} cor={accent} />
+              </View>
+            ) : null}
 
             {toggleCheck && !s.workout && s.date.getTime() <= Date.now() + 6 * 86400000 ? (
               <Pressable
@@ -468,6 +481,13 @@ function TreinoGuiado() {
               <AvisoGps cor={colors.success} icon="navigate" texto={t('GPS ativo{p}. Pode bloquear o celular e guardar no bolso.', { p: gps.precisao ? ` (±${Math.round(gps.precisao)} m)` : '' })} />
             ) : null}
 
+            {/* Percurso desenhado em tempo real */}
+            {gps.modo && !gps.simulado ? (
+              <View style={{ marginTop: 14 }}>
+                <Muted style={{ fontSize: 12, fontWeight: '800', marginBottom: 6 }}>{t('SEU PERCURSO')}</Muted>
+                <TrajetoGrafico pontos={percurso} largura={larguraGrafico} altura={200} aoVivo />
+              </View>
+            ) : null}
             {prox ? (
               <View style={{ marginTop: 14 }}>
                 <Muted style={{ fontSize: 12, fontWeight: '800', marginBottom: 6 }}>{t('A SEGUIR')}</Muted>

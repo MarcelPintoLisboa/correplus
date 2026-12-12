@@ -8,6 +8,7 @@ import { captureRef } from 'react-native-view-shot';
 
 import { BackHeader } from '@/components/Header';
 import { instagramHandle, MAX_SPONSORS_NO_POST, ShareCard, type ShareCardRef, type ShareMetric } from '@/components/ShareCard';
+import { PercursoSalvo } from '@/components/Trajeto';
 import { Card, Chip, FadeIn, GradientButton, IconButton, Loading, Muted, Screen, SectionHeader } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { api } from '@/lib/api';
@@ -257,6 +258,14 @@ export default function WorkoutShare() {
         <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '700', marginBottom: 6 }}>{t('LEGENDA (copiada automaticamente)')}</Text>
         <Text style={{ color: colors.text }}>{caption}</Text>
       </Card>
+
+      {/* percurso do GPS (treino feito pelo treino guiado) */}
+      {workout.trajeto ? (
+        <>
+          <SectionHeader title="Percurso" />
+          <PercursoSalvo trajeto={workout.trajeto} cor={accent} />
+        </>
+      ) : null}
       <View style={{ height: 30 }} />
     </Screen>
   );

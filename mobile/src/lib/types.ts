@@ -147,8 +147,10 @@ export interface Workout {
   is_race: boolean;
   shared_instagram: boolean;
   /** manual | apple_health | health_connect | strava */
-  source?: 'manual' | 'apple_health' | 'health_connect' | 'strava';
+  source?: 'manual' | 'apple_health' | 'health_connect' | 'strava' | 'gps';
   external_id?: string | null;
+  /** percurso medido pelo GPS no treino guiado (ver lib/trajeto) */
+  trajeto?: import('./trajeto').TrajetoSalvo | null;
   max_hr?: number | null;
   calories?: number | null;
 }

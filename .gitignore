@@ -1,2 +1,5 @@
 
 supabase/.temp/
+
+# migração: dados exportados dos usuários
+supabase/migracao/saida/

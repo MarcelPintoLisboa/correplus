@@ -1530,4 +1530,13 @@ export const en: Record<string, string> = {
   // check: motivo real do erro
   'Só dá para marcar treinos de hoje, de dias anteriores ou da próxima semana.': 'You can only mark workouts from today, earlier days or the coming week.',
   'Confira a conexão e tente de novo. ({m})': 'Check your connection and try again. ({m})',
+  // desenho do trajeto
+  'SEU PERCURSO': 'YOUR ROUTE',
+  'O desenho do percurso aparece assim que o GPS registrar os primeiros metros.': 'The route drawing appears as soon as the GPS records the first meters.',
+  Largada: 'Start',
+  'rápido': 'fast',
+  lento: 'slow',
+  'Você': 'You',
+  Chegada: 'Finish',
+  'Pace de cada km (min/km). Em verde, o km mais rápido.': 'Pace for each km (min/km). In green, your fastest km.',
 };

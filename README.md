@@ -64,7 +64,7 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 21. Cole `supabase/migrations/20261201000024_corre_whatsapp.sql` e clique em **Run**. Ele criava o histórico dos lembretes de kit pelo WhatsApp (recurso removido; o arquivo fica para manter a ordem).
 22. Edge Functions: publique de novo a de boas-vindas (`supabase functions deploy st-boas-vindas`) e apague a do Strava (`supabase functions delete st-strava`).
 23. Cole `supabase/migrations/20261212000029_corre_plano_ia.sql` e clique em **Run**. Ele prepara o **plano de treino montado pela IA** a partir da anamnese (veja a seção "Plano de treino pela IA").
-24. Cole `supabase/migrations/20261212000030_corre_sem_kits.sql` e clique em **Run**. Os **kits saíram do app**: nenhuma corrida exige mais o código do kit e as retiradas de kit saem das atualizações. As tabelas e os dados de kit continuam no banco. Se a função `corre-whatsapp-kit` estiver publicada, apague: `npx supabase functions delete corre-whatsapp-kit --project-ref eoowbybfrbmjxcjfniuu`.
+24. Cole `supabase/migrations/20261212000030_corre_sem_kits.sql` e clique em **Run**. Os **kits saíram do app**: nenhuma corrida exige mais o código do kit e as retiradas de kit saem das atualizações. As tabelas e os dados de kit continuam no banco. Se a função `corre-whatsapp-kit` estiver publicada, apague: `npx supabase functions delete corre-whatsapp-kit --project-ref gchvpknsxvxozbfmsplf`.
 25. Cole `supabase/migrations/20261212000031_corre_verificador.sql` e clique em **Run**. Cria a **Verificação da corrida** (Admin → corrida): o sistema confere cadastro, acesso dos corredores, planos de treino e triagem de saúde e mostra o que resolver. Também garante no banco: não se publica corrida com data passada, e quem está com a triagem de saúde bloqueada não vê plano nenhum (nem o geral).
 26. Cole `supabase/migrations/20261212000032_corre_checks_treino.sql` e clique em **Run**. O corredor marca com um toque (✓) os treinos do plano que conseguiu fazer, sem precisar registrar foto, km e tempo. O check conta no progresso do plano, mas não entra no km, nos gráficos nem no ranking.
 27. Sem migration: o **treino guiado por voz** (botão **"Iniciar treino"** no card do treino de hoje, no Início e na aba Treino, e na tela do treino) usa os módulos nativos `expo-speech`, `expo-keep-awake`, `expo-location` e `expo-task-manager`, então precisa de um **build novo** do app (APK/IPA). Na largada, a voz diz o roteiro do treino; em cada etapa diz o que fazer agora (ex.: "Acelere por 400 metros, mantenha o ritmo de 4 e 50") e qual é o próximo passo, e avisa de novo 10 segundos (ou 100 metros) antes de trocar. O **GPS do celular mede a distância**, também com o celular bloqueado no bolso: as etapas por distância (ex.: tiros de 400 m) terminam quando o corredor completa a distância de verdade, e a voz avisa cada quilômetro com o tempo do último km. Pontos imprecisos, saltos de GPS e localização simulada (app de GPS falso) não contam. Sem a permissão de localização, o treino segue só pelo tempo. No iPhone, a voz não toca com a chave do silencioso ligada.
@@ -72,6 +72,7 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
     - **Google Play:** o app agora pede a localização "o tempo todo". No Play Console, em *Conteúdo do app → Permissões de localização*, preencha a declaração de **localização em segundo plano**: o uso é "medir a distância e o ritmo do treino de corrida guiado com o celular bloqueado". A Google pede um **vídeo curto** mostrando o aviso de localização do app (aparece ao tocar em "Começar treino com voz") e o treino medindo com a tela bloqueada. Sem essa declaração, a atualização é recusada.
     - **App Store:** na revisão, explique que a localização em segundo plano e o áudio em segundo plano servem ao treino guiado por voz com GPS.
 29. Cole `supabase/migrations/20261212000034_corre_check_adiantado.sql` e clique em **Run**. O check "Marcar como feito no plano" passa a aceitar treinos adiantados (com data até 6 dias à frente), para quem faz hoje pelo treino guiado o treino de outro dia. O resultado do treino guiado (distância e tempo) fica guardado no celular por 2 dias, e o registro daquele treino abre já preenchido por qualquer caminho (fim do treino guiado ou atalho "Registrar").
+30. Cole `supabase/migrations/20261212000035_corre_trajeto_treino.sql` e clique em **Run**. O treino guiado desenha o **percurso** do corredor pelo GPS (sem mapa ao fundo): o caminho no formato real, colorido pelo ritmo (verde mais rápido, vermelho mais lento), com a largada, a chegada e a marca de cada km, mais o pace de cada km. Aparece durante o treino (se desenhando em tempo real), no resumo do fim e no treino registrado (o percurso é salvo na coluna `trajeto`, até ~800 pontos).
 
 > Banco novo: rode 0001 → 0002 → … → 0015 e depois o 0019, o 0020, o 0021, o 0022, o 0023 e o 0024 (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
@@ -186,7 +187,7 @@ Quando o gestor associa um corredor a uma corrida, o app chama a Edge Function `
    - `RESEND_API_KEY` = a chave do Resend
    - `EMAIL_FROM` = o remetente no domínio verificado (ex.: `corridas@streetrunning.com.br`)
 3. Em **Edge Functions → Deploy a new function → Via editor**, use o nome `st-boas-vindas` e cole os arquivos de `supabase/functions/st-boas-vindas/` (`index.ts` e `template.ts`).
-   Ou pelo terminal: `npx supabase login` e depois `npx supabase functions deploy st-boas-vindas --project-ref eoowbybfrbmjxcjfniuu`.
+   Ou pelo terminal: `npx supabase login` e depois `npx supabase functions deploy st-boas-vindas --project-ref gchvpknsxvxozbfmsplf`.
 4. Associe um corredor em **Admin → Corredores da corrida**. O alerta confirma se o e-mail foi enviado.
 
 ## Plano de treino pela IA (opcional)
@@ -202,7 +203,7 @@ Enquanto a chave da IA não estiver configurada, a opção aparece como **"Monta
 1. Crie a conta em **console.anthropic.com**, adicione créditos em **Billing** e crie uma chave em **API Keys**.
 2. Rode a migração `20261212000029_corre_plano_ia.sql` (passo 23 acima).
 3. Supabase → **Edge Functions → Secrets**: crie `ANTHROPIC_API_KEY` com a chave. Opcionais: `CORRE_IA_MODELO` (padrão `claude-opus-5-5`) e `CORRE_IA_ESFORCO` (`low`, `medium` ou `high`; padrão `medium`).
-4. Publique a função: `npx supabase functions deploy corre-plano-ia --project-ref eoowbybfrbmjxcjfniuu`.
+4. Publique a função: `npx supabase functions deploy corre-plano-ia --project-ref gchvpknsxvxozbfmsplf`.
 
 Não precisa publicar uma versão nova do app para ligar ou desligar a IA: o app pergunta à função se a chave existe.
 

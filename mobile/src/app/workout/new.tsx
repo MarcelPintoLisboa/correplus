@@ -11,6 +11,7 @@ import { DateTimeFields } from '@/components/DateTimeFields';
 import { formatPace, parseDateTimeBR, parseDuration, toDateInputBR, toTimeInput } from '@/lib/format';
 import { relogio } from '@/lib/guiado';
 import { lerResultado, limparResultado } from '@/lib/resultadoTreino';
+import type { TrajetoSalvo } from '@/lib/trajeto';
 import { supabase } from '@/lib/supabase';
 import { pickImage, uploadImage } from '@/lib/upload';
 import { useAuth } from '@/providers/AuthProvider';
@@ -38,12 +39,18 @@ export default function NewWorkout() {
   const [km, setKm] = useState(params.km ? kmTexto(params.km) : '');
   const [time, setTime] = useState(params.tempo ?? '');
 
-  // aberto sem o resultado (atalho "Registrar" da sessão, voltou depois…): usa o último treino guiado da sessão
+  // percurso do GPS do treino guiado (salvo junto com o treino para o desenho do trajeto)
+  const [trajeto, setTrajeto] = useState<TrajetoSalvo | null>(null);
+
+  // último treino guiado da sessão: traz o percurso e, se o registro abriu sem o resultado
+  // (atalho "Registrar" da sessão, voltou depois…), preenche a distância e o tempo
   useEffect(() => {
-    if (!params.sessionId || (params.km && params.tempo)) return;
+    if (!params.sessionId) return;
     let vivo = true;
     lerResultado(params.sessionId).then((r) => {
       if (!vivo || !r) return;
+      setTrajeto(r.trajeto ?? null);
+      if (params.km && params.tempo) return;
       const kmR = r.km != null ? String(r.km) : '';
       const tempoR = relogio(r.segundos);
       setMedido({ km: kmR, tempo: tempoR, gps: r.gps });
@@ -77,10 +84,10 @@ export default function NewWorkout() {
     setSaving(true);
     try {
       const photoUrl = photo ? await uploadImage(photo.uri, 'workouts', photo.mime) : null;
-      const inserir = (fonte: { source?: 'gps' }) => supabase
+      const inserir = (extra: { source?: 'gps'; trajeto?: TrajetoSalvo }) => supabase
         .from('corre_workouts')
         .insert({
-          ...fonte,
+          ...extra,
           user_id: session!.user.id,
           event_id: event?.id ?? null,
           session_id: params.sessionId || null,
@@ -95,9 +102,12 @@ export default function NewWorkout() {
         })
         .select('id')
         .single();
-      let { data, error } = await inserir(salvaComoGps ? { source: 'gps' } : {});
-      // banco ainda sem a migration 0033 (source 'gps' não aceito): salva como manual
-      if (error && salvaComoGps && error.code === '23514') ({ data, error } = await inserir({}));
+      const extra = { ...(salvaComoGps ? { source: 'gps' as const } : {}), ...(trajeto ? { trajeto } : {}) };
+      let { data, error } = await inserir(extra);
+      // banco sem as migrations novas (source 'gps' recusado = 0033; coluna trajeto inexistente = 0035):
+      // salva o treino mesmo assim, sem o que o banco ainda não aceita
+      if (error && trajeto && (error.code === 'PGRST204' || error.code === '42703')) ({ data, error } = await inserir(salvaComoGps ? { source: 'gps' } : {}));
+      if (error && error.code === '23514') ({ data, error } = await inserir({}));
       if (error || !data) throw error ?? new Error(t('Erro ao salvar'));
       if (params.sessionId) limparResultado(params.sessionId);
       router.replace(`/workout/${data.id}?fresh=1`);

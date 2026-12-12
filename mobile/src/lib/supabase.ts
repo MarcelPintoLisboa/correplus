@@ -6,8 +6,8 @@ import { AppState, Platform } from 'react-native';
 // A chave anon/publishable é pública por natureza (vai dentro do app): a segurança fica nas
 // regras RLS do banco. NUNCA coloque aqui a chave service_role/secret.
 // O .env (EXPO_PUBLIC_*) só é necessário para apontar para OUTRO projeto Supabase.
-const DEFAULT_URL = 'https://eoowbybfrbmjxcjfniuu.supabase.co';
-const DEFAULT_ANON_KEY = 'sb_publishable_n5kj7FP4nEklOtYOt5GgKw_GpRUXs_t';
+const DEFAULT_URL = 'https://gchvpknsxvxozbfmsplf.supabase.co';
+const DEFAULT_ANON_KEY = 'sb_publishable_6_fP7bHC-6c32o7EA5VnjA_BOh3Em1Q';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL || DEFAULT_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || DEFAULT_ANON_KEY;

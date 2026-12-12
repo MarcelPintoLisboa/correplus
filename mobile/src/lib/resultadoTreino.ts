@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import type { TrajetoSalvo } from './trajeto';
+
 /**
  * Resultado do último treino guiado de cada sessão do plano, guardado no celular.
  * O registro do treino (workout/new) usa para já abrir com a distância e o tempo
@@ -9,6 +11,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export interface ResultadoTreino {
   km: number | null;
   segundos: number;
+  /** percurso do GPS (vai junto para o treino registrado) */
+  trajeto?: TrajetoSalvo | null;
   /** distância medida pelo GPS */
   gps: boolean;
   em: number;
