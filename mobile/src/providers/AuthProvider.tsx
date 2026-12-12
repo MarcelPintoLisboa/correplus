@@ -137,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) throw new Error(translateAuthError(error.message));
       // com a confirmação ligada, um e-mail que já tem conta volta sem identidades
       if (data.user && data.user.identities?.length === 0) throw new Error(translateAuthError('already registered'));
+      ultimoReenvio = Date.now(); // o cadastro já enviou o primeiro e-mail
       return { needsConfirmation: !data.session };
     },
     async signOut() {
@@ -156,9 +157,17 @@ export function useAuth() {
 /** Endereço para onde o link de confirmação leva (precisa estar em Auth → URL Configuration → Redirect URLs) */
 export const CONFIRM_REDIRECT = 'streetrunning://email-confirmado';
 
-/** Reenvia o e-mail de confirmação do cadastro */
+/** quando foi pedido o último reenvio (cada reenvio gera um link novo e anula os anteriores) */
+let ultimoReenvio = 0;
+
+/** Reenvia o e-mail de confirmação do cadastro (no máximo um a cada 60 s) */
 export async function resendConfirmation(email: string) {
+  const espera = Math.ceil((ultimoReenvio + 60_000 - Date.now()) / 1000);
+  if (espera > 0) throw new Error(t('Já enviamos um e-mail agora há pouco. Use o último que chegou ou aguarde {s} s para pedir outro.', { s: espera }));
+  ultimoReenvio = Date.now();
   const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: CONFIRM_REDIRECT } });
+  // o servidor de e-mail às vezes demora e a resposta volta com erro de tempo, mas o e-mail sai
+  if (error && /timeout|deadline|504|fetch/i.test(error.message)) return;
   if (error) throw new Error(translateAuthError(error.message));
 }
 

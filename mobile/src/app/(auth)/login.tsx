@@ -7,7 +7,7 @@ import { AuthHero } from '@/components/AuthHero';
 import { FadeIn, GradientButton, Input } from '@/components/ui';
 import { biometriaDisponivel, confirmarBiometria, emailComBiometria, lerComBiometria, removerBiometria, salvarBiometria } from '@/lib/biometria';
 import { supabase } from '@/lib/supabase';
-import { LoginError, resendConfirmation, useAuth } from '@/providers/AuthProvider';
+import { CONFIRM_REDIRECT, LoginError, resendConfirmation, useAuth } from '@/providers/AuthProvider';
 import { alpha, colors } from '@/theme';
 import { t } from '@/i18n';
 
@@ -117,7 +117,7 @@ export default function LoginScreen() {
             titulo: t('Reenviar e-mail'),
             onPress: () =>
               resendConfirmation(email)
-                .then(() => setAviso({ tipo: 'ok', texto: t('E-mail reenviado 📩 Confira sua caixa de entrada e o spam.') }))
+                .then(() => setAviso({ tipo: 'ok', texto: t('E-mail reenviado 📩 Use o link do e-mail mais recente: os anteriores deixam de valer.') }))
                 .catch((er) => setAviso({ tipo: 'erro', texto: (er as Error).message })),
           },
         });
@@ -136,7 +136,7 @@ export default function LoginScreen() {
       return;
     }
     setAviso(null);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: CONFIRM_REDIRECT });
     setAviso(error ? { tipo: 'erro', texto: error.message } : { tipo: 'ok', texto: t('Enviamos um link de recuperação para seu e-mail.') });
   }
 

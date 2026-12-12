@@ -1756,4 +1756,17 @@ export const en: Record<string, string> = {
   'Tiros por tempo: velocidade com resistência': 'Timed intervals: speed endurance',
   'Treino de ritmo longo': 'Long tempo run',
   'Longão {d} com blocos no ritmo de prova': 'Long run {d} with race-pace blocks',
+  // link de confirmação do e-mail
+  'Este link venceu ou foi substituído por um e-mail mais novo. Use sempre o último e-mail que recebeu, ou peça outro na tela de entrar.': 'This link has expired or was replaced by a newer email. Always use the latest email you received, or request another one on the sign-in screen.',
+  'E-mail confirmado! Entrando…': 'Email confirmed! Signing in…',
+  'Confirmando seu e-mail…': 'Confirming your email…',
+  'Link inválido': 'Invalid link',
+  'Não foi possível confirmar o e-mail.': 'We could not confirm your email.',
+  'O link não funcionou': "The link didn't work",
+  'Ir para entrar': 'Go to sign in',
+  'Crie sua nova senha': 'Create your new password',
+  'Você entrou pelo link do e-mail. Agora defina a senha nova em "Alterar senha".': 'You signed in with the email link. Now set your new password under "Change password".',
+  'Já enviamos um e-mail agora há pouco. Use o último que chegou ou aguarde {s} s para pedir outro.': 'We just sent you an email. Use the latest one you received or wait {s} s to request another.',
+  'Confira a caixa de entrada e o spam. Use o link do e-mail mais recente: os anteriores deixam de valer.': 'Check your inbox and spam folder. Use the link in the most recent email: earlier ones stop working.',
+  'E-mail reenviado 📩 Use o link do e-mail mais recente: os anteriores deixam de valer.': 'Email resent 📩 Use the link in the most recent email: earlier ones stop working.',
 };

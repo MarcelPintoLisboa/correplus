@@ -43,7 +43,7 @@ export default function SignupScreen() {
     setResending(true);
     try {
       await resendConfirmation(sentTo);
-      Alert.alert(t('E-mail reenviado 📩'), t('Confira sua caixa de entrada e o spam.'));
+      Alert.alert(t('E-mail reenviado 📩'), t('Confira a caixa de entrada e o spam. Use o link do e-mail mais recente: os anteriores deixam de valer.'));
     } catch (e) {
       Alert.alert(t('Não foi possível reenviar'), (e as Error).message);
     } finally {
