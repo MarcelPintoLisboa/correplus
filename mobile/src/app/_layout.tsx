@@ -76,6 +76,7 @@ function RootNavigator() {
       <Stack.Screen name="profile" />
       <Stack.Screen name="updates" />
       <Stack.Screen name="ranking" />
+      <Stack.Screen name="acumulado" />
       <Stack.Screen name="session/[id]" />
       <Stack.Screen name="guiado/[id]" options={{ gestureEnabled: false }} />
       <Stack.Screen name="anamnese" options={modal} />

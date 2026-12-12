@@ -1,0 +1,179 @@
+# Jornada do corredor no Corre+
+
+Como um corredor usa o app, do convite até o dia da prova, e onde fica cada passo no código.
+As telas estão em `mobile/src/app` (Expo Router: cada arquivo é uma rota).
+
+```
+Convite / cadastro → confirma e-mail → login → associado a uma corrida
+   → anamnese (obrigatória) → plano de treino pessoal
+   → treina (guiado por voz + GPS) → registra → publica (Instagram / mural)
+   → acompanha evolução e acumulado → ranking → dia da prova → corrida encerra
+```
+
+---
+
+## 1. Entrada no app
+
+| Passo | O que o corredor vê | Código |
+|---|---|---|
+| Cadastro | Nome, e-mail, telefone e senha. A conta só passa a valer depois de clicar no link do e-mail. | `app/(auth)/signup.tsx` |
+| Confirmação | O link do e-mail abre o app em `streetrunning://email-confirmado`. | `app/(auth)/email-confirmado.tsx` |
+| Login | E-mail e senha. Depois do primeiro login, pode guardar a entrada com Face ID ou digital. | `app/(auth)/login.tsx` |
+| Senha provisória | Quem foi cadastrado pelo organizador entra com uma senha provisória e precisa criar a própria. | `components/ForcePasswordChange.tsx` |
+
+A cada login, o banco roda `corre_minha_conta`. Essa função:
+- confere se o e-mail foi confirmado;
+- cria o cadastro em `corre_usuarios` ou liga a conta ao cadastro que o admin já tinha feito pelo e-mail;
+- devolve a situação da conta: `ok`, `nao_confirmado` ou `desativado`.
+
+## 2. Associação a uma corrida
+
+O corredor só usa o app dentro de uma corrida, e quem associa é o organizador (Admin → Inscrições).
+
+- **Ainda sem corrida:** o Início mostra o que o app oferece e avisa que falta o organizador fazer a associação (`components/RaceOnboarding.tsx`).
+- **Mais de uma corrida:** o corredor escolhe qual está ativa pelo seletor de corrida (`components/RaceSwitcher.tsx`). Planos, treinos, mural e ranking seguem a corrida escolhida.
+- **Fim do acesso:** a corrida fecha algumas horas depois da largada, conforme `acesso_horas_apos`. Depois disso, ela vai para "corridas encerradas" (`components/ClosedRaces.tsx`, `lib/raceAccess.ts`).
+
+## 3. Anamnese (obrigatória)
+
+Enquanto a anamnese não é respondida, as abas Treino, Evolução, Stories e Corrida ficam com cadeado. O Início mostra só o convite para responder (`components/AnamneseObrigatoria.tsx`).
+
+A anamnese tem 5 etapas (`app/anamnese.tsx`, `lib/anamnese.ts`):
+1. **Objetivo**: distância e meta na prova.
+2. **Saúde e segurança**: triagem de saúde.
+   - Respostas que pedem avaliação médica, ou respondidas com "Não sei", **bloqueiam o plano** até a triagem ser liberada.
+   - A organização da corrida vê as respostas.
+3. **Rotina**: dias e minutos disponíveis.
+4. **Experiência**: histórico de corrida.
+5. **Revisão**: confere as respostas e escolhe como montar o plano: pela IA (função `corre-plano-ia`) ou pelo gerador automático do app.
+
+O resultado é um **plano de treino pessoal**, semana a semana, até o dia da prova.
+
+## 4. Início e plano de treino
+
+- **Início** (`app/(tabs)/index.tsx`):
+  - treino de hoje ou o próximo;
+  - contagem até a prova;
+  - totais de treinos e km;
+  - dicas dos treinadores;
+  - parceiros da prova;
+  - atualizações da corrida.
+- **Treino** (`app/(tabs)/training.tsx`):
+  - o plano por semana;
+  - quantos treinos já chegaram e quantos foram feitos.
+
+  Cada sessão aparece num cartão (`components/SessionCard.tsx`), e o treino de hoje tem o botão **Iniciar treino**.
+- **Sessão** (`app/session/[id].tsx`):
+  - etapas do treino (aquecimento, blocos, desaquecimento), ritmo alvo e dicas;
+  - atalhos para registrar, ver dicas e ver o plano;
+  - **Marcar como feito no plano**, que vale para treinos até 6 dias à frente.
+
+## 5. Treino guiado (voz + GPS)
+
+`app/guiado/[id].tsx`, com a lógica em `lib/guiado.ts` e `lib/gps.ts`.
+
+1. **Começar treino com voz.** O app pede a localização. Com "Permitir o tempo todo", o GPS mede a distância mesmo com o celular bloqueado no bolso.
+2. **Durante o treino:**
+   - a tela mostra a distância percorrida em tempo real, o pace atual e o pace médio;
+   - mostra também a etapa atual, com tempo ou distância restante, e o **desenho do percurso**;
+   - a voz anuncia cada etapa, o que vem a seguir, a metade da etapa, os últimos 100 m ou 10 s e o tempo de cada km.
+3. **Controles:**
+   - pausar ou continuar;
+   - pular a etapa;
+   - encerrar;
+   - **reiniciar do zero**: pelo botão quando o treino está pausado, ou ao tocar em parar.
+4. **Fim:**
+   - mostra tempo, distância do GPS, pace médio, o percurso desenhado com as cores do ritmo e as parciais por km;
+   - **Fazer de novo** volta ao começo e descarta o resultado não registrado;
+   - **Registrar este treino** abre o registro já preenchido.
+
+O GPS descarta leituras imprecisas e saltos impossíveis. Localização simulada (app de GPS falso) é detectada e a distância não conta.
+
+## 6. Registro do treino
+
+`app/workout/new.tsx`
+
+- Distância, tempo e percurso vêm **preenchidos** pelo treino guiado, e o corredor pode editar.
+- **Origem do treino:**
+  - se ninguém editar, o treino fica marcado como medido por GPS (`source = 'gps'`);
+  - se editar, passa a contar como registro manual.
+- **Campos:** título, foto, sensação e anotações.
+- **Salvar e gerar post** leva ao post do treino.
+
+Também dá para registrar sem o treino guiado (Evolução → **+ Treino**), digitando os dados do relógio ou de outro app.
+
+Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de novo**. O registro antigo continua salvo.
+
+## 7. Post do treino
+
+`app/workout/[id].tsx` e a arte em `components/ShareCard.tsx`.
+
+- **Arte 9:16:**
+  - foto, distância, tempo e pace;
+  - gráfico da evolução (pace ou km acumulados);
+  - logo da corrida, contagem até a prova e patrocinadores.
+
+  Cada item pode ser ligado ou desligado.
+- **Publicar nos Stories:** abre o Instagram direto no editor. Os @ dos patrocinadores vão copiados para marcar.
+- **Também dá para:**
+  - postar no Feed ou em outro app;
+  - salvar na galeria (a legenda é copiada);
+  - **publicar no mural da corrida**.
+- **Percurso:** treinos feitos com GPS mostram o percurso desenhado.
+
+## 8. Evolução e acumulado
+
+- **Evolução** (`app/(tabs)/results.tsx`):
+  - totais (km, tempo, treinos, melhor pace, pace médio, mais longo);
+  - gráfico de pace, km acumulados ou distância;
+  - km por semana;
+  - histórico de treinos.
+- **Acumulado** (`app/acumulado.tsx`, cálculo em `lib/acumulado.ts`, arte em `components/AcumuladoCard.tsx`). Abre pelo botão **Ver e publicar acumulado**.
+  - **Período:** últimos 7 dias, últimos 30 dias ou desde o início.
+  - **Indicadores:**
+    - km total, tempo e treinos;
+    - pace médio (ponderado pela distância) e melhor pace (treinos de 1 km ou mais);
+    - treino mais longo;
+    - dias ativos, maior sequência de dias seguidos e média semanal;
+    - elevação, calorias e provas, quando houver.
+  - **Arte:** formato Stories (9:16) ou Feed (4:5), com foto opcional.
+  - **Publicar:** nos Stories, no Feed ou outro app, na galeria ou no **mural da corrida**. A legenda com o resumo é copiada.
+
+## 9. Comunidade, ranking e corrida
+
+- **Stories, o mural da corrida** (`app/(tabs)/community.tsx`):
+  - só quem está na mesma corrida vê;
+  - os corredores publicam fotos, treinos e o acumulado, curtem e comentam.
+- **Ranking** (`app/ranking.tsx`, `components/PostRanking.tsx`):
+  - posição pela quantidade de **treinos postados**, no Instagram ou no mural;
+  - a função no banco é `corre_ranking_postagens`;
+  - posts de acumulado não contam, porque não são de um treino.
+- **Corrida** (`app/(tabs)/event.tsx`): informações, percurso e mural da prova.
+- **Outras telas:**
+  - **Atualizações** (`app/updates.tsx`): o que mudou na corrida;
+  - **Dicas** (`app/tips.tsx`);
+  - **Patrocinadores** (`app/sponsors.tsx`): ofertas, cupons e materiais.
+- **Perfil** (`app/profile.tsx`): dados, foto, @ do Instagram (que vai nas artes), senha, biometria, tema e idioma.
+
+## 10. Dia da prova e depois
+
+- O plano termina com a sessão **DIA DA PROVA 🏁**. A prova pode ser registrada como treino marcado como prova.
+- Depois da largada, a corrida fecha automaticamente no prazo configurado. O agendamento `corre_fechar_corridas` roda a cada hora.
+- A corrida passa para "encerradas", e o corredor continua com o histórico dele.
+
+---
+
+### Onde ficam os dados
+
+| O quê | Tabela |
+|---|---|
+| Cadastro do corredor | `corre_usuarios` |
+| Associação à corrida | `corre_registrations` |
+| Anamnese | `corre_anamneses` |
+| Plano e sessões | `corre_training_plans`, `corre_training_sessions` |
+| Check "feito no plano" | `corre_treinos_feitos` |
+| Treinos registrados (com `trajeto` do GPS) | `corre_workouts` |
+| Mural (posts, curtidas, comentários) | `corre_community_posts`, `corre_community_likes`, `corre_community_comments` |
+| Fotos | bucket `corre_media` (Storage) |
+
+Banco: projeto Supabase `gchvpknsxvxozbfmsplf`. A migração está descrita em `supabase/migracao/README.md`.

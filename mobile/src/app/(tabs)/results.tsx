@@ -92,6 +92,8 @@ function ResultsScreen() {
             </Text>
           </View>
         ) : null}
+        {/* acumulado por período, com arte para publicar */}
+        <GradientButton title="Ver e publicar acumulado" icon="share-social" variant="ghost" colorsPair={[accent, accent2]} onPress={() => router.push('/acumulado')} style={{ marginTop: 14 }} />
       </Card>
 
       <Card delay={120}>

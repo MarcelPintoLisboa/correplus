@@ -2,6 +2,8 @@
 
 App para organizadores de corrida e participantes, feito com **Expo (React Native)** e **Supabase**.
 
+Passo a passo de como o corredor usa o app, tela por tela: [docs/JORNADA-DO-CORREDOR.md](docs/JORNADA-DO-CORREDOR.md).
+
 | Corredor | Administrador (organiza as corridas) |
 |---|---|
 | Cria conta e é associado à corrida pelo organizador | **Controle de acesso** (`corre_usuarios`): cadastra administradores pelo e-mail, ativa e desativa acessos |
