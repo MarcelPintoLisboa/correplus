@@ -13,6 +13,7 @@ import { t } from '@/i18n';
 
 import { DAY_JS, list, targetKm, type Answers } from './anamnese';
 import { formatKm, formatPace } from './format';
+import { CATALOGO_PADRAO, num as parametro, opcoes, type PerfilTreino, type TreinoCatalogo } from './treinosCatalogo';
 import type { RunnerLevel, SessionStep, SessionType } from './types';
 
 export interface GeneratedSession {
@@ -37,8 +38,8 @@ export interface GeneratedPlan {
 
 /** fase do ciclo de treino */
 type Fase = 'base' | 'build' | 'specific';
-/** treinos de qualidade do catálogo (ritmo = ritmo contínuo) */
-type Qualidade = 'fartlek' | 'subidas' | 'progressivo' | 'acel' | 'curtos' | 'longos' | 'ritmo' | 'blocos' | 'prova';
+
+/* (a lista de treinos possíveis está no catálogo: lib/treinosCatalogo + tabela corre_treinos_catalogo) */
 
 const s = (v: Answers[string]) => (typeof v === 'string' ? v : '');
 const num = (v: Answers[string]) => Number(s(v).replace(',', '.')) || 0;
@@ -53,7 +54,7 @@ function parseHms(v: string) {
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
 }
 
-export function generatePlan(a: Answers, raceDateIso: string, now = new Date()): GeneratedPlan {
+export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), catalogo: TreinoCatalogo[] = CATALOGO_PADRAO): GeneratedPlan {
   const dist = targetKm(a);
   const freq = clamp(Number(s(a.frequency)) || 3, 1, 7);
   const chosenDays = list(a.days).filter((d) => d in DAY_JS);
@@ -118,7 +119,6 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date()):
   /** quer completar / começar: qualidade leve, sem tiros duros */
   const finishGoal = !speedGoal && !distGoal;
   const surface = s(a.surface);
-  const onTrack = surface === 'Pista';
   const onTreadmill = surface === 'Esteira';
   /** lesão que já passou: progressão mais cautelosa e força para prevenir */
   const injuryHistory = a.injury === 'Sim' && a.injuryState === 'Resolvida';
@@ -226,33 +226,37 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date()):
         session = longSession(w, day, r1(Math.max(2, Math.min(longKm, capKm))), fase, isCutback || isTaper);
       } else if (qualityDays.includes(day)) {
         session = qualitySession(w, day, avail, qualityKm, fase, qualityDays.indexOf(day), isCutback || isTaper);
-      } else if (!raceDay && freq >= 4 && hardDows.has(dowOf(day) - 1)) {
+      } else if (!raceDay && freq >= 4 && hardDows.has(dowOf(day) - 1) && linhaLeve('regenerativo', fase, w)) {
         // dia seguinte a um treino forte: regenerativo, mais curto e mais lento
-        const km = r1(clamp(easyKmEach * 0.7, 2, Math.min(6, capKm)));
-        session = mk(w, day, 'recovery', km, easy + 30, easy + 60,
+        const r = linhaLeve('regenerativo', fase, w)!;
+        const km = r1(clamp(easyKmEach * parametro(r, 'fator', 0.7), 2, Math.min(parametro(r, 'km_max', 6), capKm)));
+        session = mk(w, day, r.tipo, km, easy + 30, easy + 60,
           byTime ? t('{n} min regenerativo', { n: Math.round((km * (easy + 45)) / 60) }) : t('Regenerativo de {km}', { km: kmLabel(km) }),
-          t('Treino regenerativo'),
+          t(r.descricao),
           [{ kind: 'run', title: t('{km} bem devagar', { km: kmLabel(km) }), distance_km: km, pace: range(easy + 30, easy + 60), note: t('Bem mais lento que o normal: o objetivo é soltar as pernas e recuperar do treino de ontem.') }]);
       } else {
         const base = raceDay ? clamp(dist * 0.3, 2, 5) : easyKmEach;
         const km = r1(Math.max(2, Math.min(base, capKm)));
         // uma rodagem por semana ganha acelerações curtas (técnica e economia de corrida)
-        const comAceleracoes = !raceDay && !acceleracoes && !isCutback && !isTaper && fase !== 'specific' && (qualityDays.length === 0 || level !== 'beginner');
+        const rAcel = linhaLeve('leve_aceleracoes', fase, w);
+        const comAceleracoes = !!rAcel && !raceDay && !acceleracoes && !isCutback && !isTaper && (qualityDays.length === 0 || level !== 'beginner');
         if (comAceleracoes) acceleracoes = true;
+        const acelReps = Math.round(parametro(rAcel, 'reps', 6));
+        const acelSeg = parametro(rAcel, 'segundos', 20);
         const steps: SessionStep[] = [
           { kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(km) }), distance_km: km, pace: range(easy, easy + 30), note: t('Não mais rápido do que {p}/km. Este é um limite, não uma meta.', { p: pace(easy) }) },
         ];
         if (raceDay) steps.push({ kind: 'interval', title: t('Acelerações de 80 m'), repeat: 4, distance_km: 0.08, note: t('Soltas, para ativar as pernas. Caminhe de volta entre elas.') });
         if (comAceleracoes)
           steps.push(
-            { kind: 'interval', title: t('Aceleração de 20 s'), repeat: 6, duration_min: 20 / 60, note: t('Acelere aos poucos até um ritmo forte e solto, sem tensão. Não é tiro.') },
-            { kind: 'recovery', title: t('Trote ou caminhe para recuperar'), repeat: 6, duration_min: 1 },
+            { kind: 'interval', title: t('Aceleração de {s} s', { s: acelSeg }), repeat: acelReps, duration_min: acelSeg / 60, note: t('Acelere aos poucos até um ritmo forte e solto, sem tensão. Não é tiro.') },
+            { kind: 'recovery', title: t('Trote ou caminhe para recuperar'), repeat: acelReps, duration_min: 1 },
           );
         session = mk(w, day, 'easy', km, easy, easy + 30,
           comAceleracoes
             ? t('{km} leve + acelerações', { km: byTime ? t('{n} min', { n: Math.round((km * (easy + 15)) / 60) }) : kmLabel(km) })
             : byTime ? t('{n} min leve', { n: Math.round((km * (easy + 15)) / 60) }) : t('{km} leve', { km: kmLabel(km) }),
-          t(raceDay ? 'Soltura para a prova' : comAceleracoes ? 'Corrida leve com acelerações' : 'Corrida leve'), steps);
+          raceDay ? t('Soltura para a prova') : t((comAceleracoes ? rAcel! : linhaLeve('leve', fase, w))?.descricao ?? 'Corrida leve'), steps);
       }
       sessions.push(session);
     }
@@ -268,111 +272,162 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date()):
     }
   }
 
-  // ================================================ catálogo de treinos
-  // A escolha depende do objetivo, do nível, da distância, do local de treino, de lesão
-  // anterior e da fase do ciclo; dentro de cada fase os treinos se revezam semana a semana.
+  // ================================================ catálogo de treinos (corre_treinos_catalogo)
+  // Cada linha do catálogo diz quando o treino pode entrar (objetivo, nível, fase, distância,
+  // local, lesão). Aqui o gerador escolhe entre as linhas que servem para a anamnese e, dentro
+  // de cada fase, reveza os treinos semana a semana (o peso de cada linha conta no rodízio).
 
-  /** longão: contínuo, progressivo, com final no ritmo de prova ou com pausas de caminhada */
+  function perfil(fase: Fase): PerfilTreino {
+    return {
+      objetivo: speedGoal ? 'tempo' : distGoal ? 'distancia' : 'completar',
+      nivel: level,
+      fase,
+      distancia: dist,
+      local: surface || 'Rua',
+      lesao: a.injury === 'Sim',
+      unidade: s(a.unit) || 'Indiferente',
+      progressao: s(a.progression) || 'Equilibrada',
+      frequencia: freq,
+    };
+  }
+
+  /** linhas de uma categoria com um modelo, que servem para o perfil (para o rodízio) */
+  function porModelo(categoria: TreinoCatalogo['categoria'], modelo: string, fase: Fase) {
+    return opcoes(catalogo, categoria, perfil(fase)).filter((r) => r.modelo === modelo);
+  }
+
+  /** "45 s" ou "2 min" */
+  function duracao(min: number) {
+    return min < 1 ? t('{n} s', { n: Math.round(min * 60) }) : t('{n} min', { n: Math.round(min * 10) / 10 });
+  }
+
+  /** treino leve de um modelo (leve, leve_aceleracoes, regenerativo), revezando as variações */
+  function linhaLeve(modelo: string, fase: Fase, w: number) {
+    const l = porModelo('leve', modelo, fase);
+    return l.length ? l[(w - 1) % l.length] : undefined;
+  }
+
+  /** escolhe do rodízio; nas semanas leves fica com o de menor intensidade */
+  function escolher(lista: TreinoCatalogo[], w: number, idx: number, leve: boolean) {
+    if (!lista.length) return undefined;
+    if (leve) return [...lista].sort((x, y) => x.intensidade - y.intensidade || x.ordem - y.ordem)[0];
+    return lista[(w - 1 + idx * 3) % lista.length];
+  }
+
+  /** longão escolhido no catálogo (contínuo, progressivo, final forte, variações, com caminhada) */
   function longSession(w: number, day: string, km: number, fase: Fase, leve: boolean): GeneratedSession {
     const min = Math.round((km * (easy + 25)) / 60);
     const nome = byTime ? t('{n} min', { n: min }) : kmLabel(km);
-    const variante: 'continuo' | 'caminhada' | 'final' | 'progressivo' = leve
-      ? 'continuo'
-      : finishGoal && level === 'beginner' && dist >= 15 && w % 2 === 0
-        ? 'caminhada'
-        : speedGoal && level !== 'beginner' && dist >= 10 && fase === 'specific' && km >= 8
-          ? 'final'
-          : !finishGoal && fase !== 'base' && w % 2 === 1 && km >= 6
-            ? 'progressivo'
-            : 'continuo';
+    const lista = opcoes(catalogo, 'longao', perfil(fase)).filter((r) => km >= parametro(r, 'km_min', 0));
+    const r = escolher(lista, w, 0, leve);
+    const desc = t(r?.descricao ?? 'Treino longo em ritmo confortável');
 
-    if (variante === 'caminhada') {
-      // estratégia de prova longa para quem quer completar: 9 min correndo + 1 min caminhando
-      const blocos = Math.max(2, Math.round(min / 10));
-      return mk(w, day, 'long', km, easy + 20, easy + 50, t('Longão {d} · corre 9 + caminha 1', { d: nome }), t('Longão com pausas de caminhada'),
-        [
-          { kind: 'run', title: t('9 min correndo'), repeat: blocos, duration_min: 9, pace: range(easy + 15, easy + 45) },
-          { kind: 'walk', title: t('1 min caminhando'), repeat: blocos, duration_min: 1, note: t('A pausa é planejada: caminhe firme, beba água e volte a correr.') },
-        ]);
+    switch (r?.modelo) {
+      case 'longao_caminhada': {
+        const corre = parametro(r, 'corre_min', 9);
+        const caminha = parametro(r, 'caminha_min', 1);
+        const blocos = Math.max(2, Math.round(min / (corre + caminha)));
+        return mk(w, day, 'long', km, easy + 20, easy + 50, t('Longão {d} · corre {c} + caminha {m}', { d: nome, c: corre, m: caminha }), desc,
+          [
+            { kind: 'run', title: t('{n} min correndo', { n: corre }), repeat: blocos, duration_min: corre, pace: range(easy + 15, easy + 45) },
+            { kind: 'walk', title: t('{n} min caminhando', { n: caminha }), repeat: blocos, duration_min: caminha, note: t('A pausa é planejada: caminhe firme, beba água e volte a correr.') },
+          ]);
+      }
+      case 'longao_final': {
+        const finalKm = r1(clamp(km * parametro(r, 'final_frac', 0.25), 2, parametro(r, 'final_max_km', 5)));
+        return mk(w, day, 'long', km, easy, easy + 30, t('Longão {d} com final forte', { d: nome }), desc,
+          [
+            { kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(km - finalKm) }), distance_km: r1(km - finalKm), pace: range(easy + 10, easy + 40) },
+            { kind: 'run', title: t('{km} no ritmo de prova', { km: kmLabel(finalKm) }), distance_km: finalKm, pace: range(racePace - 3, racePace + 8), note: t('Ensaio da prova com as pernas cansadas: mantenha o ritmo sem passar dele.') },
+          ]);
+      }
+      case 'longao_progressivo': {
+        const terco = r1(km / 3);
+        return mk(w, day, 'long', km, easy - 10, easy + 35, t('Longão progressivo {d}', { d: nome }), desc,
+          [
+            { kind: 'run', title: t('{km} bem leve', { km: kmLabel(terco) }), distance_km: terco, pace: range(easy + 25, easy + 45) },
+            { kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(terco) }), distance_km: terco, pace: range(easy + 5, easy + 25) },
+            { kind: 'run', title: t('{km} um pouco mais firme', { km: kmLabel(r1(km - 2 * terco)) }), distance_km: r1(km - 2 * terco), pace: range(Math.max(tempoPace + 15, easy - 25), easy), note: t('Firme, mas ainda controlado: nada de terminar exausto.') },
+          ]);
+      }
+      case 'longao_variacoes': {
+        // longão com alguns blocos mais firmes no meio
+        // ritmo "prova": os blocos são no ritmo de prova (ensaio dentro do longão)
+        const blocos = Math.round(parametro(r, 'blocos', 3));
+        const blocoMin = parametro(r, 'bloco_min', 5);
+        const noRitmoProva = r!.parametros.ritmo === 'prova';
+        const pBloco = noRitmoProva ? racePace : tempoPace + 12;
+        const recMin = parametro(r, 'recuperacao_min', 3);
+        const firmeKm = (blocos * blocoMin * 60) / pBloco;
+        const leveKm = Math.max(1, km - firmeKm);
+        return mk(w, day, 'long', km, easy - 5, easy + 35, t(noRitmoProva ? 'Longão {d} com blocos no ritmo de prova' : 'Longão {d} com variações', { d: nome }), desc,
+          [
+            { kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(r1(leveKm * 0.5)) }), distance_km: r1(leveKm * 0.5), pace: range(easy + 10, easy + 40) },
+            noRitmoProva
+              ? { kind: 'run', title: t('{d} no ritmo de prova', { d: duracao(blocoMin) }), repeat: blocos, duration_min: blocoMin, pace: range(racePace - 3, racePace + 8), note: t('É o ritmo que você quer sustentar na prova: memorize a sensação.') }
+              : { kind: 'interval', title: t('{d} mais firme', { d: duracao(blocoMin) }), repeat: blocos, duration_min: blocoMin, pace: range(pBloco - 7, pBloco + 8), note: t('Mais firme que o longão, longe do limite.') },
+            { kind: 'recovery', title: t('{d} leve', { d: duracao(recMin) }), repeat: blocos, duration_min: recMin, pace: range(easy + 10, easy + 40) },
+            { kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(r1(leveKm * 0.3)) }), distance_km: r1(leveKm * 0.3), pace: range(easy + 10, easy + 40) },
+          ]);
+      }
+      case 'longao_dois_ritmos': {
+        // primeira parte bem leve, segunda parte no ritmo moderado (resistência com fadiga)
+        const frac = clamp(parametro(r, 'segunda_frac', 0.5), 0.2, 0.6);
+        const segunda = r1(km * frac);
+        const moderado = Math.round((easy + tempoPace) / 2) + 5;
+        return mk(w, day, 'long', km, moderado, easy + 35, t('Longão {d} em dois ritmos', { d: nome }), desc,
+          [
+            { kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(r1(km - segunda)) }), distance_km: r1(km - segunda), pace: range(easy + 15, easy + 40) },
+            { kind: 'run', title: t('{km} moderado', { km: kmLabel(segunda) }), distance_km: segunda, pace: range(moderado - 8, moderado + 8), note: t('Mais firme, mas sem virar prova: termine inteiro.') },
+          ]);
+      }
+      default:
+        return mk(w, day, 'long', km, easy + 10, easy + 40,
+          byTime ? t('{n} min de longão', { n: min }) : t('Longão de {km}', { km: kmLabel(km) }), desc,
+          [{ kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(km) }), distance_km: km, pace: range(easy + 10, easy + 40), note: t('Hidrate-se a cada 20–30 min. Termine com a sensação de que conseguiria correr mais.') }]);
     }
-    if (variante === 'final') {
-      const finalKm = r1(clamp(km * 0.25, 2, 5));
-      return mk(w, day, 'long', km, easy, easy + 30, t('Longão {d} com final forte', { d: nome }), t('Longão com final no ritmo de prova'),
-        [
-          { kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(km - finalKm) }), distance_km: r1(km - finalKm), pace: range(easy + 10, easy + 40) },
-          { kind: 'run', title: t('{km} no ritmo de prova', { km: kmLabel(finalKm) }), distance_km: finalKm, pace: range(racePace - 3, racePace + 8), note: t('Ensaio da prova com as pernas cansadas: mantenha o ritmo sem passar dele.') },
-        ]);
-    }
-    if (variante === 'progressivo') {
-      const terco = r1(km / 3);
-      return mk(w, day, 'long', km, easy - 10, easy + 35, t('Longão progressivo {d}', { d: nome }), t('Longão progressivo'),
-        [
-          { kind: 'run', title: t('{km} bem leve', { km: kmLabel(terco) }), distance_km: terco, pace: range(easy + 25, easy + 45) },
-          { kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(terco) }), distance_km: terco, pace: range(easy + 5, easy + 25) },
-          { kind: 'run', title: t('{km} um pouco mais firme', { km: kmLabel(r1(km - 2 * terco)) }), distance_km: r1(km - 2 * terco), pace: range(Math.max(tempoPace + 15, easy - 25), easy), note: t('Firme, mas ainda controlado: nada de terminar exausto.') },
-        ]);
-    }
-    return mk(w, day, 'long', km, easy + 10, easy + 40,
-      byTime ? t('{n} min de longão', { n: min }) : t('Longão de {km}', { km: kmLabel(km) }),
-      t('Treino longo em ritmo confortável'),
-      [{ kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(km) }), distance_km: km, pace: range(easy + 10, easy + 40), note: t('Hidrate-se a cada 20–30 min. Termine com a sensação de que conseguiria correr mais.') }]);
   }
 
-  /** treinos de qualidade que cabem no perfil e na fase */
-  function poolFor(fase: Fase): Qualidade[] {
-    let p: Qualidade[];
-    if (level === 'beginner' || finishGoal) {
-      p = fase === 'base' ? ['fartlek', 'acel', 'subidas'] : fase === 'build' ? ['fartlek', 'progressivo', 'subidas', 'ritmo'] : ['progressivo', 'fartlek', target0 ? 'prova' : 'ritmo'];
-      if (level === 'beginner') p = p.filter((q) => q !== 'ritmo' || fase === 'specific');
-    } else if (speedGoal) {
-      p = fase === 'base' ? ['fartlek', 'subidas', 'progressivo', 'curtos'] : fase === 'build' ? ['curtos', 'ritmo', 'longos', 'subidas', 'blocos'] : ['prova', 'longos', 'blocos', 'curtos'];
-    } else {
-      p = fase === 'base' ? ['progressivo', 'fartlek', 'subidas'] : fase === 'build' ? ['ritmo', 'progressivo', 'blocos', 'fartlek'] : ['blocos', 'progressivo', 'prova'];
-    }
-    if (dist <= 5) p = p.map((q) => (q === 'longos' ? 'curtos' : q));
-    if (onTrack) p = p.map((q) => (q === 'subidas' ? 'curtos' : q)); // pista não tem subida
-    if (injuryHistory) p = p.filter((q) => q !== 'subidas' && q !== 'curtos'); // menos impacto e explosão
-    const unicos = [...new Set(p)];
-    return unicos.length ? unicos : ['fartlek', 'progressivo'];
-  }
-
+  /** treino de qualidade escolhido no catálogo, montado pelo modelo da linha */
   function qualitySession(w: number, day: string, avail: number, qKm: number, fase: Fase, idx: number, leve: boolean): GeneratedSession {
-    const pool = poolFor(fase);
-    const tipo: Qualidade = leve ? (pool.includes('fartlek') ? 'fartlek' : pool[0]) : pool[(w - 1 + idx) % pool.length];
+    const lista = opcoes(catalogo, 'qualidade', perfil(fase));
+    const r = escolher(lista, w, idx, leve);
     const mainMin = Math.max(10, avail - 25);
     const aquece: SessionStep = { kind: 'warmup', title: t('Aquecimento'), duration_min: 10, pace: range(easy + 20, easy + 50) };
     const solta: SessionStep = { kind: 'cooldown', title: t('Desaquecimento leve'), duration_min: 8 };
     const cabe = (repSeg: number, recSeg: number, max: number) => Math.max(2, Math.min(max, Math.floor((mainMin * 60) / (repSeg + recSeg))));
+    const desc = t(r?.descricao ?? 'Treino de ritmo');
+    const tipo = r?.tipo ?? 'tempo';
 
-    switch (tipo) {
+    switch (r?.modelo) {
       case 'fartlek': {
-        const on = level === 'beginner' ? 1 : fase === 'base' ? 1 : 2;
-        const off = level === 'beginner' ? 2 : 1;
-        const reps = clamp(Math.floor(mainMin / (on + off)), 4, leve ? 6 : 12);
-        const km = r1((((10 + 8) * 60) / (easy + 30)) + (reps * (on * 60)) / tempoPace + (reps * off * 60) / (easy + 40));
-        return mk(w, day, 'fartlek', km, tempoPace, easy + 20, t('Fartlek {n}× {on} min forte / {off} min leve', { n: reps, on, off }), t('Fartlek: brincadeira de ritmo'),
+        const on = parametro(r, 'forte_min', 1);
+        const off = parametro(r, 'leve_min', 1);
+        const reps = clamp(Math.floor(mainMin / (on + off)), 3, leve ? Math.min(6, parametro(r, 'max_reps', 10)) : parametro(r, 'max_reps', 10));
+        const km = r1((18 * 60) / (easy + 30) + (reps * on * 60) / tempoPace + (reps * off * 60) / (easy + 40));
+        return mk(w, day, tipo, km, tempoPace, easy + 20, t('Fartlek {n}× {on} forte / {off} leve', { n: reps, on: duracao(on), off: duracao(off) }), desc,
           [
             aquece,
-            { kind: 'interval', title: t('{n} min forte', { n: on }), repeat: reps, duration_min: on, pace: range(tempoPace - 10, tempoPace + 5), note: t(onTreadmill ? 'Na esteira, suba a velocidade no início de cada bloco forte.' : 'Forte, mas sem chegar no limite. Use postes ou quarteirões como referência, se preferir.') },
-            { kind: 'recovery', title: t('{n} min leve', { n: off }), repeat: reps, duration_min: off, pace: range(easy + 20, easy + 60) },
+            { kind: 'interval', title: t('{d} forte', { d: duracao(on) }), repeat: reps, duration_min: on, pace: range(tempoPace - 10, tempoPace + 5), note: t(onTreadmill ? 'Na esteira, suba a velocidade no início de cada bloco forte.' : 'Forte, mas sem chegar no limite. Use postes ou quarteirões como referência, se preferir.') },
+            { kind: 'recovery', title: t('{d} leve', { d: duracao(off) }), repeat: reps, duration_min: off, pace: range(easy + 20, easy + 60) },
             solta,
           ], warmupTxt);
       }
       case 'subidas': {
-        const seg = level === 'advanced' ? 75 : level === 'intermediate' ? 60 : 45;
-        const reps = cabe(seg, 90, level === 'advanced' ? 10 : level === 'intermediate' ? 8 : 6);
-        return mk(w, day, 'interval', r1(4 + (reps * seg) / easy), intervalPace, easy, t('Subidas {n}× {s} s', { n: reps, s: seg }), t('Treino de subida: força e potência'),
+        const seg = parametro(r, 'segundos', 45);
+        const reps = cabe(seg, Math.max(90, seg), parametro(r, 'max_reps', 8));
+        return mk(w, day, tipo, r1(4 + (reps * seg) / easy), intervalPace, easy, t('Subidas {n}× {d}', { n: reps, d: duracao(seg / 60) }), desc,
           [
             aquece,
             { kind: 'interval', title: t(onTreadmill ? 'Subida forte (esteira com 5–6% de inclinação)' : 'Subida forte'), repeat: reps, duration_min: seg / 60, note: t('Passos curtos, braços ativos e tronco levemente à frente. Esforço forte, não máximo.') },
-            { kind: 'recovery', title: t(onTreadmill ? 'Inclinação zero, trote leve' : 'Descida trotando ou caminhando'), repeat: reps, duration_min: 1.5 },
+            { kind: 'recovery', title: t(onTreadmill ? 'Inclinação zero, trote leve' : 'Descida trotando ou caminhando'), repeat: reps, duration_min: Math.max(1.5, seg / 60) },
             solta,
           ], warmupTxt);
       }
       case 'progressivo': {
-        const km = r1(clamp(qKm + 2, 4, Math.min(12, (mainMin * 60) / tempoPace + 3)));
+        const km = r1(clamp(qKm + 2, 4, Math.min(parametro(r, 'km_max', 12), (mainMin * 60) / tempoPace + 3)));
         const parte = r1(km / 3);
-        return mk(w, day, 'tempo', km, tempoPace, easy + 20, t('Progressivo de {km}', { km: kmLabel(km) }), t('Corrida progressiva'),
+        return mk(w, day, tipo, km, tempoPace, easy + 20, t('Progressivo de {km}', { km: kmLabel(km) }), desc,
           [
             { kind: 'run', title: t('{km} leve', { km: kmLabel(parte) }), distance_km: parte, pace: range(easy + 10, easy + 30) },
             { kind: 'run', title: t('{km} moderado', { km: kmLabel(parte) }), distance_km: parte, pace: range(Math.round((easy + tempoPace) / 2) - 5, Math.round((easy + tempoPace) / 2) + 10) },
@@ -381,23 +436,74 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date()):
       }
       case 'acel': {
         const km = r1(clamp(qKm, 3, (mainMin * 60) / easy));
-        return mk(w, day, 'easy', km, easy, easy + 30, t('{km} leve + educativos e acelerações', { km: kmLabel(km) }), t('Técnica de corrida'),
+        const reps = Math.round(parametro(r, 'reps', 6));
+        const seg = parametro(r, 'segundos', 20);
+        return mk(w, day, tipo, km, easy, easy + 30, t('{km} leve + educativos e acelerações', { km: kmLabel(km) }), desc,
           [
             { kind: 'run', title: t('{km} em ritmo de conversa', { km: kmLabel(km) }), distance_km: km, pace: range(easy, easy + 30) },
             { kind: 'strength', title: t('Educativos: skipping, anfersen e dribling (2× 20 m cada)'), duration_min: 6, note: t('Movimentos curtos e rápidos, pisando com a frente do pé.') },
-            { kind: 'interval', title: t('Aceleração de 20 s'), repeat: 6, duration_min: 20 / 60, note: t('Acelere aos poucos até um ritmo forte e solto, sem tensão. Não é tiro.') },
-            { kind: 'recovery', title: t('Trote ou caminhe para recuperar'), repeat: 6, duration_min: 1 },
+            { kind: 'interval', title: t('Aceleração de {s} s', { s: seg }), repeat: reps, duration_min: seg / 60, note: t('Acelere aos poucos até um ritmo forte e solto, sem tensão. Não é tiro.') },
+            { kind: 'recovery', title: t('Trote ou caminhe para recuperar'), repeat: reps, duration_min: 1 },
           ]);
       }
-      case 'curtos':
-      case 'longos': {
-        const repM = tipo === 'curtos'
-          ? (dist <= 5 && fase === 'base' ? 200 : 400)
-          : dist <= 10 ? 800 : dist <= 15 ? 1000 : dist <= 21.1 ? 1500 : 2000;
-        const p = tipo === 'curtos' ? intervalPace - (repM <= 200 ? 10 : 5) : Math.min(intervalPace + 8, tempoPace - 5);
-        const recMin = tipo === 'curtos' ? 1.5 : 2;
-        const reps = clamp(Math.round((qKm * 1000 * (tipo === 'curtos' ? 0.45 : 0.55)) / repM), 3, cabe((repM / 1000) * p, recMin * 60, tipo === 'curtos' ? 12 : 6));
-        return mk(w, day, 'interval', r1(4 + (reps * repM) / 1000), p, p + 10, t('{n}× {m} m · tiros', { n: reps, m: repM }), t(tipo === 'curtos' ? 'Tiros curtos: velocidade' : 'Tiros longos: resistência no ritmo forte'),
+      case 'tiros_tempo': {
+        // tiros por tempo (para quem prefere treinar pelo relógio)
+        const on = parametro(r, 'forte_min', 2);
+        const recMin = parametro(r, 'recuperacao_min', 1.5);
+        const p = on <= 1.5 ? intervalPace : Math.min(intervalPace + 8, tempoPace - 5);
+        const reps = clamp(Math.round((qKm * 0.5 * p) / (on * 60)), 3, cabe(on * 60, recMin * 60, parametro(r, 'max_reps', 8)));
+        return mk(w, day, tipo, r1(4 + (reps * on * 60) / p), p, p + 10, t('{n}× {d} forte', { n: reps, d: duracao(on) }), desc,
+          [
+            aquece,
+            { kind: 'interval', title: t('{d} forte', { d: duracao(on) }), repeat: reps, duration_min: on, pace: range(p - 5, p + 10), note: t('Forte, mas controlado: a última repetição deve sair igual à primeira.') },
+            { kind: 'recovery', title: t('{d} trotando ou caminhando', { d: duracao(recMin) }), repeat: reps, duration_min: recMin },
+            solta,
+          ], warmupTxt);
+      }
+      case 'piramide': {
+        // sobe e desce: ex. 1-2-3-2-1 min forte, com metade do tempo de recuperação
+        const lista = (Array.isArray(r!.parametros.passos) ? (r!.parametros.passos as unknown[]) : [1, 2, 3, 2, 1]).map(Number).filter((x) => x > 0);
+        const recFrac = parametro(r, 'recuperacao_frac', 0.5);
+        const total = lista.reduce((x, y) => x + y, 0);
+        const passos: SessionStep[] = lista.flatMap((m, i) => [
+          { kind: 'interval' as const, title: t('{d} forte', { d: duracao(m) }), duration_min: m, pace: range(m <= 1 ? intervalPace : tempoPace - 10, m <= 1 ? intervalPace + 10 : tempoPace + 5) },
+          ...(i < lista.length - 1 ? [{ kind: 'recovery' as const, title: t('{d} leve', { d: duracao(Math.max(0.5, m * recFrac)) }), duration_min: Math.max(0.5, m * recFrac) }] : []),
+        ]);
+        return mk(w, day, tipo, r1(4 + (total * 60) / tempoPace), tempoPace, easy, t('Pirâmide {p}', { p: lista.map((m) => (m < 1 ? `${Math.round(m * 60)}s` : `${m}'`)).join('-') }), desc,
+          [aquece, ...passos, solta], warmupTxt);
+      }
+      case 'escada': {
+        // tiros de distâncias diferentes em sequência (ex. 400-800-1200-800-400 m)
+        const metros = (Array.isArray(r!.parametros.metros) ? (r!.parametros.metros as unknown[]) : [400, 800, 1200, 800, 400]).map(Number).filter((x) => x > 0);
+        const recMin = parametro(r, 'recuperacao_min', 2);
+        const passos: SessionStep[] = metros.flatMap((m, i) => {
+          const p = m <= 600 ? intervalPace - 3 : Math.min(intervalPace + 8, tempoPace - 5);
+          return [
+            { kind: 'interval' as const, title: t('{m} m forte', { m }), distance_km: m / 1000, pace: range(p - 5, p + 10) },
+            ...(i < metros.length - 1 ? [{ kind: 'recovery' as const, title: t('Recuperação trotando ou caminhando'), duration_min: recMin }] : []),
+          ];
+        });
+        const km = r1(4 + metros.reduce((x, y) => x + y, 0) / 1000);
+        return mk(w, day, tipo, km, intervalPace, intervalPace + 15, t('Escada {m} m', { m: metros.join('-') }), desc, [aquece, ...passos, solta], warmupTxt);
+      }
+      case 'km_alternado': {
+        // 1 km firme + 1 km leve, sem parar (aprende a mudar de ritmo correndo)
+        const reps = clamp(Math.round(parametro(r, 'reps', 4)), 2, Math.max(2, Math.floor((mainMin * 60) / (tempoPace + easy + 20))));
+        return mk(w, day, tipo, r1(3 + reps * 2), tempoPace, easy + 20, t('{n}× (1 km firme + 1 km leve)', { n: reps }), desc,
+          [
+            aquece,
+            { kind: 'run', title: t('1 km firme'), repeat: reps, distance_km: 1, pace: range(tempoPace - 5, tempoPace + 10), note: t('Sem parar entre os quilômetros: só muda o ritmo.') },
+            { kind: 'run', title: t('1 km leve'), repeat: reps, distance_km: 1, pace: range(easy, easy + 30) },
+            solta,
+          ], warmupTxt);
+      }
+      case 'tiros': {
+        const repM = parametro(r, 'metros', 400);
+        const curto = r!.parametros.ritmo !== 'longo';
+        const p = curto ? intervalPace - (repM <= 200 ? 10 : 5) : Math.min(intervalPace + 8, tempoPace - 5);
+        const recMin = parametro(r, 'recuperacao_min', curto ? 1.5 : 2);
+        const reps = clamp(Math.round((qKm * 1000 * (curto ? 0.45 : 0.55)) / repM), 3, cabe((repM / 1000) * p, recMin * 60, parametro(r, 'max_reps', 8)));
+        return mk(w, day, tipo, r1(4 + (reps * repM) / 1000), p, p + 10, t('{n}× {m} m · tiros', { n: reps, m: repM }), desc,
           [
             aquece,
             { kind: 'interval', title: t('{m} m forte', { m: repM }), repeat: reps, distance_km: repM / 1000, pace: range(p - 5, p + 10), note: t('Forte, mas controlado: a última repetição deve sair igual à primeira.') },
@@ -405,32 +511,29 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date()):
             solta,
           ], warmupTxt);
       }
-      case 'blocos': {
-        const bloco = dist <= 10 ? 1 : dist <= 21.1 ? 2 : 3;
-        const reps = clamp(Math.round((qKm * 0.6) / bloco), 2, cabe(bloco * tempoPace, 90, 5));
-        return mk(w, day, 'tempo', r1(4 + reps * bloco), tempoPace, tempoPace + 10, t('{n}× {km} em ritmo forte', { n: reps, km: kmLabel(bloco) }), t('Ritmo em blocos'),
-          [
-            aquece,
-            { kind: 'run', title: t('{km} em ritmo forte', { km: kmLabel(bloco) }), repeat: reps, distance_km: bloco, pace: range(tempoPace - 5, tempoPace + 10), note: t('Ritmo "confortavelmente difícil": dá para falar frases curtas.') },
-            { kind: 'recovery', title: t('Trote leve'), repeat: reps, duration_min: 1.5 },
-            solta,
-          ], warmupTxt);
-      }
+      case 'blocos':
       case 'prova': {
-        const bloco = dist <= 5 ? 1 : dist <= 10 ? 2 : dist <= 21.1 ? 3 : 5;
-        const reps = clamp(Math.round((dist * 0.6) / bloco), 2, cabe(bloco * racePace, 120, 4));
-        return mk(w, day, 'tempo', r1(4 + reps * bloco), racePace, racePace + 10, t('{n}× {km} no ritmo de prova', { n: reps, km: kmLabel(bloco) }), t('Ensaio do ritmo de prova'),
+        const prova = r!.modelo === 'prova';
+        const bloco = parametro(r, 'bloco_km', 2);
+        const p = prova ? racePace : tempoPace;
+        const recMin = parametro(r, 'recuperacao_min', prova ? 2 : 1.5);
+        const reps = clamp(Math.round(((prova ? dist : qKm) * 0.6) / bloco), 2, cabe(bloco * p, recMin * 60, parametro(r, 'max_reps', 4)));
+        return mk(w, day, tipo, r1(4 + reps * bloco), p, p + 10,
+          prova ? t('{n}× {km} no ritmo de prova', { n: reps, km: kmLabel(bloco) }) : t('{n}× {km} em ritmo forte', { n: reps, km: kmLabel(bloco) }), desc,
           [
             aquece,
-            { kind: 'run', title: t('{km} no ritmo de prova', { km: kmLabel(bloco) }), repeat: reps, distance_km: bloco, pace: range(racePace - 3, racePace + 8), note: t('É o ritmo que você quer sustentar na prova: memorize a sensação.') },
-            { kind: 'recovery', title: t('Trote leve'), repeat: reps, duration_min: 2 },
+            prova
+              ? { kind: 'run', title: t('{km} no ritmo de prova', { km: kmLabel(bloco) }), repeat: reps, distance_km: bloco, pace: range(racePace - 3, racePace + 8), note: t('É o ritmo que você quer sustentar na prova: memorize a sensação.') }
+              : { kind: 'run', title: t('{km} em ritmo forte', { km: kmLabel(bloco) }), repeat: reps, distance_km: bloco, pace: range(tempoPace - 5, tempoPace + 10), note: t('Ritmo "confortavelmente difícil": dá para falar frases curtas.') },
+            { kind: 'recovery', title: t('Trote leve'), repeat: reps, duration_min: recMin },
             solta,
           ], warmupTxt);
       }
       default: {
-        // ritmo contínuo
-        const tempoKm = r1(clamp(qKm * 0.5, 2, Math.min(dist <= 10 ? 6 : 10, (mainMin * 60) / tempoPace)));
-        return mk(w, day, 'tempo', r1(tempoKm + 3), tempoPace, tempoPace + 10, t('{km} em ritmo forte', { km: kmLabel(tempoKm) }), t('Treino de ritmo'),
+        // ritmo contínuo (modelo "ritmo" ou catálogo vazio)
+        const kmMax = dist <= 10 ? parametro(r, 'km_max_ate_10', 6) : parametro(r, 'km_max', 10);
+        const tempoKm = r1(clamp(qKm * 0.5, 2, Math.min(kmMax, (mainMin * 60) / tempoPace)));
+        return mk(w, day, 'tempo', r1(tempoKm + 3), tempoPace, tempoPace + 10, t('{km} em ritmo forte', { km: kmLabel(tempoKm) }), desc,
           [
             aquece,
             { kind: 'run', title: t('{km} em ritmo de prova controlado', { km: kmLabel(tempoKm) }), distance_km: tempoKm, pace: range(tempoPace - 5, tempoPace + 10), note: t('Ritmo "confortavelmente difícil": dá para falar frases curtas.') },
@@ -441,34 +544,41 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date()):
   }
 
   /**
-   * Fortalecimento num dia disponível que ficou sem corrida (quem já faz musculação ou outra
-   * atividade não recebe: ela já cumpre esse papel). Lesão anterior: inclui equilíbrio.
+   * Fortalecimento (do catálogo) num dia disponível que ficou sem corrida. Quem já faz
+   * musculação ou outra atividade não recebe: ela já cumpre esse papel. Com lesão anterior,
+   * as linhas marcadas como prioridade de lesão vêm primeiro.
    */
   function addStrength(w: number, leve: boolean) {
     if (doesCross) return;
     const livre = chosenDays.find((d) => !trainDays.includes(d));
     if (!livre) return;
+    const fase: Fase = w <= Math.max(1, Math.round(weeks * 0.35)) ? 'base' : w <= Math.round(weeks * 0.75) ? 'build' : 'specific';
+    let lista = opcoes(catalogo, 'forca', perfil(fase));
+    if (a.injury === 'Sim') {
+      const prevencao = lista.filter((r) => r.parametros.prioridade_lesao);
+      if (prevencao.length) lista = [...prevencao, ...prevencao, ...lista];
+    }
+    const r = escolher(lista, w, 0, false);
+    if (!r) return;
     const min = clamp(minutesOf(livre), 15, leve ? 20 : 35);
     const series = leve ? 2 : 3;
-    const exercicios: SessionStep[] = [
-      { kind: 'strength', title: t('Agachamento: {s}× 12', { s: series }), duration_min: 4 },
-      { kind: 'strength', title: t('Afundo: {s}× 10 cada perna', { s: series }), duration_min: 5 },
-      { kind: 'strength', title: t('Ponte de glúteo: {s}× 15', { s: series }), duration_min: 4 },
-      { kind: 'strength', title: t('Elevação de panturrilha: {s}× 15', { s: series }), duration_min: 3 },
-      { kind: 'strength', title: t('Prancha: {s}× 30 s', { s: series }), duration_min: 3 },
-    ];
-    if (injuryHistory || a.injury === 'Sim')
-      exercicios.push({ kind: 'strength', title: t('Equilíbrio numa perna só: {s}× 30 s cada', { s: series }), duration_min: 3, note: t('Ajuda a prevenir que a lesão volte.') });
+    const exercicios: SessionStep[] = (r.parametros.exercicios ?? []).map((e) => ({
+      kind: 'strength' as const,
+      title: t(e.titulo, { s: series }),
+      duration_min: e.minutos,
+      ...(e.nota ? { note: t(e.nota) } : {}),
+    }));
+    if (!exercicios.length) return;
     sessions.push({
       week: w,
       day_of_week: dowOf(livre),
-      title: t('Fortalecimento · {n} min', { n: min }),
-      type: 'strength',
+      title: t('{nome} · {n} min', { nome: t(r.nome), n: min }),
+      type: r.tipo,
       distance_km: null,
       duration_min: min,
       duration_max_min: null,
       target_pace: null,
-      description: t('Força para correr melhor e se machucar menos'),
+      description: t(r.descricao),
       warmup: t('5 min de mobilidade: quadril, tornozelos e polichinelos.'),
       steps: exercicios,
       treadmill_notes: null,

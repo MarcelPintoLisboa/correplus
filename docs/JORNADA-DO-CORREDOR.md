@@ -45,7 +45,7 @@ A anamnese tem 5 etapas (`app/anamnese.tsx`, `lib/anamnese.ts`):
    - A organização da corrida vê as respostas.
 3. **Rotina**: dias e minutos disponíveis.
 4. **Experiência**: histórico de corrida.
-5. **Revisão**: confere as respostas e escolhe como montar o plano: pela IA (função `corre-plano-ia`) ou pelo gerador automático do app.
+5. **Revisão**: confere as respostas e escolhe como montar o plano: pela IA (função `corre-plano-ia`) ou pelo gerador automático do app, que escolhe os treinos no **catálogo de treinos** do banco (`corre_treinos_catalogo`) conforme objetivo, nível, fase até a prova, distância, local de treino, lesão, preferência por treinar por tempo ou distância, jeito de evoluir (conservador, equilibrado ou desafiador) e quantos dias por semana corre. São 116 treinos; cada semana alterna entre as opções que combinam com o perfil.
 
 O resultado é um **plano de treino pessoal**, semana a semana, até o dia da prova.
 

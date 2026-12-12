@@ -22,6 +22,7 @@ import {
 } from '@/lib/anamnese';
 import { maskDateBR, parseDateTimeBR, toDateInputBR } from '@/lib/format';
 import { generatePlan } from '@/lib/planGenerator';
+import { carregarCatalogo } from '@/lib/treinosCatalogo';
 import { checkRaceAccess, type RaceAccess } from '@/lib/raceAccess';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
@@ -178,7 +179,8 @@ export default function AnamneseScreen() {
   /** grava o plano do gerador do app (sem IA); erros sobem para quem chamou */
   async function salvarAutomatico() {
     if (!event) return;
-    const gen = generatePlan(data, event.event_date);
+    // treinos possíveis vêm do catálogo do banco (corre_treinos_catalogo)
+    const gen = generatePlan(data, event.event_date, new Date(), await carregarCatalogo());
     const { error: e2 } = await supabase.rpc('corre_salvar_plano_pessoal', { p_event_id: event.id, p_plan: gen.plan, p_sessions: gen.sessions });
     if (e2) throw new Error(friendlyError(e2.message));
     setBusy(null);
