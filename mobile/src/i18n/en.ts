@@ -1930,7 +1930,6 @@ export const en: Record<string, string> = {
   'Seu plano está pronto! 🏃': 'Your plan is ready! 🏃',
   'Montado com as suas respostas, até a prova em {d}.': 'Built from your answers, up to the race on {d}.',
   'semanas': 'weeks',
-  'treinos': 'workouts',
   'por semana': 'per week',
   'O QUE VEM PELA FRENTE': "WHAT'S AHEAD",
   'SUA PRIMEIRA SEMANA': 'YOUR FIRST WEEK',

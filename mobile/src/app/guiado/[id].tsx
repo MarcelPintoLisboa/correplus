@@ -99,9 +99,10 @@ function TreinoGuiado() {
   const r = useRef<Corrida>(novaCorrida());
   const vozRef = useRef(true);
   const faseRef = useRef<Fase>('pronto');
-  /** modo do GPS ligado no começo (para largar depois de estabilizar) e quando a espera começou */
+  /** modo do GPS ligado no começo (para largar depois de estabilizar) */
   const modoRef = useRef<EstadoGps['modo']>(null);
-  const esperaRef = useRef(0);
+  // quando a espera do GPS começou (estado, não ref: é lido na tela)
+  const [esperaDesde, setEsperaDesde] = useState(0);
   // corrida livre: aviso de distância a cada N metros (escolha do corredor, guardada no aparelho)
   const [avisoM, setAvisoM] = useState<number>(AVISO_PADRAO);
   const avisoRef = useRef<number>(AVISO_PADRAO);
@@ -339,7 +340,7 @@ function TreinoGuiado() {
     // com GPS: espera o sinal estabilizar antes de largar (o cronômetro e a distância ainda não contam)
     if (modo && !gpsEstavel()) {
       pausarGps(true);
-      esperaRef.current = Date.now();
+      setEsperaDesde(Date.now());
       mudarFase('gps');
       activateKeepAwakeAsync(TAG).catch(() => {});
       falar(t('Estabilizando o GPS. Aguarde parado, em local aberto. Eu aviso quando puder começar.'), true);
@@ -545,7 +546,7 @@ function TreinoGuiado() {
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
         {fase === 'gps' ? (
-          <EsperaGps precisao={gps.precisao} sinal={!!gps.sinalEm && !semSinal} segundos={(Date.now() - esperaRef.current) / 1000} cor={accent} />
+          <EsperaGps precisao={gps.precisao} sinal={!!gps.sinalEm && !semSinal} segundos={(Date.now() - esperaDesde) / 1000} cor={accent} />
         ) : fase === 'pronto' || fase === 'iniciando' ? (
           <>
             <View style={{ flexDirection: 'row', gap: 10, backgroundColor: alpha(colors.cyan, 0.08), borderRadius: radius.md, padding: 12, marginBottom: 12 }}>
