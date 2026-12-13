@@ -63,8 +63,9 @@ export function RegistrarPlano({ scheduled }: { scheduled: ScheduledSession[] })
 
 function Linha({ s, ultima }: { s: ScheduledSession; ultima: boolean }) {
   const meta = sessionTypeMeta[s.type];
-  const hoje = isSameDay(s.date, new Date());
-  const ontem = isSameDay(s.date, new Date(Date.now() - DIA));
+  const agora = new Date();
+  const hoje = isSameDay(s.date, agora);
+  const ontem = isSameDay(s.date, new Date(agora.getTime() - DIA));
   const quando = hoje ? t('HOJE') : ontem ? t('ONTEM') : formatDate(s.date, true);
   const registrar = () =>
     router.push({ pathname: '/workout/new', params: { sessionId: s.id, title: s.title, km: s.distance_km ? String(s.distance_km) : '' } });

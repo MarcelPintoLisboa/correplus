@@ -8,7 +8,7 @@ import { EvolutionChart, WeeklyBars } from '@/components/charts';
 import { Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen, SectionHeader, Stat, Title } from '@/components/ui';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useTraining } from '@/hooks/useTraining';
-import { formatDate, formatDuration, formatKm, formatPace } from '@/lib/format';
+import { formatDateTime, formatDuration, formatKm, formatPace } from '@/lib/format';
 import { buildHistory, type HistoryMode as Mode } from '@/lib/plan';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius } from '@/theme';
@@ -112,7 +112,7 @@ function ResultsScreen() {
         <WeeklyBars values={weekly} labels={weekly.map((_, i) => (i === 7 ? t('Atual') : `-${7 - i}`))} width={width - 66} color={accent} />
       </Card>
 
-      <SectionHeader title="Histórico" />
+      <SectionHeader title="Histórico" action="Corridas livres" onAction={() => router.push('/livres')} />
       {[...workouts].reverse().map((w, i) => (
         <Card key={w.id} delay={220 + i * 40} onPress={() => router.push(`/workout/${w.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {w.photo_url ? (
@@ -125,7 +125,8 @@ function ResultsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={[font.h3, { color: colors.text }]}>{w.title ?? t('Treino')}</Text>
             <Muted style={{ fontSize: 12 }}>
-              {formatDate(w.performed_at, true)}            </Muted>
+              {formatDateTime(w.performed_at)}
+            </Muted>
             <Text style={{ color: colors.text, fontWeight: '800', marginTop: 2 }}>
               {formatKm(w.distance_km, 2)} km · {formatDuration(w.duration_seconds)} · {formatPace(w.avg_pace_seconds)}/km
               {w.avg_hr ? <Text style={{ color: colors.primary }}>{`  ♥ ${w.avg_hr}`}</Text> : null}

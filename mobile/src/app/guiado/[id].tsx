@@ -806,7 +806,7 @@ function TreinoGuiado() {
             <BotaoRedondo icon="refresh" cor={colors.text} onPress={reiniciar} rotulo={t('Fazer de novo')} />
             {/* corrida livre: já salva na Evolução (com GPS) ou registrada à mão (sem GPS); o treino do plano vai para o registro */}
             {livre && salvo?.estado === 'ok' && salvo.id ? (
-              <BotaoGrande icon="stats-chart" label={t('Ver na Evolução')} cores={[accent, accent2]} onPress={() => router.replace('/(tabs)/results')} />
+              <BotaoGrande icon="stats-chart" label={t('Ver no histórico')} cores={[accent, accent2]} onPress={() => router.replace('/livres')} />
             ) : livre && !salvo ? (
               <BotaoGrande icon="add-circle" label={t('Registrar corrida')} cores={[accent, accent2]} onPress={registrar} />
             ) : livre ? (

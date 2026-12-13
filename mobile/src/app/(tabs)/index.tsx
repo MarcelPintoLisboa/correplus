@@ -6,6 +6,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { AnamneseDestaque } from '@/components/AnamneseObrigatoria';
 import { ProgressRing } from '@/components/charts';
+import { KmNoApp } from '@/components/KmNoApp';
 import { NovaVersao } from '@/components/NovaVersao';
 import { RaceOnboarding } from '@/components/RaceOnboarding';
 import { RegistrarPlano } from '@/components/RegistrarPlano';
@@ -59,6 +60,7 @@ export default function HomeScreen() {
       <Screen refreshing={false} onRefresh={() => reload()}>
         {header}
         <NovaVersao />
+        <KmNoApp workouts={training.workouts} accent={accent} accent2={accent2} />
         <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 14 }}>
           <Text style={[font.h2, { color: colors.text }]}>{t('Boas-vindas ao Corre+!')} 🏃</Text>
           <Muted style={{ marginTop: 6, lineHeight: 20 }}>
@@ -81,6 +83,7 @@ export default function HomeScreen() {
       <Screen refreshing={false} onRefresh={() => reload()}>
         {header}
         <NovaVersao />
+        <KmNoApp workouts={training.workouts} accent={accent} accent2={accent2} />
         {registrations.length > 1 ? <MyRaces registrations={registrations} activeId={active.event_id} /> : null}
         <AnamneseDestaque />
         {/* a corrida livre não depende da anamnese: todos podem correr */}
@@ -108,6 +111,7 @@ export default function HomeScreen() {
       }}>
       {header}
       <NovaVersao />
+      <KmNoApp workouts={training.workouts} accent={accent} accent2={accent2} />
 
       {registrations.length > 1 ? <MyRaces registrations={registrations} activeId={active.event_id} /> : null}
       {registrations.length > 1 ? (
@@ -303,6 +307,7 @@ function AtalhoSemCorrida({ icon, label, cor, onPress }: { icon: 'add-circle' | 
 /** Corrida livre: para todos (com ou sem corrida, com ou sem anamnese); fora do plano, com GPS e voz */
 function BotaoCorridaLivre({ accent, accent2 }: { accent: string; accent2: string }) {
   return (
+    <>
     <Pressable onPress={() => router.push('/guiado/livre')} accessibilityRole="button" style={({ pressed }) => ({ borderRadius: radius.lg, overflow: 'hidden', marginTop: 14, opacity: pressed ? 0.85 : 1 })}>
       <LinearGradient colors={[accent, accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
         <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: alpha('#000000', 0.18), alignItems: 'center', justifyContent: 'center' }}>
@@ -315,5 +320,11 @@ function BotaoCorridaLivre({ accent, accent2 }: { accent: string; accent2: strin
         <Ionicons name="navigate" size={22} color={onColor(accent)} />
       </LinearGradient>
     </Pressable>
+    {/* histórico das corridas livres: horário, km e pace de cada uma */}
+    <Pressable onPress={() => router.push('/livres')} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}>
+      <Ionicons name="time-outline" size={16} color={accent} />
+      <Text style={{ color: accent, fontWeight: '800', fontSize: 14 }}>{t('Histórico das corridas livres')}</Text>
+    </Pressable>
+    </>
   );
 }

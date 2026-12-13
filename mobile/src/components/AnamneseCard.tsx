@@ -48,7 +48,7 @@ export function AnamneseCard({ onChanged, compact }: { onChanged?: () => void; c
 
   // a IA está montando o plano: confere de novo a cada 15 s até ficar pronto
   const gerando =
-    q.data?.plano_ia_status === 'gerando' && !!q.data.plano_ia_em && Date.now() - new Date(q.data.plano_ia_em).getTime() < 10 * 60_000;
+    q.data?.plano_ia_status === 'gerando' && !!q.data.plano_ia_em && new Date().getTime() - new Date(q.data.plano_ia_em).getTime() < 10 * 60_000;
   useEffect(() => {
     if (!gerando) return;
     const id = setInterval(() => { reload(); onChanged?.(); }, 15_000);
