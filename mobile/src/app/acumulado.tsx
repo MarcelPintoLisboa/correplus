@@ -68,8 +68,8 @@ function AcumuladoScreen() {
   const diasProva = event ? daysUntil(event.event_date) : null;
 
   const legenda = [
-    `📊 ${t('Meu acumulado')} (${t(per.label).toLowerCase()}): ${formatKm(dados.km, 1)} km ${t('em')} ${dados.treinos} ${t(dados.treinos === 1 ? 'treino' : 'treinos')}`,
-    `⏱️ ${formatDuration(dados.segundos)} · ${t('pace médio')} ${formatPace(dados.paceMedio)}/km · ${t('mais longo')} ${formatKm(dados.maisLongo, 1)} km`,
+    `📊 ${t('Meu acumulado')} (${t(per.label).toLowerCase()}): ${formatKm(dados.km, 2)} km ${t('em')} ${dados.treinos} ${t(dados.treinos === 1 ? 'treino' : 'treinos')}`,
+    `⏱️ ${formatDuration(dados.segundos)} · ${t('pace médio')} ${formatPace(dados.paceMedio)}/km · ${t('mais longo')} ${formatKm(dados.maisLongo, 2)} km`,
     event ? `${t('Rumo à {name}', { name: event.name })}${diasProva && diasProva > 0 ? ` — ${t('faltam {n} dias!', { n: diasProva })}` : ''}` : '',
     [event?.hashtag, event?.instagram_handle, t('#corrida #running #treino')].filter(Boolean).join(' '),
   ]
@@ -183,19 +183,19 @@ function AcumuladoScreen() {
           {/* Indicadores */}
           <Card>
             <View style={{ flexDirection: 'row', marginBottom: 16 }}>
-              <Stat label="Total" value={formatKm(dados.km, 1)} unit="km" color={accent} />
+              <Stat label="Total" value={formatKm(dados.km, 2)} unit="km" color={accent} />
               <Stat label="Tempo" value={formatDuration(dados.segundos)} />
               <Stat label="Treinos" value={String(dados.treinos)} />
             </View>
             <View style={{ flexDirection: 'row', marginBottom: 16 }}>
               <Stat label="Pace médio" value={formatPace(dados.paceMedio)} unit="/km" />
               <Stat label="Melhor pace" value={formatPace(dados.melhorPace)} unit="/km" color={colors.lime} />
-              <Stat label="Mais longo" value={formatKm(dados.maisLongo, 1)} unit="km" />
+              <Stat label="Mais longo" value={formatKm(dados.maisLongo, 2)} unit="km" />
             </View>
             <View style={{ flexDirection: 'row', marginBottom: dados.elevacao || dados.calorias || dados.provas ? 16 : 0 }}>
               <Stat label="Dias ativos" value={String(dados.diasAtivos)} />
               <Stat label="Dias seguidos" value={String(dados.maiorSequencia)} />
-              <Stat label="Média semanal" value={formatKm(dados.kmSemana, 1)} unit="km" />
+              <Stat label="Média semanal" value={formatKm(dados.kmSemana, 2)} unit="km" />
             </View>
             {dados.elevacao || dados.calorias || dados.provas ? (
               <View style={{ flexDirection: 'row' }}>

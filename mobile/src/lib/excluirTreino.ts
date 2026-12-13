@@ -15,7 +15,7 @@ export function confirmarExcluirTreino(w: Pick<Workout, 'id' | 'distance_km' | '
     t('Apagar esta corrida?'),
     t('{data} · {km} km. Ela sai do histórico, da Evolução, do acumulado e do ranking. Não dá para desfazer.', {
       data: formatDateTime(w.performed_at),
-      km: formatKm(w.distance_km, 2),
+      km: formatKm(w.distance_km, 3),
     }),
     [
       { text: t('Cancelar'), style: 'cancel' },

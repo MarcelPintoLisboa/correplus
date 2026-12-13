@@ -120,7 +120,7 @@ function LinhaCorrida({ w, accent, rapida, longa, onApagar }: { w: Workout; acce
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </View>
       <View style={{ flexDirection: 'row' }}>
-        <Stat label="Distância" value={formatKm(w.distance_km, 2)} unit="km" color={accent} />
+        <Stat label="Distância" value={formatKm(w.distance_km, 3)} unit="km" color={accent} />
         <Stat label="Tempo" value={formatDuration(w.duration_seconds)} />
         <Stat label="Pace" value={formatPace(w.avg_pace_seconds)} unit="/km" />
       </View>

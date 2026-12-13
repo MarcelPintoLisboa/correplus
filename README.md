@@ -109,7 +109,7 @@ No fim, a distância já aparece preenchida e a pessoa toca em **Salvar corrida*
 O post é **opcional**: depois de salvar, o app pergunta se quer publicar agora (**Publicar** ou **Agora não**), e os botões **Concluir** e **Postar** continuam na tela. Sair sem salvar pede confirmação; no registro manual, o app pergunta se quer criar o post agora. O post abre a arte (formato Stories), com:
 - o **mapa do percurso** do GPS (parque, trechos pelo ritmo, largada e chegada), que dá para **mover e redimensionar** na arte (botão **Mover mapa**: arrastar e pinçar);
 - a **foto**: ao colocar foto (no registro, no post, no mural ou no acumulado), o app pergunta **Tirar foto agora** (abre a câmera, para a foto da hora da corrida) ou **Escolher da galeria**. No computador, só a galeria. Depois dá para ajustar o enquadramento (**Ajustar foto**);
-- distância, tempo, pace e o **melhor km**;
+- distância (com 3 casas, em metros, como em todo o app), tempo, pace e o **melhor km**; no topo, o nome da corrida com a **distância da prova** em que a pessoa está inscrita (ex.: "· 10 km"), que também vai na legenda;
 - gráfico de evolução e patrocinadores (opcionais; com o mapa, o gráfico começa desligado).
 
 Daí sai para os Stories, o Feed, a galeria ou o mural da corrida.
@@ -196,8 +196,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 33. Cole `supabase/migrations/20261213000038_corre_entrar_corrida.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). O corredor **entra sozinho** na corrida que quiser, pela tela **Escolher corrida**: `corre_corridas_abertas` lista as corridas publicadas e abertas, e `corre_entrar_corrida` inscreve o corredor na distância escolhida, sem precisar do organizador.
 34. Cole `supabase/migrations/20261213000039_corre_excluir_conta.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_excluir_minha_conta`, usada em **Perfil → Excluir minha conta** (exigência das lojas): apaga os dados `corre_*` da pessoa e o login, **menos** quando o login também é usado pelo app Estoque (aí só os dados do Corre+ saem). Administradores gerais não podem se excluir.
 35. Cole `supabase/migrations/20261213000040_corre_plano_foco.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_plano_focos` (os números do plano para cada foco: pace, km ou completar), as colunas `ajustado_em` e `ajuste_motivo` em `corre_training_plans` e a função `corre_reajustar_plano_pessoal`, que refaz só as próximas semanas do plano pessoal (troca de foco e ajuste semanal), mantendo os treinos já feitos. Veja a seção "Foco do plano e ajuste semanal".
+36. Cole `supabase/migrations/20261213000041_corre_km_tres_casas.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). A distância do treino (`corre_workouts.distance_km`) e a do post do mural (`corre_community_posts.workout_km`) passam a guardar 3 casas (metros). O `avg_pace_seconds`, que é calculado, sai e volta com a mesma fórmula.
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0040 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0041 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 

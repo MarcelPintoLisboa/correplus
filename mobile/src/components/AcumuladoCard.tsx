@@ -42,7 +42,7 @@ export function AcumuladoCard({ ref, dados, periodo, event, width, athleteName, 
     { label: t('TEMPO'), value: formatDuration(dados.segundos) },
     { label: t('PACE MÉDIO'), value: `${formatPace(dados.paceMedio)}/km` },
     { label: t('MELHOR PACE'), value: `${formatPace(dados.melhorPace)}/km` },
-    { label: t('MAIS LONGO'), value: `${formatKm(dados.maisLongo, 1)} km` },
+    { label: t('MAIS LONGO'), value: `${formatKm(dados.maisLongo, 2)} km` },
     { label: t('DIAS ATIVOS'), value: String(dados.diasAtivos) },
   ];
 
@@ -78,7 +78,7 @@ export function AcumuladoCard({ ref, dados, periodo, event, width, athleteName, 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 22 * s }}>
         <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 * s, fontWeight: '800', letterSpacing: 2 }}>{periodo}</Text>
         <Text style={{ color: '#fff', fontSize: 72 * s, fontWeight: '900', letterSpacing: -2, lineHeight: 78 * s }}>
-          {formatKm(dados.km, 1)}
+          {formatKm(dados.km, 2)}
           <Text style={{ fontSize: 24 * s, color: c1 }}> km</Text>
         </Text>
 

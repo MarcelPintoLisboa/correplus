@@ -46,6 +46,8 @@ interface Props {
   /** tamanho original da foto (vem do onLoad): define até onde dá para arrastar */
   fotoTamanho?: TamanhoFoto | null;
   onFotoTamanho?: (t: TamanhoFoto) => void;
+  /** distância da prova em que a pessoa está inscrita (ex.: 21 km), ao lado do nome da corrida */
+  provaKm?: number | null;
   /** posição e tamanho do mapa do percurso (arrastado pela pessoa) */
   posMapa?: PosicaoMapa;
 }
@@ -85,7 +87,7 @@ const limitar = (v: number, m: number) => Math.max(-m, Math.min(m, v));
  * Arte 9:16 (formato Stories) capturada pelo react-native-view-shot.
  * Foto de fundo + métricas + gráfico da evolução até a prova.
  */
-export function ShareCard({ ref, workout, event, history, photoUri, width, athleteName, daysToRace, show, chartMode, sponsors = [], ajuste = AJUSTE_PADRAO, fotoTamanho, onFotoTamanho, posMapa = MAPA_PADRAO }: Props) {
+export function ShareCard({ ref, workout, event, history, photoUri, width, athleteName, daysToRace, show, chartMode, sponsors = [], ajuste = AJUSTE_PADRAO, fotoTamanho, onFotoTamanho, posMapa = MAPA_PADRAO, provaKm }: Props) {
   const marcas = show.sponsors ? sponsors.slice(0, MAX_SPONSORS_NO_POST) : [];
   const height = width * (16 / 9);
   const c1 = event?.primary_color ?? '#C7F753';
@@ -132,6 +134,7 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
         <View style={{ flex: 1 }}>
           <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 * s }} numberOfLines={1}>
             {event?.name ?? t('Meu treino')}
+            {event && provaKm ? <Text style={{ color: c1 }}>{`  ·  ${formatKm(provaKm, Number.isInteger(provaKm) ? 0 : 1)} km`}</Text> : null}
           </Text>
           <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11 * s, fontWeight: '600' }}>
             {formatDate(workout.performed_at)}
@@ -166,7 +169,7 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
           <View style={{ marginBottom: 8 * s }}>
             <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 * s, fontWeight: '800', letterSpacing: 2 }}>{t('DISTÂNCIA')}</Text>
             <Text style={{ color: '#fff', fontSize: 64 * s, fontWeight: '900', letterSpacing: -2, lineHeight: 68 * s }}>
-              {formatKm(workout.distance_km, 2)}
+              {formatKm(workout.distance_km, 3)}
               <Text style={{ fontSize: 22 * s, color: c1 }}> km</Text>
             </Text>
           </View>

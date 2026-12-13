@@ -43,7 +43,7 @@ export default function SessionScreen() {
   const treadmill = mode === 'treadmill';
 
   const status = s.workout
-    ? { icon: 'checkmark-circle' as IconName, color: colors.success, title: t('Treino realizado ✓'), text: `${formatKm(s.workout.distance_km, 2)} km · ${formatDuration(s.workout.duration_seconds)} · ${formatPace(s.workout.avg_pace_seconds)}/km` }
+    ? { icon: 'checkmark-circle' as IconName, color: colors.success, title: t('Treino realizado ✓'), text: `${formatKm(s.workout.distance_km, 3)} km · ${formatDuration(s.workout.duration_seconds)} · ${formatPace(s.workout.avg_pace_seconds)}/km` }
     : today
       ? { icon: 'today' as IconName, color: meta.color, title: t('Treino de hoje'), text: t('Bora! Registre quando terminar para acompanhar sua evolução.') }
       : days > 0

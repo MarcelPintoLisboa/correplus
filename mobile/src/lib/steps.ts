@@ -25,7 +25,7 @@ export function paceToSpeed(pace?: string | null) {
   const parts = pace.replace(/\s|\/km/g, '').split(/[-–]/).map(toSeconds);
   if (parts.some((p) => !p)) return null;
   const speeds = parts.map((s) => 3600 / s!).sort((a, b) => a - b);
-  return `${speeds.map((v) => formatKm(v)).join('–')} km/h`;
+  return `${speeds.map((v) => formatKm(v, 1)).join('–')} km/h`;
 }
 
 /** "35m - 40m" / "35 min" / null */

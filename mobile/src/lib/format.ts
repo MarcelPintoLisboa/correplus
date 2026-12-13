@@ -41,7 +41,7 @@ export function parseDuration(input: string): number | null {
   return null;
 }
 
-export function formatKm(km: number | null | undefined, digits = 1) {
+export function formatKm(km: number | null | undefined, digits = 2) {
   if (km == null) return '--';
   const s = Number(km).toFixed(digits);
   return isEn() ? s : s.replace('.', ',');

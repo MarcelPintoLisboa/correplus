@@ -178,7 +178,7 @@ function TreinoGuiado() {
   const desligarBloqueio = useRef<(() => void) | null>(null);
   function avisarBloqueio(pausado: boolean) {
     const g = lerGps();
-    const km = g.modo && !g.simulado && g.metros > 50 ? ` · ${formatKm(g.metros / 1000, 2)} km` : '';
+    const km = g.modo && !g.simulado && g.metros > 50 ? ` · ${formatKm(g.metros / 1000, 3)} km` : '';
     const nome = livre ? t('Corrida livre') : s!.title;
     mostrarControleBloqueio({
       titulo: pausado ? t('{n} · pausada', { n: nome }) : t('{n} · em andamento', { n: nome }),
@@ -221,7 +221,7 @@ function TreinoGuiado() {
     salvarResultado(s!.id, resultado());
     // encerrada pela tela bloqueada (ou com o app fora da tela): avisa que falta salvar
     if (AppState.currentState !== 'active') {
-      const km = fimDist.km ? ` · ${formatKm(fimDist.km, 2)} km` : '';
+      const km = fimDist.km ? ` · ${formatKm(fimDist.km, 3)} km` : '';
       avisarFimBloqueio(t('Corrida encerrada'), relogio(Math.round(e)) + km + ' · ' + t('Abra o app para salvar a corrida.'));
     }
   }
@@ -571,7 +571,7 @@ function TreinoGuiado() {
   function distanciaFim(): { km: number | null; origem: OrigemKm } {
     const st = r.current;
     const g = lerGps();
-    if (g.modo && !g.simulado && st.metrosFim > 50) return { km: Math.round(st.metrosFim / 10) / 100, origem: 'gps' };
+    if (g.modo && !g.simulado && st.metrosFim > 50) return { km: Math.round(st.metrosFim) / 1000, origem: 'gps' };
     if (!livre && s?.distance_km) return { km: s.distance_km, origem: 'plano' };
     // menos de 1 minuto: não dá para estimar nada com sentido
     if (st.fim < 60) return { km: null, origem: 'estimado' };
@@ -761,11 +761,11 @@ function TreinoGuiado() {
             <Text style={[font.hero, { color: colors.text, marginTop: 16, textAlign: 'center' }]}>{t(livre ? 'Corrida concluída!' : 'Treino concluído!')}</Text>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 18, alignSelf: 'stretch' }}>
               <Total label={t('Tempo')} value={relogio(e)} />
-              {medidoFim ? <Total label={t('Distância (GPS)')} value={`${formatKm(kmTotal, 2)} km`} /> : null}
+              {medidoFim ? <Total label={t('Distância (GPS)')} value={`${formatKm(kmTotal, 3)} km`} /> : null}
               {medidoFim ? <Total label={t('Pace médio')} value={formatPace(e / kmTotal)} /> : null}
               {/* sem GPS: a distância vem do plano ou é estimada pelo pace habitual (o corredor não digita) */}
               {!medidoFim && fimKm?.km ? (
-                <Total label={t(fimKm.origem === 'plano' ? 'Distância (plano)' : 'Distância (estimada)')} value={`${formatKm(fimKm.km, 2)} km`} />
+                <Total label={t(fimKm.origem === 'plano' ? 'Distância (plano)' : 'Distância (estimada)')} value={`${formatKm(fimKm.km, 3)} km`} />
               ) : null}
               {!medidoFim && fimKm?.km ? <Total label={t('Pace médio')} value={formatPace(e / fimKm.km)} /> : null}
             </View>
@@ -820,7 +820,7 @@ function TreinoGuiado() {
               <View style={{ alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingTop: 14, paddingBottom: 12, paddingHorizontal: 12, marginBottom: 12 }}>
                 <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>{t('DISTÂNCIA PERCORRIDA')}</Text>
                 <Text style={{ color: gps.simulado ? colors.textDim : colors.text, fontSize: 80, lineHeight: 88, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
-                  {formatKm(kmTotal, 2)}
+                  {formatKm(kmTotal, 3)}
                   <Text style={{ fontSize: 26, color: colors.textMuted }}> km</Text>
                 </Text>
                 <View style={{ flexDirection: 'row', alignSelf: 'stretch', marginTop: 6 }}>

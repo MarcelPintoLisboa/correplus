@@ -81,15 +81,19 @@ export default function WorkoutShare() {
   const arrobasPatrocinadores = show.sponsors
     ? sponsors.slice(0, MAX_SPONSORS_NO_POST).map((sp) => instagramHandle(sp.instagram)).filter(Boolean)
     : [];
-  const event = registrations.find((r) => r.event_id === workout.event_id)?.event ?? null;
+  const inscricao = registrations.find((r) => r.event_id === workout.event_id);
+  const event = inscricao?.event ?? null;
+  // distância da prova em que está inscrito (vai na arte e na legenda)
+  const provaKm = inscricao?.distance?.distance_km ?? null;
+  const provaTexto = provaKm ? ` (${formatKm(provaKm, Number.isInteger(provaKm) ? 0 : 1)} km)` : '';
   // a arte cabe na tela: na largura e na altura (cabeçalho + botões; no ajuste, o painel com "Pronto",
   // porque a rolagem fica travada enquanto se arrasta). Celular pequeno: arte menor, botões à vista.
   const sobraAltura = height - insets.top - insets.bottom - (editando ? 290 : 190);
   const cardWidth = Math.round(Math.max(180, Math.min(width - 64, 340, sobraAltura * (9 / 16))));
 
   const caption = [
-    `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')} — ${formatKm(workout.distance_km, 2)} km ${t('em')} ${formatDuration(workout.duration_seconds)} (${formatPace(workout.avg_pace_seconds)}/km)`,
-    event ? `${t('Rumo à {name}', { name: event.name })}${daysUntil(event.event_date) > 0 ? ` — ${tn(daysUntil(event.event_date), 'falta {n} dia!', 'faltam {n} dias!')}` : ''}` : '',
+    `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')} — ${formatKm(workout.distance_km, 3)} km ${t('em')} ${formatDuration(workout.duration_seconds)} (${formatPace(workout.avg_pace_seconds)}/km)`,
+    event ? `${t('Rumo à {name}', { name: event.name })}${provaTexto}${daysUntil(event.event_date) > 0 ? ` — ${tn(daysUntil(event.event_date), 'falta {n} dia!', 'faltam {n} dias!')}` : ''}` : '',
     arrobasPatrocinadores.length ? `${t('Patrocínio')}: ${arrobasPatrocinadores.join(' ')}` : '',
     [event?.hashtag, event?.instagram_handle, t('#corrida #running #treino')].filter(Boolean).join(' '),
   ]
@@ -289,6 +293,7 @@ export default function WorkoutShare() {
             fotoTamanho={fotoTam}
             onFotoTamanho={setFotoTam}
             posMapa={posMapa}
+            provaKm={provaKm}
           />
         </AjusteFotoArea>
         </AjusteMapaArea>

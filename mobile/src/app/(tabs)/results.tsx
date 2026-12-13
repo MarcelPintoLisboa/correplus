@@ -133,7 +133,7 @@ function ResultsScreen() {
               {formatDateTime(w.performed_at)}
             </Muted>
             <Text style={{ color: colors.text, fontWeight: '800', marginTop: 2 }}>
-              {formatKm(w.distance_km, 2)} km · {formatDuration(w.duration_seconds)} · {formatPace(w.avg_pace_seconds)}/km
+              {formatKm(w.distance_km, 3)} km · {formatDuration(w.duration_seconds)} · {formatPace(w.avg_pace_seconds)}/km
               {w.avg_hr ? <Text style={{ color: colors.primary }}>{`  ♥ ${w.avg_hr}`}</Text> : null}
             </Text>
           </View>

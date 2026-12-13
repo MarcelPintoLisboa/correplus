@@ -106,7 +106,7 @@ function CommunityScreen() {
             {p.image_url ? <Image source={p.image_url} style={{ width: '100%', aspectRatio: 4 / 5 }} contentFit="cover" transition={250} /> : null}
             {p.workout_km ? (
               <View style={{ flexDirection: 'row', margin: 14, marginBottom: 0, backgroundColor: alpha(accent, 0.12), borderRadius: radius.md, padding: 12 }}>
-                <Metric label="KM" value={formatKm(p.workout_km, 2)} color={accent} />
+                <Metric label="KM" value={formatKm(p.workout_km, 3)} color={accent} />
                 <Metric label="TEMPO" value={formatDuration(p.workout_seconds)} />
                 <Metric label="PACE" value={`${formatPace(p.workout_pace)}/km`} />
               </View>
@@ -190,7 +190,7 @@ function Composer({ eventId, accent, lastWorkout, onPosted }: { eventId: string;
       ) : null}
       {attach && lastWorkout ? (
         <Text style={{ color: accent, fontWeight: '700', marginTop: 8 }}>
-          🏃 {formatKm(lastWorkout.distance_km, 2)} km · {formatDuration(lastWorkout.duration_seconds)} · {formatPace(lastWorkout.avg_pace_seconds)}/km
+          🏃 {formatKm(lastWorkout.distance_km, 3)} km · {formatDuration(lastWorkout.duration_seconds)} · {formatPace(lastWorkout.avg_pace_seconds)}/km
         </Text>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 10 }}>
