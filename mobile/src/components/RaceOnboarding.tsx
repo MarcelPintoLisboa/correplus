@@ -47,7 +47,7 @@ export function RaceOnboarding() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.text, fontWeight: '800' }}>{t(b.title)}</Text>
-              <Muted style={{ fontSize: 11 }}>{b.text}</Muted>
+              <Muted style={{ fontSize: 10 }}>{b.text}</Muted>
             </View>
           </View>
         </FadeIn>

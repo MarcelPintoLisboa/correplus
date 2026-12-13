@@ -97,7 +97,7 @@ function RowAction({ icon, label, onPress, color = colors.text }: { icon: IconNa
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
       <Ionicons name={icon} size={17} color={color} />
-      <Text style={{ color, fontWeight: '700', fontSize: 12 }}>{t(label)}</Text>
+      <Text style={{ color, fontWeight: '700', fontSize: 11 }}>{t(label)}</Text>
     </Pressable>
   );
 }

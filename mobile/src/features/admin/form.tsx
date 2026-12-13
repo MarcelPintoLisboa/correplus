@@ -144,7 +144,7 @@ function FieldInput({ field, value, onChange }: { field: Field; value: unknown; 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.text, fontWeight: '600' }}>{t(field.label)}</Text>
-            {field.help ? <Text style={{ color: colors.textDim, fontSize: 11 }}>{t(field.help)}</Text> : null}
+            {field.help ? <Text style={{ color: colors.textDim, fontSize: 10 }}>{t(field.help)}</Text> : null}
           </View>
           <Switch value={Boolean(value)} onValueChange={onChange} trackColor={{ true: colors.primary }} />
         </View>
@@ -205,7 +205,7 @@ function FieldInput({ field, value, onChange }: { field: Field; value: unknown; 
             )}
           </Pressable>
           {str ? (
-            <Text onPress={() => onChange('')} style={{ color: colors.textMuted, marginTop: 6, fontSize: 11, textDecorationLine: 'underline' }}>
+            <Text onPress={() => onChange('')} style={{ color: colors.textMuted, marginTop: 6, fontSize: 10, textDecorationLine: 'underline' }}>
               {t('Remover imagem')}
             </Text>
           ) : null}
@@ -224,7 +224,7 @@ function FieldInput({ field, value, onChange }: { field: Field; value: unknown; 
             keyboardType={field.type === 'number' ? 'decimal-pad' : field.type === 'url' ? 'url' : 'default'}
             autoCapitalize={field.type === 'url' ? 'none' : 'sentences'}
           />
-          {field.help ? <Text style={{ color: colors.textDim, fontSize: 11, marginTop: -10, marginBottom: 14 }}>{t(field.help)}</Text> : null}
+          {field.help ? <Text style={{ color: colors.textDim, fontSize: 10, marginTop: -10, marginBottom: 14 }}>{t(field.help)}</Text> : null}
         </View>
       );
   }

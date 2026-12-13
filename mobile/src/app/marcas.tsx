@@ -62,10 +62,10 @@ function MarcasScreen() {
                 backgroundColor: ativo ? alpha(accent, 0.12) : colors.surface,
                 opacity: pressed ? 0.85 : 1,
               })}>
-              <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 }} numberOfLines={1}>
+              <Text style={{ color: colors.textMuted, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 }} numberOfLines={1}>
                 {t(c.nome).toUpperCase()}
               </Text>
-              <Text style={{ color: ativo ? accent : colors.text, fontSize: 16, fontWeight: '900', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>
+              <Text style={{ color: ativo ? accent : colors.text, fontSize: 14, fontWeight: '900', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>
                 {valorMarca(c.id, m)}
               </Text>
             </Pressable>
@@ -84,14 +84,14 @@ function MarcasScreen() {
       {lista.map((m, i) => (
         <Card key={`${m.workout.id}-${i}`} onPress={() => router.push(`/workout/${m.workout.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 30, alignItems: 'center' }}>
-            {i < 3 ? <Text style={{ fontSize: 20 }}>{MEDALHAS[i]}</Text> : <Text style={{ color: colors.textMuted, fontWeight: '900', fontSize: 14 }}>{i + 1}º</Text>}
+            {i < 3 ? <Text style={{ fontSize: 18 }}>{MEDALHAS[i]}</Text> : <Text style={{ color: colors.textMuted, fontWeight: '900', fontSize: 12 }}>{i + 1}º</Text>}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: i === 0 ? accent : colors.text, fontWeight: '900', fontSize: 16 }}>{valorMarca(cat, m)}</Text>
-            <Muted style={{ fontSize: 12 }} numberOfLines={1}>
+            <Text style={{ color: i === 0 ? accent : colors.text, fontWeight: '900', fontSize: 14 }}>{valorMarca(cat, m)}</Text>
+            <Muted style={{ fontSize: 11 }} numberOfLines={1}>
               {formatDate(m.workout.performed_at)} · {m.workout.title ?? t('Treino')}
             </Muted>
-            <Muted style={{ fontSize: 11 }} numberOfLines={1}>
+            <Muted style={{ fontSize: 10 }} numberOfLines={1}>
               {cat === 'longa' || cat === 'pace'
                 ? `${formatKm(m.workout.distance_km, 2)} km · ${formatDuration(m.workout.duration_seconds)}`
                 : `${formatPace(m.pace)}/km · ${t(m.gps ? 'trecho medido pelo GPS' : 'pelo pace médio do treino')}`}
@@ -101,7 +101,7 @@ function MarcasScreen() {
         </Card>
       ))}
 
-      <Muted style={{ fontSize: 11, textAlign: 'center', marginTop: 6 }}>
+      <Muted style={{ fontSize: 10, textAlign: 'center', marginTop: 6 }}>
         {t('Nas distâncias, com GPS vale o trecho mais rápido dentro do treino (sem as pausas). Distância estimada sem GPS não entra.')}
       </Muted>
     </Screen>

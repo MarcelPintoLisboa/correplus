@@ -57,7 +57,7 @@ function EventScreen() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <View>
                 <Text style={[font.tiny, { color: 'rgba(255,255,255,0.8)' }]}>{t('Minha inscrição')}</Text>
-                <Text style={{ color: '#fff', fontSize: 27, fontWeight: '900' }}>{active.distance?.label ?? '—'}</Text>
+                <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900' }}>{active.distance?.label ?? '—'}</Text>
                 <Text style={{ color: 'rgba(255,255,255,0.9)' }}>
                   {levelLabel[active.level]}
                   {active.shirt_size ? ` · ${t('Camiseta')} ${active.shirt_size}` : ''}
@@ -65,7 +65,7 @@ function EventScreen() {
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={[font.tiny, { color: 'rgba(255,255,255,0.8)' }]}>{t('Nº de peito')}</Text>
-                <Text style={{ color: '#fff', fontSize: 27, fontWeight: '900' }}>{active.bib_number ?? '---'}</Text>
+                <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900' }}>{active.bib_number ?? '---'}</Text>
               </View>
             </View>
           </LinearGradient>
@@ -100,7 +100,7 @@ function EventScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Ionicons name={m.icon} size={14} color={m.color} />
                   <Text style={[font.tiny, { color: m.color, fontSize: 9 }]}>{t(m.label)}</Text>
-                  <Text style={{ color: colors.textDim, fontSize: 10 }}>· {formatDate(p.published_at)}</Text>
+                  <Text style={{ color: colors.textDim, fontSize: 9 }}>· {formatDate(p.published_at)}</Text>
                   {p.pinned ? <Text style={{ marginLeft: 'auto' }}>📌</Text> : null}
                 </View>
                 <Text style={[font.h3, { color: colors.text, marginTop: 4 }]}>{p.title}</Text>

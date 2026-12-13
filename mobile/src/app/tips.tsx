@@ -48,13 +48,13 @@ function TipsScreen() {
             <View style={{ padding: 16 }}>
               <Text style={[font.tiny, { color: c.color, fontSize: 9 }]}>{c.emoji} {c.label}</Text>
               <Text style={[font.h2, { color: colors.text, marginTop: 4 }]}>{tip.title}</Text>
-              <Muted style={{ marginTop: 6, lineHeight: 20 }}>{tip.body}</Muted>
+              <Muted style={{ marginTop: 6, lineHeight: 18 }}>{tip.body}</Muted>
               {tip.author_name ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
                   <Avatar name={tip.author_name} size={32} />
                   <View>
                     <Text style={{ color: colors.text, fontWeight: '700' }}>{tip.author_name}</Text>
-                    {tip.author_role ? <Muted style={{ fontSize: 11 }}>{tip.author_role}</Muted> : null}
+                    {tip.author_role ? <Muted style={{ fontSize: 10 }}>{tip.author_role}</Muted> : null}
                   </View>
                 </View>
               ) : null}

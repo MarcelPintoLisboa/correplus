@@ -30,10 +30,10 @@ export function AnamneseDestaque() {
       <LinearGradient colors={[brand.pine, brand.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 22 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: brand.lime, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 5 }}>
           <Ionicons name="alert-circle" size={15} color="#000" />
-          <Text style={{ color: '#000', fontWeight: '900', fontSize: 11, letterSpacing: 0.5 }}>{t('OBRIGATÓRIO')}</Text>
+          <Text style={{ color: '#000', fontWeight: '900', fontSize: 10, letterSpacing: 0.5 }}>{t('OBRIGATÓRIO')}</Text>
         </View>
         <Text style={[font.h1, { color: '#fff', marginTop: 14 }]}>{t('Responda a anamnese para começar')}</Text>
-        <Text style={{ color: 'rgba(255,255,255,0.88)', marginTop: 6, fontSize: 14, lineHeight: 19 }}>
+        <Text style={{ color: 'rgba(255,255,255,0.88)', marginTop: 6, fontSize: 12, lineHeight: 17 }}>
           {event
             ? t('São 5 minutos sobre seu objetivo, sua saúde, sua rotina e sua corrida hoje. Com as respostas, a {name} monta o seu plano:', { name: event.name })
             : t('São 5 minutos sobre seu objetivo, sua saúde, sua rotina e sua corrida hoje. Com as respostas, o app monta o seu plano:')}
@@ -48,7 +48,7 @@ export function AnamneseDestaque() {
         </View>
         <View style={{ marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: brand.lime, borderRadius: radius.pill, paddingVertical: 15 }}>
           <Ionicons name="clipboard" size={20} color="#000" />
-          <Text style={{ color: '#000', fontWeight: '900', fontSize: 14 }}>{t('Responder anamnese agora')}</Text>
+          <Text style={{ color: '#000', fontWeight: '900', fontSize: 12 }}>{t('Responder anamnese agora')}</Text>
         </View>
       </LinearGradient>
     </Pressable>
@@ -65,7 +65,7 @@ export function AnamneseBloqueio() {
           <Ionicons name="lock-closed" size={32} color={accent} />
         </View>
         <Text style={[font.h2, { color: colors.text, marginTop: 16, textAlign: 'center' }]}>{t('Responda a anamnese para liberar')}</Text>
-        <Text style={{ color: colors.textMuted, marginTop: 8, textAlign: 'center', lineHeight: 19, fontSize: 14 }}>
+        <Text style={{ color: colors.textMuted, marginTop: 8, textAlign: 'center', lineHeight: 17, fontSize: 12 }}>
           {t('Treinos, evolução, Stories e as informações da corrida ficam disponíveis assim que você responder a anamnese. Leva uns 5 minutos.')}
         </Text>
         <Pressable onPress={abrir} style={({ pressed }) => ({ marginTop: 22, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: accent, borderRadius: radius.pill, paddingHorizontal: 22, paddingVertical: 14, opacity: pressed ? 0.85 : 1 })}>

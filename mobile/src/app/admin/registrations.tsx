@@ -119,12 +119,12 @@ export default function RegistrationsScreen() {
         {q.data.pending.length ? (
           <Card animated={false} style={{ borderColor: colors.warning }}>
             <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 4 }}>{t('Aguardando 1º acesso')}</Text>
-            <Muted style={{ fontSize: 11, marginBottom: 8 }}>São inscritos automaticamente quando entrarem no app com este e-mail.</Muted>
+            <Muted style={{ fontSize: 10, marginBottom: 8 }}>São inscritos automaticamente quando entrarem no app com este e-mail.</Muted>
             {q.data.pending.map((p) => (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontWeight: '700' }}>{p.usuario?.full_name || p.usuario?.email}</Text>
-                  <Muted style={{ fontSize: 11 }}>
+                  <Muted style={{ fontSize: 10 }}>
                     {p.usuario?.email} · {p.distance?.label ?? t('sem distância')} · {levelLabel[p.level]}
                   </Muted>
                 </View>
@@ -143,7 +143,7 @@ export default function RegistrationsScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1 }}>
                 <Text style={[font.h3, { color: colors.text }]}>{r.profile?.full_name || '—'}</Text>
-                <Muted style={{ fontSize: 11 }}>{r.profile?.email}</Muted>
+                <Muted style={{ fontSize: 10 }}>{r.profile?.email}</Muted>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
                   {r.profile?.role === 'admin' ? <Badge label="Admin" color={colors.lime} /> : null}
                   {r.distance ? <Badge label={r.distance.label} color={colors.primary} /> : null}
@@ -163,7 +163,7 @@ export default function RegistrationsScreen() {
                 placeholderTextColor={colors.textDim}
                 keyboardType="number-pad"
                 onEndEditing={(e) => update(r.id, { bib_number: e.nativeEvent.text || null })}
-                style={{ width: 64, height: 44, borderRadius: radius.sm, backgroundColor: colors.bgElevated, color: colors.text, textAlign: 'center', fontWeight: '900', fontSize: 14, borderWidth: 1, borderColor: colors.border }}
+                style={{ width: 64, height: 44, borderRadius: radius.sm, backgroundColor: colors.bgElevated, color: colors.text, textAlign: 'center', fontWeight: '900', fontSize: 12, borderWidth: 1, borderColor: colors.border }}
               />
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
@@ -291,7 +291,7 @@ function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, 
                   setPicked({ id: '', email, full_name: newName.trim() || null, avatar_url: null, byEmail: true });
                 }}
               />
-              <Muted style={{ fontSize: 10, marginTop: 8 }}>Se a pessoa ainda não tem conta, ela entra no app com este e-mail e já encontra a corrida.</Muted>
+              <Muted style={{ fontSize: 9, marginTop: 8 }}>Se a pessoa ainda não tem conta, ela entra no app com este e-mail e já encontra a corrida.</Muted>
             </Card>
             <Text style={[font.tiny, { color: colors.textMuted, marginTop: 10, marginBottom: 8 }]}>{t('Ou escolha alguém já cadastrado')}</Text>
             <Input icon="search" placeholder="Buscar por nome ou e-mail" value={search} onChangeText={setSearch} autoCapitalize="none" />
@@ -305,7 +305,7 @@ function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, 
                     <Avatar uri={u.avatar_url} name={u.full_name || u.email} size={38} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: colors.text, fontWeight: '800' }}>{u.full_name || '—'}</Text>
-                      <Muted style={{ fontSize: 11 }}>{u.email}</Muted>
+                      <Muted style={{ fontSize: 10 }}>{u.email}</Muted>
                       <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
                         {u.role === 'admin' ? <Badge label="Admin" color={colors.lime} /> : <Badge label="Corredor" color={colors.textMuted} />}
                         {!u.user_id ? <Badge label="Sem 1º acesso" color={colors.warning} /> : null}
@@ -324,7 +324,7 @@ function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, 
               <Avatar uri={picked.avatar_url} name={picked.full_name || picked.email} size={42} />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontWeight: '800' }}>{picked.full_name || '—'}</Text>
-                <Muted style={{ fontSize: 11 }}>{picked.email}</Muted>
+                <Muted style={{ fontSize: 10 }}>{picked.email}</Muted>
               </View>
               <Text onPress={() => setPicked(null)} style={{ color: colors.primary, fontWeight: '700' }}>{t('Trocar')}</Text>
             </Card>
@@ -334,7 +334,7 @@ function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, 
               {distances.length ? (
                 distances.map((d) => <Chip key={d.id} label={d.label} active={distanceId === d.id} onPress={() => setDistanceId(d.id)} />)
               ) : (
-                <Muted style={{ fontSize: 11 }}>Cadastre as distâncias da corrida para escolher aqui.</Muted>
+                <Muted style={{ fontSize: 10 }}>Cadastre as distâncias da corrida para escolher aqui.</Muted>
               )}
             </View>
 
@@ -346,7 +346,7 @@ function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, 
             </View>
 
             <GradientButton title="Associar à corrida" icon="checkmark" loading={saving} disabled={distances.length > 0 && !distanceId} onPress={save} />
-            {distances.length > 0 && !distanceId ? <Muted style={{ fontSize: 11, marginTop: 8, textAlign: 'center' }}>Escolha a distância</Muted> : null}
+            {distances.length > 0 && !distanceId ? <Muted style={{ fontSize: 10, marginTop: 8, textAlign: 'center' }}>Escolha a distância</Muted> : null}
           </>
         )}
       </ScrollView>

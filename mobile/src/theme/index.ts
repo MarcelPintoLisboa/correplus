@@ -106,12 +106,12 @@ export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 };
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
 
 export const font = {
-  hero: { fontSize: 32, fontWeight: '900' as const, letterSpacing: -1.6 },
-  h1: { fontSize: 24, fontWeight: '900' as const, letterSpacing: -1 },
-  h2: { fontSize: 18, fontWeight: '800' as const, letterSpacing: -0.5 },
-  h3: { fontSize: 15, fontWeight: '700' as const },
-  body: { fontSize: 14, fontWeight: '400' as const },
-  small: { fontSize: 12, fontWeight: '500' as const },
+  hero: { fontSize: 28, fontWeight: '900' as const, letterSpacing: -1.6 },
+  h1: { fontSize: 21, fontWeight: '900' as const, letterSpacing: -1 },
+  h2: { fontSize: 16, fontWeight: '800' as const, letterSpacing: -0.5 },
+  h3: { fontSize: 14, fontWeight: '700' as const },
+  body: { fontSize: 13, fontWeight: '400' as const },
+  small: { fontSize: 11, fontWeight: '500' as const },
   tiny: { fontSize: 10, fontWeight: '800' as const, letterSpacing: 1.4, textTransform: 'uppercase' as const },
 };
 

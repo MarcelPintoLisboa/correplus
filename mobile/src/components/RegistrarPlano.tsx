@@ -41,7 +41,7 @@ export function RegistrarPlano({ scheduled }: { scheduled: ScheduledSession[] })
             <Ionicons name="checkmark-circle" size={26} color={colors.success} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Treinos do plano em dia!')}</Text>
-              <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
+              <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
                 {proximo
                   ? t('Próximo: {titulo} · {data}', { titulo: proximo.title, data: formatDate(proximo.date, true) })
                   : t('Nenhum treino para registrar agora.')}
@@ -54,7 +54,7 @@ export function RegistrarPlano({ scheduled }: { scheduled: ScheduledSession[] })
           hitSlop={6}
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, marginTop: 2 }}>
           <Ionicons name="add" size={16} color={colors.textMuted} />
-          <Text style={{ color: colors.textMuted, fontWeight: '700', fontSize: 12 }}>{t('Registrar outro treino (fora do plano)')}</Text>
+          <Text style={{ color: colors.textMuted, fontWeight: '700', fontSize: 11 }}>{t('Registrar outro treino (fora do plano)')}</Text>
         </Pressable>
       </View>
     </>
@@ -92,9 +92,9 @@ function Linha({ s, ultima }: { s: ScheduledSession; ultima: boolean }) {
           {quando}
           {s.checked ? ` · ${t('CORRI')}` : ''}
         </Text>
-        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }} numberOfLines={1}>{s.title}</Text>
+        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }} numberOfLines={1}>{s.title}</Text>
         {s.distance_km || s.duration_min ? (
-          <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+          <Text style={{ color: colors.textMuted, fontSize: 10 }}>
             {[s.distance_km ? `${formatKm(s.distance_km)} km` : '', s.duration_min ? `${s.duration_min} min` : ''].filter(Boolean).join(' · ')}
           </Text>
         ) : null}
@@ -107,7 +107,7 @@ function Linha({ s, ultima }: { s: ScheduledSession; ultima: boolean }) {
           accessibilityLabel={t('Iniciar treino')}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 99, backgroundColor: meta.color, opacity: pressed ? 0.8 : 1 })}>
           <Ionicons name="play" size={14} color={onColor(meta.color)} />
-          <Text style={{ color: onColor(meta.color), fontWeight: '900', fontSize: 11 }}>{t('Iniciar')}</Text>
+          <Text style={{ color: onColor(meta.color), fontWeight: '900', fontSize: 10 }}>{t('Iniciar')}</Text>
         </Pressable>
       ) : null}
       <Pressable
@@ -117,7 +117,7 @@ function Linha({ s, ultima }: { s: ScheduledSession; ultima: boolean }) {
         accessibilityLabel={t('Registrar treino')}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 99, borderWidth: 1.5, borderColor: meta.color, opacity: pressed ? 0.8 : 1 })}>
         <Ionicons name="create-outline" size={14} color={meta.color} />
-        <Text style={{ color: meta.color, fontWeight: '900', fontSize: 11 }}>{t('Registrar')}</Text>
+        <Text style={{ color: meta.color, fontWeight: '900', fontSize: 10 }}>{t('Registrar')}</Text>
       </Pressable>
     </Pressable>
   );

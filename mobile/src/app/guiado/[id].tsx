@@ -667,7 +667,7 @@ function TreinoGuiado() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconButton icon={emAndamento ? 'close' : 'chevron-back'} bg="rgba(0,0,0,0.25)" onPress={sair} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, letterSpacing: 0.5 }}>{t(livre ? 'CORRIDA LIVRE · FORA DO PLANO' : 'TREINO GUIADO POR VOZ')}</Text>
+            <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 0.5 }}>{t(livre ? 'CORRIDA LIVRE · FORA DO PLANO' : 'TREINO GUIADO POR VOZ')}</Text>
             <Text style={[font.h2, { color: colors.text }]} numberOfLines={1}>{s.title}</Text>
           </View>
           <IconButton icon={voz ? 'volume-high' : 'volume-mute'} bg="rgba(0,0,0,0.25)" color={voz ? colors.text : colors.warning} onPress={alternarVoz} />
@@ -681,7 +681,7 @@ function TreinoGuiado() {
           <>
             <View style={{ flexDirection: 'row', gap: 10, backgroundColor: alpha(colors.cyan, 0.08), borderRadius: radius.md, padding: 12, marginBottom: 12 }}>
               <Ionicons name="headset" size={20} color={colors.cyan} />
-              <Muted style={{ flex: 1, fontSize: 12 }}>
+              <Muted style={{ flex: 1, fontSize: 11 }}>
                 {t('Coloque o fone e aumente o volume. A voz avisa cada etapa, o ritmo, a metade, o fim da etapa e o que vem depois.')}
               </Muted>
             </View>
@@ -690,7 +690,7 @@ function TreinoGuiado() {
                 <Ionicons name="navigate" size={20} color={usarGps ? colors.success : colors.textMuted} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Medir a distância pelo GPS')}</Text>
-                  <Muted style={{ fontSize: 11 }}>
+                  <Muted style={{ fontSize: 10 }}>
                     {t(temDistancia ? 'As etapas por distância terminam quando você completar a distância. Funciona com o celular bloqueado no bolso.' : 'Mede os km e o pace do treino. Funciona com o celular bloqueado no bolso.')}
                   </Muted>
                 </View>
@@ -704,7 +704,7 @@ function TreinoGuiado() {
                   <Ionicons name="megaphone" size={20} color={avisoM ? accent : colors.textMuted} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Avisar a distância')}</Text>
-                    <Muted style={{ fontSize: 11 }}>{t('A voz diz quanto você já correu. A cada km, também o pace do último km e o pace médio.')}</Muted>
+                    <Muted style={{ fontSize: 10 }}>{t('A voz diz quanto você já correu. A cada km, também o pace do último km e o pace médio.')}</Muted>
                   </View>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
@@ -718,7 +718,7 @@ function TreinoGuiado() {
                         accessibilityState={{ selected: sel }}
                         style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.pill, borderWidth: 1.5, borderColor: sel ? accent : colors.border, backgroundColor: sel ? alpha(accent, 0.15) : 'transparent', opacity: pressed ? 0.7 : 1 })}
                       >
-                        <Text style={{ color: sel ? colors.text : colors.textMuted, fontWeight: '800', fontSize: 12 }}>{n ? `${n} m` : t('Só km')}</Text>
+                        <Text style={{ color: sel ? colors.text : colors.textMuted, fontWeight: '800', fontSize: 11 }}>{n ? `${n} m` : t('Só km')}</Text>
                       </Pressable>
                     );
                   })}
@@ -729,15 +729,15 @@ function TreinoGuiado() {
               <View style={{ flexDirection: 'row', gap: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 14 }}>
                 <Ionicons name="infinite" size={26} color={accent} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14 }}>{t('Corra no seu ritmo, sem etapas')}</Text>
-                  <Muted style={{ fontSize: 12, marginTop: 4 }}>
+                  <Text style={{ color: colors.text, fontWeight: '900', fontSize: 12 }}>{t('Corra no seu ritmo, sem etapas')}</Text>
+                  <Muted style={{ fontSize: 11, marginTop: 4 }}>
                     {t('Distância, tempo, pace, parciais de cada km e o desenho do percurso são medidos. No fim, você vê o resultado da corrida.')}
                   </Muted>
                 </View>
               </View>
             ) : (
               <>
-                <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14, marginBottom: 8 }}>
+                <Text style={{ color: colors.text, fontWeight: '900', fontSize: 12, marginBottom: 8 }}>
                   {t('{n} etapas · cerca de {t}', { n: blocos.length, t: relogio(total) })}
                 </Text>
                 <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
@@ -748,7 +748,7 @@ function TreinoGuiado() {
               </>
             )}
             {temDistancia && !usarGps ? (
-              <Muted style={{ fontSize: 11, marginTop: 10 }}>
+              <Muted style={{ fontSize: 10, marginTop: 10 }}>
                 {t('≈ Tempo estimado pela distância e pelo ritmo. Se completar a distância antes, toque em "Próxima etapa".')}
               </Muted>
             ) : null}
@@ -794,7 +794,7 @@ function TreinoGuiado() {
             {livre && !medidoFim && !fimKm?.km ? <AvisoGps cor={colors.warning} icon="create" texto={t('Corrida muito curta para medir a distância. Para lançar na Evolução, registre a corrida com os km.')} /> : null}
             {medidoFim && percurso.length > 1 ? (
               <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 10 }}>
-                <Muted style={{ fontSize: 11, fontWeight: '800' }}>{t('SEU PERCURSO')}</Muted>
+                <Muted style={{ fontSize: 10, fontWeight: '800' }}>{t('SEU PERCURSO')}</Muted>
                 <TrajetoGrafico pontos={percurso} largura={larguraGrafico} altura={240} />
                 <ParciaisKm pontos={percurso} cor={accent} />
               </View>
@@ -806,10 +806,10 @@ function TreinoGuiado() {
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22, paddingVertical: 14, paddingHorizontal: 20, borderRadius: 99, borderWidth: 1.5, borderColor: s.checked ? colors.success : colors.border, backgroundColor: s.checked ? alpha(colors.success, 0.15) : 'transparent', opacity: pressed ? 0.7 : 1 })}
               >
                 <Ionicons name={s.checked ? 'checkbox' : 'square-outline'} size={22} color={s.checked ? colors.success : colors.text} />
-                <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14 }}>{t(s.checked ? 'Marcado como feito ✓' : 'Marcar como feito no plano')}</Text>
+                <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>{t(s.checked ? 'Marcado como feito ✓' : 'Marcar como feito no plano')}</Text>
               </Pressable>
             ) : null}
-            {livre ? null : <Muted style={{ fontSize: 12, marginTop: 14, textAlign: 'center' }}>
+            {livre ? null : <Muted style={{ fontSize: 11, marginTop: 14, textAlign: 'center' }}>
               {t(medidoFim ? 'Registre o treino: a distância e o tempo medidos entram no ranking e no histórico.' : 'Registre o treino com a distância do seu relógio ou app de corrida para entrar no ranking e no histórico.')}
             </Muted>}
           </View>
@@ -818,10 +818,10 @@ function TreinoGuiado() {
             {/* Distância percorrida em tempo real (GPS) */}
             {gps.modo ? (
               <View style={{ alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingTop: 14, paddingBottom: 12, paddingHorizontal: 12, marginBottom: 12 }}>
-                <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, letterSpacing: 0.5 }}>{t('DISTÂNCIA PERCORRIDA')}</Text>
-                <Text style={{ color: gps.simulado ? colors.textDim : colors.text, fontSize: 72, lineHeight: 79, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
+                <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 0.5 }}>{t('DISTÂNCIA PERCORRIDA')}</Text>
+                <Text style={{ color: gps.simulado ? colors.textDim : colors.text, fontSize: 64, lineHeight: 70, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
                   {formatKm(kmTotal, 3)}
-                  <Text style={{ fontSize: 23, color: colors.textMuted }}> km</Text>
+                  <Text style={{ fontSize: 20, color: colors.textMuted }}> km</Text>
                 </Text>
                 <View style={{ flexDirection: 'row', alignSelf: 'stretch', marginTop: 6 }}>
                   <Metrica label={t('Tempo')} value={relogio(e)} />
@@ -841,8 +841,8 @@ function TreinoGuiado() {
             {/* Corrida livre sem GPS: o tempo em destaque */}
             {livre && !gps.modo ? (
               <View style={{ alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingVertical: 24 }}>
-                <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, letterSpacing: 0.5 }}>{t('TEMPO')}</Text>
-                <Text style={{ color: colors.text, fontSize: 65, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{relogio(e)}</Text>
+                <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 0.5 }}>{t('TEMPO')}</Text>
+                <Text style={{ color: colors.text, fontSize: 58, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{relogio(e)}</Text>
                 {fase === 'pausado' ? <Text style={{ color: colors.warning, fontWeight: '900' }}>{t('PAUSADO')}</Text> : null}
               </View>
             ) : null}
@@ -856,20 +856,20 @@ function TreinoGuiado() {
                 <Ionicons name={meta.icon as IconName} size={18} color={meta.color} />
                 <Text style={{ color: meta.color, fontWeight: '900', letterSpacing: 0.5 }}>{nomeBloco(atual).toUpperCase()}</Text>
               </View>
-              <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800', marginTop: 6, textAlign: 'center' }}>{atual.titulo || acaoBloco(atual)}</Text>
+              <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 6, textAlign: 'center' }}>{atual.titulo || acaoBloco(atual)}</Text>
               <Text style={{ color: colors.text, fontSize: gps.modo ? 52 : 72, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 4 }}>
                 {distAtual ? metrosTexto(alvoM - feitoM) : relogio(Math.ceil(Math.max(0, atual.segundos - dentro)))}
               </Text>
-              <Muted style={{ fontSize: 12 }}>
+              <Muted style={{ fontSize: 11 }}>
                 {distAtual
                   ? t('faltam · {t} na etapa', { t: relogio(dentro) })
                   : gps.modo
                     ? t('faltam · {d} nesta etapa', { d: metrosTexto(feitoM) })
                     : t('faltam nesta etapa')}
               </Muted>
-              {atual.pace ? <Text style={{ color: meta.color, fontWeight: '800', fontSize: 14, marginTop: 6 }}>{t('Ritmo {p}/km', { p: atual.pace })}</Text> : null}
-              {atual.estimado && !distAtual ? <Muted style={{ fontSize: 11, marginTop: 4 }}>{t('≈ tempo estimado pela distância')}</Muted> : null}
-              {atual.nota ? <Muted style={{ fontSize: 12, marginTop: 8, textAlign: 'center' }}>{atual.nota}</Muted> : null}
+              {atual.pace ? <Text style={{ color: meta.color, fontWeight: '800', fontSize: 12, marginTop: 6 }}>{t('Ritmo {p}/km', { p: atual.pace })}</Text> : null}
+              {atual.estimado && !distAtual ? <Muted style={{ fontSize: 10, marginTop: 4 }}>{t('≈ tempo estimado pela distância')}</Muted> : null}
+              {atual.nota ? <Muted style={{ fontSize: 11, marginTop: 8, textAlign: 'center' }}>{atual.nota}</Muted> : null}
               <View style={{ alignSelf: 'stretch', height: 8, borderRadius: 4, backgroundColor: alpha(colors.text, 0.1), marginTop: 14, overflow: 'hidden' }}>
                 <View style={{ width: `${Math.max(0, Math.min(100, progresso * 100))}%`, height: '100%', backgroundColor: meta.color }} />
               </View>
@@ -908,20 +908,20 @@ function TreinoGuiado() {
             {/* Percurso desenhado em tempo real */}
             {gps.modo && !gps.simulado ? (
               <View style={{ marginTop: 14 }}>
-                <Muted style={{ fontSize: 11, fontWeight: '800', marginBottom: 6 }}>{t('SEU PERCURSO')}</Muted>
+                <Muted style={{ fontSize: 10, fontWeight: '800', marginBottom: 6 }}>{t('SEU PERCURSO')}</Muted>
                 <TrajetoGrafico pontos={percurso} largura={larguraGrafico} altura={200} aoVivo />
               </View>
             ) : null}
             {/* corrida livre: pace e km/h de cada km já fechado, durante a corrida */}
             {livre && gps.modo && !gps.simulado && kmTotal >= 1 ? (
               <View style={{ marginTop: 14 }}>
-                <Muted style={{ fontSize: 11, fontWeight: '800', marginBottom: 6 }}>{t('SEUS KM')}</Muted>
+                <Muted style={{ fontSize: 10, fontWeight: '800', marginBottom: 6 }}>{t('SEUS KM')}</Muted>
                 <ParciaisKm pontos={percurso} cor={accent} />
               </View>
             ) : null}
             {prox ? (
               <View style={{ marginTop: 14 }}>
-                <Muted style={{ fontSize: 11, fontWeight: '800', marginBottom: 6 }}>{t('A SEGUIR')}</Muted>
+                <Muted style={{ fontSize: 10, fontWeight: '800', marginBottom: 6 }}>{t('A SEGUIR')}</Muted>
                 <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
                   <LinhaBloco b={prox} i={0} gps={!!gps.modo} />
                 </View>
@@ -1021,7 +1021,7 @@ function LinhaBloco({ b, i, gps }: { b: Bloco; i: number; gps: boolean }) {
       <Ionicons name={sm.icon as IconName} size={16} color={sm.color} />
       <View style={{ flex: 1, marginLeft: 8 }}>
         <Text style={{ color: colors.text, fontWeight: '800' }} numberOfLines={1}>{nomeBloco(b)}</Text>
-        <Muted style={{ fontSize: 11 }} numberOfLines={1}>{b.titulo && b.titulo !== nomeBloco(b) ? b.titulo : acaoBloco(b)}</Muted>
+        <Muted style={{ fontSize: 10 }} numberOfLines={1}>{b.titulo && b.titulo !== nomeBloco(b) ? b.titulo : acaoBloco(b)}</Muted>
       </View>
       <Text style={{ color: colors.text, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
         {porDist ? metrosTexto(b.distancia_km! * 1000) : `${b.estimado ? '≈ ' : ''}${relogio(b.segundos)}`}
@@ -1047,7 +1047,7 @@ function EsperaGps({ precisao, sinal, segundos, cor }: { precisao: number | null
       <Text style={{ color: colors.textMuted, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
         {sinal && precisao != null ? t('Precisão: ±{m} m', { m: Math.round(precisao) }) : t('Procurando sinal…')}
       </Text>
-      <Muted style={{ fontSize: 12, textAlign: 'center' }}>
+      <Muted style={{ fontSize: 11, textAlign: 'center' }}>
         {t('Fique parado em local aberto, com o céu à vista. A corrida começa a ser registrada sozinha quando a precisão chegar a ±10 m, sem tocar em nada.')}
       </Muted>
       {segundos > 30 ? (
@@ -1061,7 +1061,7 @@ function AvisoGps({ cor, icon, texto }: { cor: string; icon: IconName; texto: st
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: alpha(cor, 0.1), borderRadius: radius.md, borderWidth: 1, borderColor: alpha(cor, 0.4), padding: 10, marginTop: 12, alignSelf: 'stretch' }}>
       <Ionicons name={icon} size={18} color={cor} />
-      <Text style={{ color: colors.text, flex: 1, fontSize: 12 }}>{texto}</Text>
+      <Text style={{ color: colors.text, flex: 1, fontSize: 11 }}>{texto}</Text>
     </View>
   );
 }
@@ -1069,8 +1069,8 @@ function AvisoGps({ cor, icon, texto }: { cor: string; icon: IconName; texto: st
 function Total({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 10, alignItems: 'center' }}>
-      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] }}>{value}</Text>
-      <Muted style={{ fontSize: 10 }}>{label}</Muted>
+      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Muted style={{ fontSize: 9 }}>{label}</Muted>
     </View>
   );
 }
@@ -1080,7 +1080,7 @@ function BotaoGrande({ icon, label, onPress, cores }: { icon: IconName; label: s
     <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, borderRadius: 99, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
       <LinearGradient colors={cores} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 17 }}>
         <Ionicons name={icon} size={20} color={onColor(cores[0])} />
-        <Text style={{ color: onColor(cores[0]), fontWeight: '900', fontSize: 15 }}>{label}</Text>
+        <Text style={{ color: onColor(cores[0]), fontWeight: '900', fontSize: 13 }}>{label}</Text>
       </LinearGradient>
     </Pressable>
   );
@@ -1094,7 +1094,7 @@ function BotaoContorno({ icon, label, onPress, cor }: { icon: IconName; label: s
       accessibilityRole="button"
       style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 15.5, borderRadius: 99, borderWidth: 1.5, borderColor: alpha(cor, 0.6), backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 })}>
       <Ionicons name={icon} size={20} color={cor} />
-      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 12 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -1116,8 +1116,8 @@ function BotaoRedondo({ icon, cor, onPress, disabled, rotulo }: { icon: IconName
 function Metrica({ label, value, destaque }: { label: string; value: string; destaque?: string }) {
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
-      <Text style={{ color: destaque ?? colors.text, fontWeight: '900', fontSize: 20, fontVariant: ['tabular-nums'] }}>{value}</Text>
-      <Muted style={{ fontSize: 10 }}>{label}</Muted>
+      <Text style={{ color: destaque ?? colors.text, fontWeight: '900', fontSize: 18, fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Muted style={{ fontSize: 9 }}>{label}</Muted>
     </View>
   );
 }

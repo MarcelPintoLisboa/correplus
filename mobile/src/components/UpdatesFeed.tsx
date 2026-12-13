@@ -155,14 +155,14 @@ export function UpdatesList({ items, seenAt, registrations, onOpen }: {
                   {t(u.titulo)}
                 </Text>
                 {u.detalhe ? (
-                  <Muted style={{ fontSize: 11 }} numberOfLines={1}>
+                  <Muted style={{ fontSize: 10 }} numberOfLines={1}>
                     {translateDetail(u.detalhe)}
                   </Muted>
                 ) : null}
               </View>
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
                 {fresh ? <Badge label="Novo" color={colors.primary} /> : null}
-                <Text style={{ color: colors.textDim, fontSize: 10 }}>{whenLabel(u.quando)}</Text>
+                <Text style={{ color: colors.textDim, fontSize: 9 }}>{whenLabel(u.quando)}</Text>
               </View>
             </Pressable>
           </FadeIn>

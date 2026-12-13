@@ -111,7 +111,7 @@ function ResultsScreen() {
           <Chip label="Distância" active={mode === 'distance'} color={accent} onPress={() => setMode('distance')} />
         </View>
         <EvolutionChart data={history} width={width - 66} height={190} color={accent} color2={accent2} invert={mode === 'pace'} formatY={fmtY} />
-        <Muted style={{ fontSize: 11, marginTop: 6 }}>
+        <Muted style={{ fontSize: 10, marginTop: 6 }}>
           {t(mode === 'pace' ? 'Quanto mais alto, mais rápido ⚡' : mode === 'km' ? 'Volume acumulado até a prova' : 'Distância de cada treino')}
         </Muted>
       </Card>
@@ -127,10 +127,10 @@ function ResultsScreen() {
           <Card delay={200} onPress={() => router.push('/marcas')} style={{ flexDirection: 'row', gap: 8 }}>
             {recordes.map((c) => (
               <View key={c.id} style={{ flex: 1, alignItems: 'center' }}>
-                <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800' }} numberOfLines={1}>
+                <Text style={{ color: colors.textMuted, fontSize: 9, fontWeight: '800' }} numberOfLines={1}>
                   {t(c.nome).toUpperCase()}
                 </Text>
-                <Text style={{ color: accent, fontSize: 15, fontWeight: '900', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>
+                <Text style={{ color: accent, fontSize: 13, fontWeight: '900', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>
                   {valorMarca(c.id, ranking[c.id][0])}
                 </Text>
               </View>
@@ -151,7 +151,7 @@ function ResultsScreen() {
           )}
           <View style={{ flex: 1 }}>
             <Text style={[font.h3, { color: colors.text }]}>{w.title ?? t('Treino')}</Text>
-            <Muted style={{ fontSize: 11 }}>
+            <Muted style={{ fontSize: 10 }}>
               {formatDateTime(w.performed_at)}
             </Muted>
             <Text style={{ color: colors.text, fontWeight: '800', marginTop: 2 }}>

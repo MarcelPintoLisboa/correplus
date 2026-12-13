@@ -62,7 +62,7 @@ export function RankingRow({ item, destaque, accent }: { item: RankingItem; dest
         {medalha && item.postagens > 0 ? (
           <Ionicons name="medal" size={22} color={medalha} />
         ) : (
-          <Text style={{ color: colors.textMuted, fontWeight: '900', fontSize: 14 }}>{item.posicao}º</Text>
+          <Text style={{ color: colors.textMuted, fontWeight: '900', fontSize: 12 }}>{item.posicao}º</Text>
         )}
       </View>
       <Avatar uri={item.avatar_url} name={item.nome} size={36} />
@@ -73,7 +73,7 @@ export function RankingRow({ item, destaque, accent }: { item: RankingItem; dest
         </Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Text style={{ color: colors.text, fontWeight: '900', fontSize: 15 }}>{item.postagens}</Text>
+        <Text style={{ color: colors.text, fontWeight: '900', fontSize: 13 }}>{item.postagens}</Text>
         <Text style={{ color: colors.textDim, fontSize: 9, fontWeight: '700' }}>{tn(item.postagens, 'postagem', 'postagens')}</Text>
       </View>
     </View>
@@ -97,11 +97,11 @@ export function PostRankingCard({ eventId, accent }: { eventId: string; accent: 
     <Card animated={false}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <Ionicons name="trophy" size={18} color={accent} />
-        <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14, flex: 1 }}>{t('Ranking de postagens')}</Text>
-        <Muted style={{ fontSize: 11 }}>{t('Top {n}', { n: Math.min(TOP_RANKING, lista.length) })}</Muted>
+        <Text style={{ color: colors.text, fontWeight: '900', fontSize: 12, flex: 1 }}>{t('Ranking de postagens')}</Text>
+        <Muted style={{ fontSize: 10 }}>{t('Top {n}', { n: Math.min(TOP_RANKING, lista.length) })}</Muted>
       </View>
       {ninguemPostou ? (
-        <Muted style={{ marginBottom: 8, fontSize: 12 }}>{t('Ninguém postou treino ainda. Poste o seu e saia na frente!')}</Muted>
+        <Muted style={{ marginBottom: 8, fontSize: 11 }}>{t('Ninguém postou treino ainda. Poste o seu e saia na frente!')}</Muted>
       ) : null}
       {top.map((r) => (
         <RankingRow key={r.user_id} item={r} destaque={r.user_id === uid} accent={accent} />

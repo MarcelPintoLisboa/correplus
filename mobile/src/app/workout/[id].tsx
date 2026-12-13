@@ -307,7 +307,7 @@ export default function WorkoutShare() {
           {foto ? <GradientButton small title="Ajustar foto" icon="crop" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setAjustando(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
           {temMapa && show.map ? <GradientButton small title="Mover mapa" icon="move" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setMovendoMapa(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
           {fotoEstado ? (
-            <Muted style={{ flexBasis: '100%', textAlign: 'center', fontSize: 11, color: fotoEstado === 'erro' ? colors.danger : fotoEstado === 'ok' ? colors.success : colors.textMuted }}>
+            <Muted style={{ flexBasis: '100%', textAlign: 'center', fontSize: 10, color: fotoEstado === 'erro' ? colors.danger : fotoEstado === 'ok' ? colors.success : colors.textMuted }}>
               {t(fotoEstado === 'enviando' ? 'Salvando a foto no registro da corrida…' : fotoEstado === 'ok' ? 'Foto salva no registro da corrida ✓' : 'Não foi possível salvar a foto. Toque em Trocar foto para tentar de novo.')}
             </Muted>
           ) : null}
@@ -317,7 +317,7 @@ export default function WorkoutShare() {
       {storiesOk ? (
         <>
           <GradientButton title="Publicar nos Stories" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={onStories} loading={busy === 'stories'} style={{ marginTop: 20 }} />
-          <Muted style={{ textAlign: 'center', marginTop: 6, fontSize: 11 }}>{t(marcacoesStories.length ? 'Abre o Instagram com a arte pronta e os @ copiados: cole no texto (Aa) para marcar os patrocinadores, que poderão repostar.' : 'Abre o Instagram com a arte pronta para você publicar.')}</Muted>
+          <Muted style={{ textAlign: 'center', marginTop: 6, fontSize: 10 }}>{t(marcacoesStories.length ? 'Abre o Instagram com a arte pronta e os @ copiados: cole no texto (Aa) para marcar os patrocinadores, que poderão repostar.' : 'Abre o Instagram com a arte pronta para você publicar.')}</Muted>
           <GradientButton title="Postar no Feed ou em outro app" icon="share-social" variant="ghost" colorsPair={['#F58529', '#DD2A7B']} onPress={onShare} loading={busy === 'share'} style={{ marginTop: 10 }} />
         </>
       ) : (
@@ -355,7 +355,7 @@ export default function WorkoutShare() {
       </Card>
 
       <Card animated={false}>
-        <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 6 }}>{t('LEGENDA (copiada automaticamente)')}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '700', marginBottom: 6 }}>{t('LEGENDA (copiada automaticamente)')}</Text>
         <Text style={{ color: colors.text }}>{caption}</Text>
       </Card>
 

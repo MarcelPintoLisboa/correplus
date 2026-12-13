@@ -26,10 +26,10 @@ export function ComecarCorrida({ scheduled, accent, accent2 }: { scheduled: Sche
               <Ionicons name="play" size={22} color={onColor(accent)} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 11, fontWeight: '800' }}>
+              <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 10, fontWeight: '800' }}>
                 {hoje ? t('TREINO DE HOJE · DA CORRIDA') : `${t('PRÓXIMO TREINO')} · ${formatDate(treino.date, true).toUpperCase()}`}
               </Text>
-              <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 14 }} numberOfLines={1}>
+              <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 12 }} numberOfLines={1}>
                 {treino.title}
               </Text>
             </View>
@@ -45,8 +45,8 @@ export function ComecarCorrida({ scheduled, accent, accent2 }: { scheduled: Sche
           <Ionicons name="navigate" size={20} color={accent} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14 }}>{t('Começar corrida livre')}</Text>
-          <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>{t('Com GPS e voz. No fim, você decide se quer postar.')}</Text>
+          <Text style={{ color: colors.text, fontWeight: '900', fontSize: 12 }}>{t('Começar corrida livre')}</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 10, marginTop: 2 }}>{t('Com GPS e voz. No fim, você decide se quer postar.')}</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
       </Pressable>

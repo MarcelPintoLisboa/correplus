@@ -99,12 +99,12 @@ export default function CrudScreen() {
                   {d.badge ? `${d.badge} ` : ''}
                   {d.title}
                 </Text>
-                {d.subtitle ? <Muted style={{ fontSize: 11 }} numberOfLines={2}>{d.subtitle}</Muted> : null}
+                {d.subtitle ? <Muted style={{ fontSize: 10 }} numberOfLines={2}>{d.subtitle}</Muted> : null}
               </View>
               {cfg.rowAction ? (
                 <Pressable onPress={() => router.push(cfg.rowAction!.href(row))} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: alpha(colors.primary, 0.15), paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill }}>
                   <Ionicons name={cfg.rowAction.icon} size={14} color={colors.primary} />
-                  <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 11 }}>{t(cfg.rowAction.label)}</Text>
+                  <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 10 }}>{t(cfg.rowAction.label)}</Text>
                 </Pressable>
               ) : (
                 <Ionicons name="create-outline" size={18} color={colors.textDim} />

@@ -50,18 +50,18 @@ export default function AdminAnamnese() {
             <Ionicons name={STATE[row.safety_state].icon} size={26} color={STATE[row.safety_state].color} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.text, fontWeight: '900' }}>{t(STATE[row.safety_state].label)}</Text>
-              <Muted style={{ fontSize: 12 }}>{t(STATE[row.safety_state].text)}</Muted>
+              <Muted style={{ fontSize: 11 }}>{t(STATE[row.safety_state].text)}</Muted>
             </View>
           </View>
           <Card animated={false}>
             {summaryRows(row.answers, row.route, row.health).map((r, i) => (
               <View key={r.label} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
-                <Text style={{ color: colors.textMuted, width: 150, fontSize: 12 }}>{t(r.label)}</Text>
-                <Text style={{ color: colors.text, flex: 1, fontSize: 12, fontWeight: '600' }}>{r.value.split(', ').map((v) => t(v)).join(', ')}</Text>
+                <Text style={{ color: colors.textMuted, width: 150, fontSize: 11 }}>{t(r.label)}</Text>
+                <Text style={{ color: colors.text, flex: 1, fontSize: 11, fontWeight: '600' }}>{r.value.split(', ').map((v) => t(v)).join(', ')}</Text>
               </View>
             ))}
           </Card>
-          <Muted style={{ fontSize: 11, marginBottom: 30 }}>{t('Atualizada em {date}', { date: formatDateTime(row.updated_at) })}</Muted>
+          <Muted style={{ fontSize: 10, marginBottom: 30 }}>{t('Atualizada em {date}', { date: formatDateTime(row.updated_at) })}</Muted>
         </>
       )}
     </Screen>

@@ -148,7 +148,7 @@ export default function UsersScreen() {
                     {u.full_name || '—'}
                     {me ? ` (${t('você')})` : ''}
                   </Text>
-                  <Muted style={{ fontSize: 11 }}>{u.email}</Muted>
+                  <Muted style={{ fontSize: 10 }}>{u.email}</Muted>
                   <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
                     {geral ? <Badge label="Admin geral" color={colors.lime} /> : null}
                     {!u.user_id ? <Badge label="Aguardando 1º acesso" color={colors.warning} /> : null}
@@ -165,7 +165,7 @@ export default function UsersScreen() {
                 ) : null}
               </View>
               {geral ? (
-                <Muted style={{ fontSize: 11 }}>Administrador geral: sempre tem acesso total.</Muted>
+                <Muted style={{ fontSize: 10 }}>Administrador geral: sempre tem acesso total.</Muted>
               ) : (
                 <>
                   <View style={{ flexDirection: 'row', display: isAdminGeral ? 'flex' : 'none' }}>
@@ -174,8 +174,8 @@ export default function UsersScreen() {
                     ))}
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-                    <Muted style={{ fontSize: 11, flex: 1 }}>{t(ROLES.find((r) => r.value === u.role)?.help ?? '')}</Muted>
-                    <Text style={{ color: colors.textMuted, fontSize: 11, marginRight: 6 }}>{t('Ativo')}</Text>
+                    <Muted style={{ fontSize: 10, flex: 1 }}>{t(ROLES.find((r) => r.value === u.role)?.help ?? '')}</Muted>
+                    <Text style={{ color: colors.textMuted, fontSize: 10, marginRight: 6 }}>{t('Ativo')}</Text>
                     <Switch value={u.ativo} onValueChange={(v) => update(u, { ativo: v })} trackColor={{ true: colors.success }} />
                   </View>
                 </>
@@ -216,14 +216,14 @@ export default function UsersScreen() {
               <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Gerar')}</Text>
             </Pressable>
           </View>
-          <Muted style={{ fontSize: 11, marginTop: -8, marginBottom: 14 }}>{t('Digite uma senha ou toque em Gerar para criar uma aleatória.')}</Muted>
+          <Muted style={{ fontSize: 10, marginTop: -8, marginBottom: 14 }}>{t('Digite uma senha ou toque em Gerar para criar uma aleatória.')}</Muted>
           <Text style={[font.tiny, { color: colors.textMuted, marginBottom: 8, display: isAdminGeral ? 'flex' : 'none' }]}>{t('Papel')}</Text>
           <View style={{ flexDirection: 'row', marginBottom: 6, display: isAdminGeral ? 'flex' : 'none' }}>
             {ROLES.map((r) => (
               <Chip key={r.value} label={r.label} active={form.role === r.value} color={r.color} onPress={() => setForm({ ...form, role: r.value })} />
             ))}
           </View>
-          <Muted style={{ fontSize: 11, marginBottom: 20 }}>{t(ROLES.find((r) => r.value === form.role)?.help ?? '')}</Muted>
+          <Muted style={{ fontSize: 10, marginBottom: 20 }}>{t(ROLES.find((r) => r.value === form.role)?.help ?? '')}</Muted>
           <GradientButton title="Cadastrar" icon="checkmark" onPress={add} loading={saving} />
         </ScrollView>
       </Modal>
@@ -308,7 +308,7 @@ function EditUser({ user, canEditRole, onClose, onSaved }: {
         style={emailLocked ? { color: colors.textMuted } : undefined}
       />
       {emailLocked ? (
-        <Muted style={{ fontSize: 11, marginTop: -8, marginBottom: 14 }}>{t('O e-mail é o login da pessoa e não pode ser alterado depois do primeiro acesso.')}</Muted>
+        <Muted style={{ fontSize: 10, marginTop: -8, marginBottom: 14 }}>{t('O e-mail é o login da pessoa e não pode ser alterado depois do primeiro acesso.')}</Muted>
       ) : null}
       <Input label="WhatsApp" icon="logo-whatsapp" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} keyboardType="phone-pad" />
       <Input label="Cidade" icon="location-outline" value={f.city} onChangeText={(v) => setF({ ...f, city: v })} />
@@ -321,7 +321,7 @@ function EditUser({ user, canEditRole, onClose, onSaved }: {
               <Chip key={r.value} label={r.label} active={f.role === r.value} color={r.color} onPress={() => setF({ ...f, role: r.value })} />
             ))}
           </View>
-          <Muted style={{ fontSize: 11, marginBottom: 16 }}>{t(ROLES.find((r) => r.value === f.role)?.help ?? '')}</Muted>
+          <Muted style={{ fontSize: 10, marginBottom: 16 }}>{t(ROLES.find((r) => r.value === f.role)?.help ?? '')}</Muted>
         </>
       ) : null}
       <GradientButton title="Salvar" icon="checkmark" onPress={save} loading={saving} style={{ marginTop: 8 }} />
@@ -356,9 +356,9 @@ function CreatedAccess({ access, onClose }: { access: { email: string; password:
       <Muted style={{ marginBottom: 16 }}>{t('Envie os dados para a pessoa. No primeiro acesso, o app pede para ela criar a própria senha.')}</Muted>
       <Card animated={false}>
         <Text style={[font.tiny, { color: colors.textMuted }]}>{t('E-mail')}</Text>
-        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14, marginBottom: 10 }} selectable>{access.email}</Text>
+        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12, marginBottom: 10 }} selectable>{access.email}</Text>
         <Text style={[font.tiny, { color: colors.textMuted }]}>{t('Senha provisória')}</Text>
-        <Text style={{ color: colors.lime, fontWeight: '900', fontSize: 20, letterSpacing: 1 }} selectable>{access.password}</Text>
+        <Text style={{ color: colors.lime, fontWeight: '900', fontSize: 18, letterSpacing: 1 }} selectable>{access.password}</Text>
       </Card>
       <GradientButton
         title="Enviar por e-mail"
@@ -394,8 +394,8 @@ function CreatedAccess({ access, onClose }: { access: { email: string; password:
 function Counter({ label, value, color }: { label: string; value: number; color: string }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 14, padding: 10, borderWidth: 1, borderColor: colors.border }}>
-      <Text style={{ color, fontWeight: '900', fontSize: 18 }}>{value}</Text>
-      <Text style={{ color: colors.textMuted, fontSize: 10 }}>{t(label)}</Text>
+      <Text style={{ color, fontWeight: '900', fontSize: 16 }}>{value}</Text>
+      <Text style={{ color: colors.textMuted, fontSize: 9 }}>{t(label)}</Text>
     </View>
   );
 }

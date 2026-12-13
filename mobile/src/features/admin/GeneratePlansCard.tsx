@@ -64,12 +64,12 @@ export function GeneratePlansCard({ eventId, color, eventDate }: { eventId: stri
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[font.h3, { color: colors.text }]}>{t('Treinos preparatórios')}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+            <Text style={{ color: colors.textMuted, fontSize: 10 }}>
               {s ? t('{p} planos · {d} distâncias · {r} inscritos', { p: s.plans, d: s.distances, r: s.regs }) : t('carregando…')}
             </Text>
           </View>
         </View>
-        <Text style={{ color: colors.textMuted, marginTop: 10, fontSize: 12 }}>
+        <Text style={{ color: colors.textMuted, marginTop: 10, fontSize: 11 }}>
           {t(s && s.plans === 0
             ? 'Nenhum plano ainda. Gere agora os treinos de todos os participantes até o dia da prova — por distância e nível.'
             : 'Cada participante recebe o plano da sua distância e nível. Você pode ajustar qualquer sessão.')}
@@ -104,14 +104,14 @@ export function GeneratePlansCard({ eventId, color, eventDate }: { eventId: stri
               <Chip key={w} label={t('{n} semanas', { n: w })} active={weeks === w} color={color} onPress={() => setWeeks(w)} />
             ))}
           </View>
-          <Muted style={{ fontSize: 11, marginBottom: 16 }}>{t('Faltam ~{n} semanas para a prova. Quem se inscrever depois entra na semana em andamento.', { n: weeksToRace })}</Muted>
+          <Muted style={{ fontSize: 10, marginBottom: 16 }}>{t('Faltam ~{n} semanas para a prova. Quem se inscrever depois entra na semana em andamento.', { n: weeksToRace })}</Muted>
 
           <Input label="Treinador(a) responsável (opcional)" placeholder="Ex.: Coach Marina Alves" value={coach} onChangeText={setCoach} icon="person" />
 
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
             <View style={{ flex: 1, paddingRight: 12 }}>
               <Text style={{ color: colors.text, fontWeight: '700' }}>{t('Substituir planos existentes')}</Text>
-              <Muted style={{ fontSize: 11 }}>Apaga os planos atuais desta corrida (inclusive edições) e gera de novo.</Muted>
+              <Muted style={{ fontSize: 10 }}>Apaga os planos atuais desta corrida (inclusive edições) e gera de novo.</Muted>
             </View>
             <Switch value={replace} onValueChange={setReplace} trackColor={{ true: colors.primary }} />
           </View>

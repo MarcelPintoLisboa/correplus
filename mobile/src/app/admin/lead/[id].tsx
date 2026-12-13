@@ -127,11 +127,11 @@ export default function LeadDetail() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.text }}>{it.content}</Text>
-            <Text style={{ color: colors.textDim, fontSize: 10 }}>{formatDateTime(it.created_at)}</Text>
+            <Text style={{ color: colors.textDim, fontSize: 9 }}>{formatDateTime(it.created_at)}</Text>
           </View>
         </View>
       ))}
-      <Muted style={{ fontSize: 11, marginBottom: 30 }}>{t('Lead criado em {date}', { date: formatDateTime(lead.created_at) })}</Muted>
+      <Muted style={{ fontSize: 10, marginBottom: 30 }}>{t('Lead criado em {date}', { date: formatDateTime(lead.created_at) })}</Muted>
     </Screen>
   );
 }
@@ -140,7 +140,7 @@ function ActionBtn({ icon, color, label, onPress }: { icon: 'logo-whatsapp' | 'c
   return (
     <Pressable onPress={onPress} style={{ alignItems: 'center', backgroundColor: alpha(color, 0.15), borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 16 }}>
       <Ionicons name={icon} size={22} color={color} />
-      <Text style={{ color, fontWeight: '700', fontSize: 11, marginTop: 2 }}>{t(label)}</Text>
+      <Text style={{ color, fontWeight: '700', fontSize: 10, marginTop: 2 }}>{t(label)}</Text>
     </Pressable>
   );
 }

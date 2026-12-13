@@ -62,7 +62,7 @@ export default function HomeScreen() {
         <KmNoApp workouts={training.workouts} accent={accent} accent2={accent2} />
         <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 14 }}>
           <Text style={[font.h2, { color: colors.text }]}>{t('Boas-vindas ao Corre+!')} 🏃</Text>
-          <Muted style={{ marginTop: 6, lineHeight: 18 }}>
+          <Muted style={{ marginTop: 6, lineHeight: 16 }}>
             {t('Escolha a sua corrida para receber o plano de treino. Enquanto isso, você já pode correr com GPS e voz e acompanhar a sua evolução.')}
           </Muted>
         </View>
@@ -168,7 +168,7 @@ export default function HomeScreen() {
               <Text style={[font.h2, { color: colors.text }]}>{t('Atualizações da corrida')}</Text>
               {updates.unread ? (
                 <View style={{ backgroundColor: colors.primary, borderRadius: 99, minWidth: 22, height: 22, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: onColor(colors.primary), fontWeight: '900', fontSize: 11 }}>{updates.unread}</Text>
+                  <Text style={{ color: onColor(colors.primary), fontWeight: '900', fontSize: 10 }}>{updates.unread}</Text>
                 </View>
               ) : null}
             </View>
@@ -213,7 +213,7 @@ export default function HomeScreen() {
                   <LinearGradient colors={[alpha(cat.color, 0.35), 'rgba(0,0,0,0.9)']} style={{ flex: 1, padding: 14, justifyContent: 'flex-end' }}>
                     <Text style={[font.tiny, { color: cat.color, fontSize: 9 }]}>{cat.emoji} {cat.label}</Text>
                     <Text style={[font.h3, { color: '#fff' }]} numberOfLines={2}>{item.title}</Text>
-                    {item.author_name ? <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 2 }}>{item.author_name}</Text> : null}
+                    {item.author_name ? <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, marginTop: 2 }}>{item.author_name}</Text> : null}
                   </LinearGradient>
                 </Pressable>
               );
@@ -263,7 +263,7 @@ function MyRaces({ registrations, activeId }: { registrations: Registration[]; a
               <LinearGradient colors={[alpha(brand.pine, 0.45), alpha(brand.deep, 0.95)]} style={{ flex: 1, padding: 14, justifyContent: 'space-between' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <View style={{ backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
-                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 11 }}>{days > 0 ? tn(days, 'Falta {n} dia', 'Faltam {n} dias') : days === 0 ? t('É hoje!') : t('Realizada')}</Text>
+                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10 }}>{days > 0 ? tn(days, 'Falta {n} dia', 'Faltam {n} dias') : days === 0 ? t('É hoje!') : t('Realizada')}</Text>
                   </View>
                   {on ? <Ionicons name="checkmark-circle" size={22} color="#fff" /> : null}
                 </View>
@@ -272,7 +272,7 @@ function MyRaces({ registrations, activeId }: { registrations: Registration[]; a
                     {formatDate(e.event_date, true)} · {formatTime(e.event_date)}
                   </Text>
                   <Text style={[font.h2, { color: '#fff' }]} numberOfLines={2}>{e.name}</Text>
-                  <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 11, marginTop: 2 }}>
+                  <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 10, marginTop: 2 }}>
                     {item.distance?.label ?? t('Distância a definir')}
                   </Text>
                 </View>
@@ -281,7 +281,7 @@ function MyRaces({ registrations, activeId }: { registrations: Registration[]; a
           );
         }}
       />
-      <Muted style={{ fontSize: 10, marginBottom: 4 }}>{t('Toque para trocar de corrida · segure para abrir os detalhes')}</Muted>
+      <Muted style={{ fontSize: 9, marginBottom: 4 }}>{t('Toque para trocar de corrida · segure para abrir os detalhes')}</Muted>
     </>
   );
 }
@@ -309,8 +309,8 @@ function BotaoCorridaLivre({ accent, accent2 }: { accent: string; accent2: strin
           <Ionicons name="play" size={24} color={onColor(accent)} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 15 }}>{t('Corrida livre')}</Text>
-          <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 12, marginTop: 2 }}>{t('Com GPS e voz. No fim, você vê o seu resultado.')}</Text>
+          <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 13 }}>{t('Corrida livre')}</Text>
+          <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 11, marginTop: 2 }}>{t('Com GPS e voz. No fim, você vê o seu resultado.')}</Text>
         </View>
         <Ionicons name="navigate" size={22} color={onColor(accent)} />
       </LinearGradient>
@@ -318,7 +318,7 @@ function BotaoCorridaLivre({ accent, accent2 }: { accent: string; accent2: strin
     {/* histórico das corridas livres: horário, km e pace de cada uma */}
     <Pressable onPress={() => router.push('/livres')} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}>
       <Ionicons name="time-outline" size={16} color={accent} />
-      <Text style={{ color: accent, fontWeight: '800', fontSize: 13 }}>{t('Histórico das corridas livres')}</Text>
+      <Text style={{ color: accent, fontWeight: '800', fontSize: 12 }}>{t('Histórico das corridas livres')}</Text>
     </Pressable>
     </>
   );

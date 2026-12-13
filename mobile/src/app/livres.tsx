@@ -86,7 +86,7 @@ function LivresScreen() {
         <View key={m.chave} style={{ marginTop: 22 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
             <Text style={[font.h2, { color: colors.text }]}>{m.titulo}</Text>
-            <Muted style={{ fontSize: 12 }}>{t('{n} corridas · {km} km', { n: m.itens.length, km: formatKm(m.km) })}</Muted>
+            <Muted style={{ fontSize: 11 }}>{t('{n} corridas · {km} km', { n: m.itens.length, km: formatKm(m.km) })}</Muted>
           </View>
           {m.itens.map((w) => (
             <LinhaCorrida key={w.id} w={w} accent={accent} onApagar={() => confirmarExcluirTreino(w, refresh)} rapida={w.id === dados.maisRapida?.id} longa={w.id === dados.maisLonga?.id && dados.livres.length > 1} />
@@ -108,7 +108,7 @@ function LinhaCorrida({ w, accent, rapida, longa, onApagar }: { w: Workout; acce
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[font.h3, { color: colors.text }]}>{formatDate(w.performed_at, true)}</Text>
-          <Muted style={{ fontSize: 12 }}>
+          <Muted style={{ fontSize: 11 }}>
             {formatTime(inicio)} – {formatTime(fim)}
             {w.source === 'gps' ? ` · GPS` : ''}
           </Muted>
@@ -138,7 +138,7 @@ function Selo({ icone, texto, cor }: { icone: keyof typeof Ionicons.glyphMap; te
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: alpha(cor, 0.14), borderRadius: radius.md, paddingHorizontal: 9, paddingVertical: 4 }}>
       <Ionicons name={icone} size={13} color={cor} />
-      <Text style={{ color: cor, fontWeight: '800', fontSize: 11 }}>{texto}</Text>
+      <Text style={{ color: cor, fontWeight: '800', fontSize: 10 }}>{texto}</Text>
     </View>
   );
 }

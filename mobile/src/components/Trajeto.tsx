@@ -57,11 +57,11 @@ export function TrajetoGrafico({ pontos, largura, altura = 220, aoVivo }: { pont
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
           <Legenda cor={colors.success} texto={t('Largada')} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text style={{ color: colors.textMuted, fontSize: 10 }}>{t('rápido')}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 9 }}>{t('rápido')}</Text>
             {CORES_RITMO.map((c) => (
               <View key={c} style={{ width: 14, height: 5, borderRadius: 3, backgroundColor: c }} />
             ))}
-            <Text style={{ color: colors.textMuted, fontSize: 10 }}>{t('lento')}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 9 }}>{t('lento')}</Text>
           </View>
           <Legenda cor={aoVivo ? colors.cyan : colors.text} texto={t(aoVivo ? 'Você' : 'Chegada')} />
         </View>
@@ -74,7 +74,7 @@ function Legenda({ cor, texto }: { cor: string; texto: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: cor }} />
-      <Text style={{ color: colors.textMuted, fontSize: 10 }}>{texto}</Text>
+      <Text style={{ color: colors.textMuted, fontSize: 9 }}>{texto}</Text>
     </View>
   );
 }
@@ -98,7 +98,7 @@ export function ParciaisKm({ pontos, cor = colors.primary }: { pontos: readonly 
         const destaque = r === melhor;
         return (
           <View key={p.km} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={{ color: colors.textMuted, fontWeight: '800', width: 52, fontSize: 11 }}>
+            <Text style={{ color: colors.textMuted, fontWeight: '800', width: 52, fontSize: 10 }}>
               {p.metros === 1000 ? `km ${p.km}` : `${p.metros} m`}
             </Text>
             <View style={{ flex: 1, height: 16, borderRadius: 8, backgroundColor: alpha(colors.text, 0.06), overflow: 'hidden' }}>
@@ -108,13 +108,13 @@ export function ParciaisKm({ pontos, cor = colors.primary }: { pontos: readonly 
               {formatPace(r)}
             </Text>
             {/* velocidade média do km: 3600 s ÷ pace (s/km) */}
-            <Text style={{ color: destaque ? colors.success : colors.textMuted, fontWeight: '800', width: 72, textAlign: 'right', fontSize: 12, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ color: destaque ? colors.success : colors.textMuted, fontWeight: '800', width: 72, textAlign: 'right', fontSize: 11, fontVariant: ['tabular-nums'] }}>
               {formatKm(r > 0 ? 3600 / r : 0, 1)} km/h
             </Text>
           </View>
         );
       })}
-      <Text style={{ color: colors.textDim, fontSize: 10 }}>{t('Pace (min/km) e velocidade (km/h) de cada km. Em verde, o km mais rápido.')}</Text>
+      <Text style={{ color: colors.textDim, fontSize: 9 }}>{t('Pace (min/km) e velocidade (km/h) de cada km. Em verde, o km mais rápido.')}</Text>
     </View>
   );
 }

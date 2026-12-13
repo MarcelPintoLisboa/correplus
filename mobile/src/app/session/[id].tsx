@@ -76,14 +76,14 @@ export default function SessionScreen() {
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 26 }}>
-            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>{(today ? t('HOJE') : formatDate(s.date, true)).toUpperCase()}</Text>
+            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 11, letterSpacing: 0.5 }}>{(today ? t('HOJE') : formatDate(s.date, true)).toUpperCase()}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Ionicons name={meta.icon as IconName} size={15} color={meta.color} />
-              <Text style={{ color: meta.color, fontWeight: '900', fontSize: 12, letterSpacing: 0.5 }}>{meta.label.toUpperCase()}</Text>
+              <Text style={{ color: meta.color, fontWeight: '900', fontSize: 11, letterSpacing: 0.5 }}>{meta.label.toUpperCase()}</Text>
             </View>
           </View>
           <Text style={[font.hero, { color: colors.text, marginTop: 8 }]}>{s.title}</Text>
-          {s.description ? <Text style={{ color: colors.textMuted, fontSize: 14, marginTop: 4 }}>{s.description}</Text> : null}
+          {s.description ? <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 4 }}>{s.description}</Text> : null}
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 18 }}>
             {range ? <Metric icon="timer-outline" value={range} /> : null}
@@ -99,8 +99,8 @@ export default function SessionScreen() {
               <Ionicons name={status.icon} size={20} color={status.color} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14 }}>{status.title}</Text>
-              <Muted style={{ fontSize: 12 }}>{status.text}</Muted>
+              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>{status.title}</Text>
+              <Muted style={{ fontSize: 11 }}>{status.text}</Muted>
             </View>
           </View>
 
@@ -112,7 +112,7 @@ export default function SessionScreen() {
                   <View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1.5, borderColor: a.on ? meta.color : colors.textMuted, backgroundColor: a.on ? alpha(meta.color, 0.18) : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name={a.icon} size={22} color={a.on ? meta.color : colors.text} />
                   </View>
-                  <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, marginTop: 6, textAlign: 'center', letterSpacing: 0.3 }}>{t(a.label).toUpperCase()}</Text>
+                  <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 9, marginTop: 6, textAlign: 'center', letterSpacing: 0.3 }}>{t(a.label).toUpperCase()}</Text>
                 </Pressable>
               ))}
             </View>
@@ -125,7 +125,7 @@ export default function SessionScreen() {
                 <Ionicons name="flame" size={16} color={STEP_META.warmup.color} />
                 <Text style={{ color: STEP_META.warmup.color, fontWeight: '900' }}>{t('Aquecimento')}</Text>
               </View>
-              <Text style={{ color: colors.text, lineHeight: 19 }}>{s.warmup || defaultWarmup(s.type)}</Text>
+              <Text style={{ color: colors.text, lineHeight: 17 }}>{s.warmup || defaultWarmup(s.type)}</Text>
             </View>
           ) : null}
 
@@ -143,7 +143,7 @@ export default function SessionScreen() {
                 <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 99, padding: 3 }}>
                   {(['outdoor', 'treadmill'] as const).map((m) => (
                     <Pressable key={m} onPress={() => setMode(m)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99, backgroundColor: mode === m ? colors.text : 'transparent' }}>
-                      <Text style={{ color: mode === m ? colors.bg : colors.textMuted, fontWeight: '800', fontSize: 11 }}>{t(m === 'outdoor' ? 'AO AR LIVRE' : 'ESTEIRA')}</Text>
+                      <Text style={{ color: mode === m ? colors.bg : colors.textMuted, fontWeight: '800', fontSize: 10 }}>{t(m === 'outdoor' ? 'AO AR LIVRE' : 'ESTEIRA')}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -158,15 +158,15 @@ export default function SessionScreen() {
                   const summary = stepSummary(st, treadmill);
                   return (
                     <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingRight: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
-                      <Text style={{ width: 44, textAlign: 'center', color: colors.text, fontSize: 20, fontWeight: '900', fontStyle: 'italic' }}>{i + 1}</Text>
+                      <Text style={{ width: 44, textAlign: 'center', color: colors.text, fontSize: 18, fontWeight: '900', fontStyle: 'italic' }}>{i + 1}</Text>
                       <View style={{ width: 2, alignSelf: 'stretch', backgroundColor: alpha(sm.color, 0.5), marginRight: 12, borderRadius: 1 }} />
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14 }}>
+                        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>
                           {st.repeat && st.repeat > 1 ? `${st.repeat}× ` : ''}
                           {st.title}
                         </Text>
                         {summary ? <Text style={{ color: sm.color, fontWeight: '700', marginTop: 2 }}>{summary}</Text> : null}
-                        {st.note ? <Muted style={{ fontSize: 12, marginTop: 2 }}>{st.note}</Muted> : null}
+                        {st.note ? <Muted style={{ fontSize: 11, marginTop: 2 }}>{st.note}</Muted> : null}
                       </View>
                       <View style={{ alignItems: 'center', marginLeft: 8, width: 70 }}>
                         <Ionicons name={sm.icon as IconName} size={18} color={sm.color} />
@@ -180,7 +180,7 @@ export default function SessionScreen() {
               {treadmill ? (
                 <View style={{ flexDirection: 'row', gap: 10, backgroundColor: alpha(colors.cyan, 0.08), borderRadius: radius.md, padding: 12, marginTop: 10 }}>
                   <Ionicons name="information-circle" size={18} color={colors.cyan} />
-                  <Muted style={{ flex: 1, fontSize: 12 }}>{s.treadmill_notes || t('Velocidades convertidas do pace da rua. Use 1% de inclinação para compensar a falta de vento.')}</Muted>
+                  <Muted style={{ flex: 1, fontSize: 11 }}>{s.treadmill_notes || t('Velocidades convertidas do pace da rua. Use 1% de inclinação para compensar a falta de vento.')}</Muted>
                 </View>
               ) : null}
             </>
@@ -191,12 +191,12 @@ export default function SessionScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22, paddingTop: 18, borderTopWidth: 1, borderTopColor: colors.border }}>
               <Avatar uri={plan.coach_avatar_url} name={plan.coach_name} size={52} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14 }}>{plan.coach_name}</Text>
-                <Muted style={{ fontSize: 12 }}>{t('Treinador(a) responsável')}</Muted>
+                <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>{plan.coach_name}</Text>
+                <Muted style={{ fontSize: 11 }}>{t('Treinador(a) responsável')}</Muted>
               </View>
             </View>
           ) : null}
-          {plan?.description ? <Muted style={{ marginTop: 10, fontSize: 12 }}>{plan.description}</Muted> : null}
+          {plan?.description ? <Muted style={{ marginTop: 10, fontSize: 11 }}>{plan.description}</Muted> : null}
         </View>
       </ScrollView>
 
@@ -211,14 +211,14 @@ export default function SessionScreen() {
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, borderRadius: 99, borderWidth: 1.5, borderColor: alpha(accent, 0.6), backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 })}
             >
               <Ionicons name="refresh" size={18} color={colors.text} />
-              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14 }}>{t('Fazer o treino de novo')}</Text>
+              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>{t('Fazer o treino de novo')}</Text>
             </Pressable>
           ) : null}
           {/* sem treino registrado: o botão principal inicia o treino guiado por voz (registrar fica nos atalhos) */}
           <Pressable onPress={s.workout ? logWorkout : () => router.push(`/guiado/${s.id}`)} style={({ pressed }) => ({ borderRadius: 99, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
             <LinearGradient colors={[accent, accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 17 }}>
               <Ionicons name={s.workout ? 'logo-instagram' : 'headset'} size={20} color={onColor(accent)} />
-              <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 15 }}>{t(s.workout ? 'Ver post do treino' : 'Iniciar treino')}</Text>
+              <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 13 }}>{t(s.workout ? 'Ver post do treino' : 'Iniciar treino')}</Text>
             </LinearGradient>
           </Pressable>
         </View>
@@ -231,7 +231,7 @@ function Metric({ icon, value }: { icon: IconName; value: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Ionicons name={icon} size={22} color={colors.text} />
-      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16 }}>{value}</Text>
+      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14 }}>{value}</Text>
     </View>
   );
 }

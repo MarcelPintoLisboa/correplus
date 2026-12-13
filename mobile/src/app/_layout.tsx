@@ -45,7 +45,7 @@ function RootNavigator() {
   if (!isSupabaseConfigured) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center', padding: 24 }}>
-        <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800' }}>Configure o Supabase</Text>
+        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800' }}>Configure o Supabase</Text>
         <Text style={{ color: colors.textMuted, marginTop: 8 }}>
           Crie o arquivo mobile/.env com EXPO_PUBLIC_SUPABASE_URL e EXPO_PUBLIC_SUPABASE_ANON_KEY (veja .env.example) e reinicie o Expo.
         </Text>

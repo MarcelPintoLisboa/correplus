@@ -162,7 +162,7 @@ export function GradientButton({
       ) : (
         <>
           {icon ? <Ionicons name={icon} size={small ? 16 : 20} color={fg} /> : null}
-          <Text style={[styles.btnText, { color: fg }, small && { fontSize: 13 }]}>{t(title)}</Text>
+          <Text style={[styles.btnText, { color: fg }, small && { fontSize: 12 }]}>{t(title)}</Text>
         </>
       )}
     </View>
@@ -348,9 +348,9 @@ export function Stat({ label, value, unit, color = colors.text }: { label: strin
   return (
     <View style={{ flex: 1 }}>
       <Text style={[font.tiny, { color: colors.textMuted }]}>{t(label)}</Text>
-      <Text style={{ color, fontSize: 22, fontWeight: '900', marginTop: 2 }}>
+      <Text style={{ color, fontSize: 20, fontWeight: '900', marginTop: 2 }}>
         {value}
-        {unit ? <Text style={{ fontSize: 12, color: colors.textMuted, fontWeight: '600' }}> {t(unit)}</Text> : null}
+        {unit ? <Text style={{ fontSize: 11, color: colors.textMuted, fontWeight: '600' }}> {t(unit)}</Text> : null}
       </Text>
     </View>
   );
@@ -378,7 +378,7 @@ export function Countdown({ date, color = colors.lime }: { date: string; color?:
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {items.map((it) => (
         <View key={it.l} style={styles.countBox}>
-          <Text style={{ color, fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{String(it.v).padStart(2, '0')}</Text>
+          <Text style={{ color, fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{String(it.v).padStart(2, '0')}</Text>
           <Text style={[font.tiny, { color: 'rgba(255,255,255,0.75)', fontSize: 9 }]}>{it.l}</Text>
         </View>
       ))}
@@ -397,7 +397,7 @@ export function PulseBadge({ date, color = colors.lime }: { date: string; color?
   const label = days > 1 ? t('FALTAM {n} DIAS', { n: days }) : days === 1 ? t('É AMANHÃ!') : days === 0 ? t('É HOJE! 🔥') : t('FINALIZADA');
   return (
     <Animated.View style={[styles.pulse, { backgroundColor: color }, style]}>
-      <Text style={{ color: '#000', fontWeight: '900', fontSize: 11, letterSpacing: 1 }}>{label}</Text>
+      <Text style={{ color: '#000', fontWeight: '900', fontSize: 10, letterSpacing: 1 }}>{label}</Text>
     </Animated.View>
   );
 }
@@ -415,7 +415,7 @@ export function ListRow({ icon, title, subtitle, onPress, right, color = colors.
       ) : null}
       <View style={{ flex: 1 }}>
         <Text style={[font.h3, { color: colors.text }]}>{t(title)}</Text>
-        {subtitle ? <Muted style={{ fontSize: 12, marginTop: 2 }} numberOfLines={2}>{t(subtitle)}</Muted> : null}
+        {subtitle ? <Muted style={{ fontSize: 11, marginTop: 2 }} numberOfLines={2}>{t(subtitle)}</Muted> : null}
       </View>
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={colors.textDim} /> : null)}
     </Pressable>
@@ -428,14 +428,14 @@ export const styles = themed(() => StyleSheet.create({
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.lg, marginBottom: spacing.sm + 4 },
   btn: { borderRadius: radius.md },
   btnInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, paddingHorizontal: 20 },
-  btnText: { fontWeight: '800', fontSize: 14, letterSpacing: 0.2 },
+  btnText: { fontWeight: '800', fontSize: 13, letterSpacing: 0.2 },
   iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 12, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.border },
   label: { ...font.tiny, color: colors.textMuted, marginBottom: 6 },
   inputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bgElevated, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 14 },
   input: { flex: 1, color: colors.text, fontSize: 14, paddingVertical: 11 },
   inputError: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  inputErrorText: { flex: 1, color: colors.danger, fontSize: 12, fontWeight: '600' },
+  inputErrorText: { flex: 1, color: colors.danger, fontSize: 11, fontWeight: '600' },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1.5, marginRight: 8 },
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, alignSelf: 'flex-start' },
   empty: { alignItems: 'center', padding: spacing.xl, marginTop: spacing.lg },
