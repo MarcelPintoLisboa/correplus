@@ -2045,4 +2045,9 @@ export const en: Record<string, string> = {
   'Toque em "Salvar corrida" para guardar no histórico e na Evolução. Depois você decide se publica.': 'Tap "Save run" to keep it in your history and Progress. Then you decide whether to post it.',
   'Corrida salva no histórico: km e pace já aparecem na Evolução.': 'Run saved to your history: km and pace already show in Progress.',
   'Treino salvo e marcado no plano: km e pace já aparecem na Evolução.': 'Workout saved and checked off in the plan: km and pace already show in Progress.',
+  'Corrida em andamento': 'Run in progress',
+  'Pausar e continuar a corrida pela tela bloqueada.': 'Pause and resume the run from the lock screen.',
+  '{n} · pausada': '{n} · paused',
+  '{n} · em andamento': '{n} · in progress',
+  'Toque em Continuar para voltar.': 'Tap Continue to resume.',
 };

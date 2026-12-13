@@ -17,6 +17,7 @@ import { isEn, t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
 import { type EstadoGps, gpsEstavel, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
+import { esconderControleBloqueio, mostrarControleBloqueio, ouvirControleBloqueio, prepararControleBloqueio } from '@/lib/controleBloqueio';
 import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
 import { supabase } from '@/lib/supabase';
 import { compactar, decimar, parciaisKm } from '@/lib/trajeto';
@@ -173,6 +174,24 @@ function TreinoGuiado() {
     return !!g.modo && !g.simulado;
   };
 
+  /** notificação da tela bloqueada: tempo e distância de agora, com Pausar ou Continuar */
+  const desligarBloqueio = useRef<(() => void) | null>(null);
+  function avisarBloqueio(pausado: boolean) {
+    const g = lerGps();
+    const km = g.modo && !g.simulado && g.metros > 50 ? ` · ${formatKm(g.metros / 1000, 2)} km` : '';
+    const nome = livre ? t('Corrida livre') : s!.title;
+    mostrarControleBloqueio({
+      titulo: pausado ? t('{n} · pausada', { n: nome }) : t('{n} · em andamento', { n: nome }),
+      texto: relogio(Math.round(decorrido())) + km + (pausado ? ' · ' + t('Toque em Continuar para voltar.') : ''),
+      pausado,
+    });
+  }
+  function pararBloqueio() {
+    desligarBloqueio.current?.();
+    desligarBloqueio.current = null;
+    esconderControleBloqueio();
+  }
+
   function anunciarBloco(i: number, antes = '') {
     r.current.avisos = new Set();
     vibrar();
@@ -185,6 +204,7 @@ function TreinoGuiado() {
     const g = lerGps();
     Object.assign(r.current, { base: e * 1000, fim: e, metrosFim: g.metros });
     mudarFase('fim');
+    pararBloqueio();
     pararGps();
     deactivateKeepAwake(TAG).catch(() => {});
     vibrar();
@@ -276,6 +296,7 @@ function TreinoGuiado() {
           );
           st.km = km;
           st.kmEm = e;
+          avisarBloqueio(false);
         }
         // sem GPS: a cada 5 minutos, quanto já foi e quanto falta
         const cinco = Math.floor(e / 300);
@@ -323,6 +344,8 @@ function TreinoGuiado() {
   useEffect(
     () => () => {
       Speech.stop();
+      desligarBloqueio.current?.();
+      esconderControleBloqueio();
       pararGps();
       deactivateKeepAwake(TAG).catch(() => {});
     },
@@ -376,6 +399,8 @@ function TreinoGuiado() {
           t(auto ? 'Sem a permissão de localização a corrida não começa sozinha. Toque em começar para correr só pelo tempo, sem medir a distância.' : 'Sem a permissão de localização o treino segue só pelo tempo, sem medir a distância.'),
         );
     }
+    // já pede a permissão de notificação (controles na tela bloqueada) antes de largar, não no meio da corrida
+    await prepararControleBloqueio();
     modoRef.current = modo;
     if (auto && !modo) {
       mudarFase('pronto');
@@ -406,6 +431,13 @@ function TreinoGuiado() {
     r.current = novaCorrida();
     mudarFase('rodando');
     activateKeepAwakeAsync(TAG).catch(() => {});
+    // tela bloqueada: Pausar / Continuar pela notificação, sem desbloquear (as ações conferem a fase)
+    desligarBloqueio.current?.();
+    desligarBloqueio.current = ouvirControleBloqueio((acao) => {
+      if (acao === 'pausar' && faseRef.current === 'rodando') pausar();
+      else if (acao === 'continuar' && faseRef.current === 'pausado') continuar();
+    });
+    avisarBloqueio(false);
     r.current.avisos = new Set();
     vibrar();
     if (livre) {
@@ -442,6 +474,7 @@ function TreinoGuiado() {
     pausarGps(true);
     falar(t('Treino pausado.'), true);
     atualizar();
+    avisarBloqueio(true);
   }
 
   function continuar() {
@@ -449,6 +482,7 @@ function TreinoGuiado() {
     mudarFase('rodando');
     pausarGps(false);
     falar(t('Continuando.'), true);
+    avisarBloqueio(false);
   }
 
   function proxima() {
@@ -472,6 +506,7 @@ function TreinoGuiado() {
   /** volta ao começo: zera cronômetro, distância e percurso para fazer o treino de novo */
   function zerar() {
     Speech.stop();
+    pararBloqueio();
     pararGps();
     zerarGps();
     deactivateKeepAwake(TAG).catch(() => {});

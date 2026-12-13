@@ -77,6 +77,14 @@
       ],
       "expo-build-properties",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-foreground.png",
+          "color": "#ADDA43",
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "O Corre+ usa o GPS para medir a distância e o ritmo do seu treino guiado.",
