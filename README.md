@@ -116,6 +116,7 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida.
 
 ### 8. Evolução e histórico
 - **Evolução**: começar a correr dali (o **treino de hoje** da corrida, ou o próximo, e a **corrida livre**; no fim, Concluir ou Postar), totais, gráficos (pace, km acumulado, distância), km por semana e o histórico com dia e horário.
+- **Melhores marcas** (`/marcas`): ranking pessoal, com o top 5 de cada categoria: tempo em 1 km, 5 km, 10 km, meia maratona e maratona, mais longa e melhor pace. Nas distâncias, com GPS vale o trecho mais rápido dentro do treino, sem contar as pausas (como os "melhores esforços"); sem GPS, o treino com pelo menos aquela distância, pelo pace médio. Distância estimada não entra. Na Evolução aparecem os recordes, com o atalho "Ver ranking". Tocar numa marca abre o treino.
 - **Corridas livres** (`/livres`): cada corrida com dia, horário de início e fim, km, tempo e pace, agrupadas por mês, com resumo e selos de melhor pace e corrida mais longa.
 - **Apagar corrida**: a lixeira no histórico da Evolução e nas Corridas livres apaga a corrida (com confirmação). Ela sai do histórico, da Evolução, do acumulado e do ranking.
 - **Acumulado** (`/acumulado`): totais por período com arte para publicar.

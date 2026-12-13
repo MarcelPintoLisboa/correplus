@@ -10,6 +10,7 @@ import { ComecarCorrida } from '@/components/ComecarCorrida';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useTraining } from '@/hooks/useTraining';
 import { confirmarExcluirTreino } from '@/lib/excluirTreino';
+import { CATEGORIAS, calcularRanking, valorMarca } from '@/lib/melhoresMarcas';
 import { formatDateTime, formatDuration, formatKm, formatPace } from '@/lib/format';
 import { buildHistory, type HistoryMode as Mode } from '@/lib/plan';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -35,6 +36,9 @@ function ResultsScreen() {
   }, [workouts]);
 
   // km por semana (últimas 8)
+  // melhores marcas (recordes de cada categoria)
+  const ranking = useMemo(() => calcularRanking(workouts), [workouts]);
+  const recordes = CATEGORIAS.filter((c) => ranking[c.id].length).slice(0, 4);
   const weekly = useMemo(() => {
     const now = new Date();
     const arr = Array.from({ length: 8 }, () => 0);
@@ -116,6 +120,24 @@ function ResultsScreen() {
         <Text style={[font.h3, { color: colors.text, marginBottom: 12 }]}>{t('Km por semana')}</Text>
         <WeeklyBars values={weekly} labels={weekly.map((_, i) => (i === 7 ? t('Atual') : `-${7 - i}`))} width={width - 66} color={accent} />
       </Card>
+
+      {recordes.length ? (
+        <>
+          <SectionHeader title="Melhores marcas" action="Ver ranking" onAction={() => router.push('/marcas')} />
+          <Card delay={200} onPress={() => router.push('/marcas')} style={{ flexDirection: 'row', gap: 8 }}>
+            {recordes.map((c) => (
+              <View key={c.id} style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800' }} numberOfLines={1}>
+                  {t(c.nome).toUpperCase()}
+                </Text>
+                <Text style={{ color: accent, fontSize: 15, fontWeight: '900', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>
+                  {valorMarca(c.id, ranking[c.id][0])}
+                </Text>
+              </View>
+            ))}
+          </Card>
+        </>
+      ) : null}
 
       <SectionHeader title="Histórico" action="Corridas livres" onAction={() => router.push('/livres')} />
       {[...workouts].reverse().map((w, i) => (
