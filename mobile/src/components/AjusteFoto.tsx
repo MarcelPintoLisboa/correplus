@@ -84,7 +84,7 @@ export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altu
             <Controle icon="refresh" rotulo={t('Centralizar')} onPress={() => onAjuste(AJUSTE_PADRAO)} />
           </View>
           <Pressable onPress={onPronto} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: cor, borderRadius: radius.pill, paddingVertical: 11, alignItems: 'center', opacity: pressed ? 0.85 : 1 })}>
-            <Text style={{ color: '#0C1511', fontWeight: '900' }}>{t('Pronto')}</Text>
+            <Text style={{ color: '#0C1511', fontWeight: '900' }}>{t('Salvar')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -160,7 +160,7 @@ export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPron
             <Controle icon="refresh" rotulo={t('Posição original')} onPress={() => onPos(MAPA_PADRAO)} />
           </View>
           <Pressable onPress={onPronto} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: cor, borderRadius: radius.pill, paddingVertical: 11, alignItems: 'center', opacity: pressed ? 0.85 : 1 })}>
-            <Text style={{ color: '#0C1511', fontWeight: '900' }}>{t('Pronto')}</Text>
+            <Text style={{ color: '#0C1511', fontWeight: '900' }}>{t('Salvar')}</Text>
           </Pressable>
         </View>
       ) : null}

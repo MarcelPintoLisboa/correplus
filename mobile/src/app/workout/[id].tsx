@@ -39,11 +39,13 @@ export default function WorkoutShare() {
   const [fotoEstado, setFotoEstado] = useState<'enviando' | 'ok' | 'erro' | null>(null);
   const envioFoto = useRef<Promise<string | null> | null>(null);
   // enquadramento da foto de fundo (arrastar, pinçar, zoom e escurecer) e o tamanho original dela
-  const [ajuste, setAjuste] = useState<AjusteFoto>(AJUSTE_PADRAO);
+  // null = ainda não mexeu nesta visita: vale o que ficou salvo no treino (post_layout)
+  const [ajusteEdit, setAjuste] = useState<AjusteFoto | null>(null);
   const [fotoTam, setFotoTam] = useState<TamanhoFoto | null>(null);
   const [ajustando, setAjustando] = useState(false);
   // mapa do percurso arrastado pela pessoa (posição e tamanho)
-  const [posMapa, setPosMapa] = useState<PosicaoMapa>(MAPA_PADRAO);
+  const [posMapaEdit, setPosMapa] = useState<PosicaoMapa | null>(null);
+  const [layoutSalvo, setLayoutSalvo] = useState<'ok' | 'erro' | null>(null);
   const [movendoMapa, setMovendoMapa] = useState(false);
   const editando = ajustando || movendoMapa;
   const [busy, setBusy] = useState<'stories' | 'share' | 'save' | 'feed' | null>(null);
@@ -76,6 +78,9 @@ export default function WorkoutShare() {
   if (q.loading || !q.data) return <Loading />;
   const { workout, history, sponsors, noMural } = q.data;
   const publicadoNoMural = postedToFeed || noMural;
+  // arte como a pessoa deixou da última vez (foto enquadrada e mapa no lugar escolhido)
+  const ajuste: AjusteFoto = ajusteEdit ?? { ...AJUSTE_PADRAO, ...workout.post_layout?.ajuste };
+  const posMapa: PosicaoMapa = posMapaEdit ?? { ...MAPA_PADRAO, ...workout.post_layout?.mapa };
   const temMapa = (workout.trajeto?.p?.length ?? 0) > 1;
   const show: Record<ShareMetric, boolean> = { distance: true, time: true, pace: true, map: true, bestKm: true, chart: !temMapa, sponsors: true, ...escolha };
   const arrobasPatrocinadores = show.sponsors
@@ -102,6 +107,14 @@ export default function WorkoutShare() {
 
   async function capture() {
     return captureRef(cardRef, { format: 'png', quality: 1, result: 'tmpfile', width: 1080, height: 1920 });
+  }
+
+  /** grava o enquadramento da foto e a posição do mapa no treino: o post abre igual da próxima vez */
+  async function salvarLayout(extra: { ajuste?: AjusteFoto; mapa?: PosicaoMapa } = {}) {
+    const post_layout = { ajuste: extra.ajuste ?? ajuste, mapa: extra.mapa ?? posMapa };
+    const { error } = await supabase.from('corre_workouts').update({ post_layout }).eq('id', workout.id);
+    setLayoutSalvo(error ? 'erro' : 'ok');
+    if (!error) q.setData({ ...q.data!, workout: { ...workout, post_layout } });
   }
 
   async function marcarCompartilhado() {
@@ -244,7 +257,8 @@ export default function WorkoutShare() {
       setFotoEstado('enviando');
       try {
         const url = await uploadImage(a.uri, 'workouts', a.mimeType);
-        const { error } = await supabase.from('corre_workouts').update({ photo_url: url }).eq('id', workout.id);
+        // foto nova: o enquadramento salvo era da foto antiga (o mapa continua onde estava)
+        const { error } = await supabase.from('corre_workouts').update({ photo_url: url, post_layout: { ajuste: AJUSTE_PADRAO, mapa: posMapa } }).eq('id', workout.id);
         if (error) throw error;
         setFotoEstado('ok');
         return url;
@@ -279,7 +293,10 @@ export default function WorkoutShare() {
           largura={cardWidth}
           altura={cardWidth * (16 / 9)}
           cor={accent}
-          onPronto={() => setMovendoMapa(false)}>
+          onPronto={() => {
+            setMovendoMapa(false);
+            void salvarLayout();
+          }}>
         <AjusteFotoArea
           ativo={ajustando && !!foto}
           ajuste={ajuste}
@@ -288,7 +305,10 @@ export default function WorkoutShare() {
           largura={cardWidth}
           altura={cardWidth * (16 / 9)}
           cor={accent}
-          onPronto={() => setAjustando(false)}>
+          onPronto={() => {
+            setAjustando(false);
+            void salvarLayout();
+          }}>
           <ShareCard
             ref={cardRef}
             workout={workout}
@@ -318,6 +338,11 @@ export default function WorkoutShare() {
           <GradientButton small title={foto ? 'Trocar foto' : 'Colocar foto'} icon="image" variant="ghost" colorsPair={[accent, accent2]} onPress={trocarFoto} style={{ flexGrow: 1, flexBasis: 140 }} />
           {foto ? <GradientButton small title="Ajustar foto" icon="crop" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setAjustando(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
           {temMapa && show.map ? <GradientButton small title="Mover mapa" icon="move" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setMovendoMapa(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
+          {layoutSalvo ? (
+            <Muted style={{ flexBasis: '100%', textAlign: 'center', fontSize: 11, color: layoutSalvo === 'ok' ? colors.success : colors.danger }}>
+              {t(layoutSalvo === 'ok' ? 'Posição da foto e do mapa salva ✓' : 'Não foi possível salvar a posição. Toque em Salvar de novo.')}
+            </Muted>
+          ) : null}
           {fotoEstado ? (
             <Muted style={{ flexBasis: '100%', textAlign: 'center', fontSize: 10, color: fotoEstado === 'erro' ? colors.danger : fotoEstado === 'ok' ? colors.success : colors.textMuted }}>
               {t(fotoEstado === 'enviando' ? 'Salvando a foto no registro da corrida…' : fotoEstado === 'ok' ? 'Foto salva no registro da corrida ✓' : 'Não foi possível salvar a foto. Toque em Trocar foto para tentar de novo.')}

@@ -149,6 +149,8 @@ export interface Workout {
   notes: string | null;
   is_race: boolean;
   shared_instagram: boolean;
+  /** escolhas da arte do post: enquadramento da foto e posição/tamanho do mapa (migration 0042) */
+  post_layout?: { ajuste?: { escala: number; x: number; y: number; escuro: number }; mapa?: { x: number; y: number; escala: number } } | null;
   /** manual | apple_health | health_connect | strava */
   source?: 'manual' | 'apple_health' | 'health_connect' | 'strava' | 'gps';
   external_id?: string | null;

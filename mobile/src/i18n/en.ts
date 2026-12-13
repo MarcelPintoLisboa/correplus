@@ -2080,4 +2080,6 @@ export const en: Record<string, string> = {
   'Confirme só se o post foi publicado: o histórico da Evolução mostra quais corridas já foram postadas.': 'Confirm only if the post went out: your Progress history shows which runs were already posted.',
   'Sim, publiquei': 'Yes, I posted it',
   'Ainda não': 'Not yet',
+  'Posição da foto e do mapa salva ✓': 'Photo and map position saved ✓',
+  'Não foi possível salvar a posição. Toque em Salvar de novo.': 'Could not save the position. Tap Save again.',
 };
