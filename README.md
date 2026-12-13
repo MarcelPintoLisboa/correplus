@@ -294,12 +294,14 @@ Para gerar o base64 no PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAll
 O job **Desktop (Windows)** gera o `corre-mais-<versão>-windows-setup.exe`. Ele empacota a versão web do app (`expo export -p web`) num app Electron (pasta `desktop/`). Com a janela larga (a partir de 900 px), o app usa o **modelo desktop**: menu fixo do lado esquerdo, conteúdo centralizado e login numa coluna. No celular o layout não muda. Para gerar no seu PC: `cd desktop && npm install && npm run web && npm run dist`.
 
 ### Release
-Toda execução publica uma **GitHub Release** com o APK, o IPA e o instalador do Windows para baixar direto, sem .zip. Pelo botão, ela sai como pré-lançamento `build-<número>`. Com uma tag (`git tag v1.0.1 && git push --tags`), sai como a versão oficial `v1.0.1`.
+Toda execução publica uma **GitHub Release** com o APK, o IPA e o instalador do Windows para baixar direto, sem .zip. Quando a versão do `mobile/app.json` muda na `main`, o build roda sozinho e publica a versão oficial `vX.Y.Z` (a tag é criada pelo próprio workflow). Pelo botão **Run workflow**, sai como pré-lançamento `build-<número>`.
+
+**Tempo de build:** a compilação nativa usa cache (ccache no Android e no iOS, cache do Gradle) e o APK leva só arm64 e arm 32 bits (sem x86_64, que é de emulador). O cache só é compartilhado a partir da `main`, por isso o build roda nela e não na tag. A primeira versão depois de limpar o cache compila tudo; as seguintes só o que mudou.
 
 **Gerar uma versão nova:**
 1. Rode `npx tsc --noEmit` e `npx expo lint` em `mobile/` (os dois devem passar sem erros).
 2. Suba a versão em `mobile/app.json` (`expo.version`) e em `desktop/package.json` (`version`).
-3. Faça o commit, crie a tag `vX.Y.Z` e envie o `main` e a tag. A tag dispara o "Gerar instaladores".
+3. Faça o commit e envie o `main`. A versão nova no `app.json` dispara o "Gerar instaladores", que cria a tag `vX.Y.Z` e a Release. **Não envie a tag à mão**: com a tag já existente, o build entende que a versão já foi gerada e não roda.
 4. O app avisa os corredores da versão nova pela Release mais recente (componente `NovaVersao`).
 
 ### Verificações (lint e tipos)
