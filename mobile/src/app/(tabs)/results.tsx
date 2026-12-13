@@ -6,6 +6,7 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { EvolutionChart, WeeklyBars } from '@/components/charts';
 import { Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen, SectionHeader, Stat, Title } from '@/components/ui';
+import { ComecarCorrida } from '@/components/ComecarCorrida';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useTraining } from '@/hooks/useTraining';
 import { formatDateTime, formatDuration, formatKm, formatPace } from '@/lib/format';
@@ -18,7 +19,7 @@ import { t } from '@/i18n';
 function ResultsScreen() {
   const { width } = useWindowDimensions();
   const { accent, accent2, event } = useActiveEvent();
-  const { workouts, loading, refreshing, refresh } = useTraining();
+  const { workouts, scheduled, loading, refreshing, refresh } = useTraining();
   const [mode, setMode] = useState<Mode>('pace');
 
   const stats = useMemo(() => {
@@ -51,7 +52,9 @@ function ResultsScreen() {
         <Title>Evolução</Title>
         <View style={{ height: 12 }} />
         <RaceSwitcher />
-        <EmptyState icon="stats-chart" title="Comece a registrar" message="Registre seus treinos para acompanhar a evolução do pace e gerar posts incríveis para o Instagram." action="Registrar primeiro treino" onAction={() => router.push('/workout/new')} />      </Screen>
+        {/* começar a correr daqui: o treino da corrida ou a corrida livre; no fim, a pessoa decide se posta */}
+        <ComecarCorrida scheduled={scheduled} accent={accent} accent2={accent2} />
+        <EmptyState icon="stats-chart" title="Comece a correr" message="Corra com GPS e voz: o treino entra sozinho aqui e, se quiser, vira um post para o Instagram." action="Registrar treino à mão" onAction={() => router.push('/workout/new')} />      </Screen>
     );
   }
 
@@ -71,6 +74,7 @@ function ResultsScreen() {
       </View>
       <View style={{ height: 12 }} />
       <RaceSwitcher />
+      <ComecarCorrida scheduled={scheduled} accent={accent} accent2={accent2} />
 
       <Card delay={50} style={{ marginTop: 16 }}>
         <View style={{ flexDirection: 'row', marginBottom: 16 }}>

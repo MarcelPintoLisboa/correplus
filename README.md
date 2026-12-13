@@ -88,7 +88,7 @@ O post é **opcional**: no fim do treino a pessoa escolhe **Concluir** (o treino
 Daí sai para os Stories, o Feed, a galeria ou o mural da corrida.
 
 ### 8. Evolução e histórico
-- **Evolução**: totais, gráficos (pace, km acumulado, distância), km por semana e o histórico com dia e horário.
+- **Evolução**: começar a correr dali (o **treino de hoje** da corrida, ou o próximo, e a **corrida livre**; no fim, Concluir ou Postar), totais, gráficos (pace, km acumulado, distância), km por semana e o histórico com dia e horário.
 - **Corridas livres** (`/livres`): cada corrida com dia, horário de início e fim, km, tempo e pace, agrupadas por mês, com resumo e selos de melhor pace e corrida mais longa.
 - **Acumulado** (`/acumulado`): totais por período com arte para publicar.
 

@@ -1987,4 +1987,10 @@ export const en: Record<string, string> = {
   'Treino registrado! ✓': 'Workout logged! ✓',
   'Quer criar o post agora?': 'Do you want to create the post now?',
   'Criar post': 'Create post',
+  'Comece a correr': 'Start running',
+  'Corra com GPS e voz: o treino entra sozinho aqui e, se quiser, vira um post para o Instagram.': 'Run with GPS and voice: the workout shows up here on its own and, if you want, becomes an Instagram post.',
+  'Registrar treino à mão': 'Log a workout manually',
+  'TREINO DE HOJE · DA CORRIDA': "TODAY'S WORKOUT · RACE PLAN",
+  'PRÓXIMO TREINO': 'NEXT WORKOUT',
+  'Com GPS e voz. No fim, você decide se quer postar.': 'With GPS and voice. At the end, you decide whether to post.',
 };
