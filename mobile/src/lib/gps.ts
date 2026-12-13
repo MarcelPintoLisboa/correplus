@@ -57,6 +57,8 @@ let assinatura: Location.LocationSubscription | null = null;
 let amostras: { t: number; m: number }[] = [];
 /** pontos aceitos do percurso (para o desenho do trajeto) */
 let trajeto: PontoTrajeto[] = [];
+/** precisão dos últimos pontos recebidos (para saber se o GPS já estabilizou antes da largada) */
+let recentes: { t: number; acc: number }[] = [];
 /** quando o GPS foi ligado (para a espera do primeiro ponto bom) */
 let ligadoEm = 0;
 
@@ -84,6 +86,8 @@ function receber(locs: Location.LocationObject[]) {
   for (const l of locs) {
     estado.sinalEm = Math.max(estado.sinalEm, l.timestamp);
     estado.precisao = l.coords.accuracy;
+    recentes.push({ t: Date.now(), acc: l.coords.accuracy ?? 99 });
+    if (recentes.length > 10) recentes.shift();
     if (l.mocked) {
       estado.simulado = true;
       continue;
@@ -149,6 +153,7 @@ export async function iniciarGps(segundoPlano: boolean): Promise<EstadoGps['modo
 
   estado.ativo = true;
   ligadoEm = Date.now();
+  recentes = [];
 
   if (segundoPlano && Platform.OS !== 'web') {
     const bg = await Location.requestBackgroundPermissionsAsync().catch(() => null);
@@ -219,4 +224,22 @@ export function lerGps(): EstadoGps {
 /** Pontos do percurso do treino atual (não altere o array devolvido) */
 export function lerTrajeto(): readonly PontoTrajeto[] {
   return trajeto;
+}
+
+/** pontos seguidos com boa precisão para considerar o GPS estável */
+const ESTAVEL_PONTOS = 4;
+
+/**
+ * O GPS já estabilizou? (antes da largada) Estável = os últimos pontos chegaram
+ * nos últimos segundos, todos com precisão de até PRECISAO_LARGADA metros.
+ */
+export function gpsEstavel() {
+  const agora = Date.now();
+  const ult = recentes.slice(-ESTAVEL_PONTOS);
+  return ult.length === ESTAVEL_PONTOS && agora - ult[0].t < 10000 && ult.every((r) => r.acc <= PRECISAO_LARGADA);
+}
+
+/** Recomeça a espera do primeiro ponto preciso da largada (o GPS ficou ligado esperando estabilizar) */
+export function marcarLargadaGps() {
+  ligadoEm = Date.now();
 }

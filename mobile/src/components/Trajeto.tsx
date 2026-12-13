@@ -2,13 +2,14 @@ import { useMemo } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
+import { ParqueFundo } from '@/components/ParqueFundo';
 import { t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
 import { CORES_RITMO, desenharTrajeto, expandir, parciaisKm, type PontoTrajeto, type TrajetoSalvo } from '@/lib/trajeto';
 import { alpha, colors, radius } from '@/theme';
 
 /**
- * Desenho do percurso medido pelo GPS (sem mapa ao fundo): o caminho no formato real,
+ * Desenho do percurso medido pelo GPS sobre um mapa fictício de parque (só ambientação): o caminho no formato real,
  * colorido pelo ritmo (verde = mais rápido, vermelho = mais lento), com a largada,
  * a chegada e a marca de cada km.
  */
@@ -19,6 +20,8 @@ export function TrajetoGrafico({ pontos, largura, altura = 220, aoVivo }: { pont
     <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
       {d ? (
         <Svg width={largura} height={altura}>
+          {/* parque fictício ao fundo; a semente vem do início da corrida (o mesmo parque a cada vez que ela é vista) */}
+          <ParqueFundo largura={largura} altura={altura} semente={Math.floor((pontos[0]?.t ?? 1) / 1000)} />
           {/* sombra do caminho para destacar do fundo */}
           {d.caminhos.map((c) => (
             <Path key={`s${c.cor}`} d={c.d} stroke={alpha('#000000', 0.35)} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />

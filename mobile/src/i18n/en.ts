@@ -1782,7 +1782,7 @@ export const en: Record<string, string> = {
   'Corrida concluída! Tempo total: {t}.': 'Run complete! Total time: {t}.',
   '{a} de corrida.': '{a} of running.',
   'Vamos lá! Corrida livre: corra no seu ritmo.': "Let's go! Free run: run at your own pace.",
-  'O GPS está medindo a distância. A cada quilômetro eu aviso o seu tempo.': "GPS is measuring the distance. I'll tell you your time at every kilometer.",
+  'O GPS está medindo a distância. A cada quilômetro eu aviso o seu pace.': "GPS is measuring the distance. I'll tell you your pace at every kilometer.",
   'CORRIDA LIVRE · FORA DO PLANO': 'FREE RUN · OUTSIDE THE PLAN',
   'Corra no seu ritmo, sem etapas': 'Run at your own pace, no steps',
   'Distância, tempo, pace, parciais de cada km e o desenho do percurso são medidos como num treino do plano. No fim, registre: a corrida entra nos seus indicadores, no ranking e no acumulado.': 'Distance, time, pace, splits for each km and your route are measured just like a plan workout. At the end, log it: the run counts toward your stats, the ranking and your totals.',
@@ -1796,10 +1796,10 @@ export const en: Record<string, string> = {
   // corrida livre: para todos, aviso de distância e só o resultado no fim
   'Com GPS e voz. No fim, você vê o seu resultado.': 'With GPS and voice. At the end, you see your result.',
   'Ritmo médio: {p} por quilômetro.': 'Average pace: {p} per kilometer.',
-  'O GPS está medindo a distância. Eu aviso a cada {d} e, a cada quilômetro, o seu tempo.': 'GPS is measuring the distance. I will call out every {d} and, every kilometer, your time.',
+  'O GPS está medindo a distância. Eu aviso a cada {d} e, a cada quilômetro, o seu pace.': 'GPS is measuring the distance. I will call out every {d} and, every kilometer, your pace.',
   'Distância, tempo, pace, parciais de cada km e o desenho do percurso são medidos. No fim, você vê o resultado da corrida.': 'Distance, time, pace, splits for each km and your route are measured. At the end, you see your run result.',
   'Avisar a distância': 'Distance callouts',
-  'A voz diz quanto você já correu. A cada km, também o tempo do último km.': 'The voice tells you how far you have run. Every km, also your last km time.',
+  'A voz diz quanto você já correu. A cada km, também o pace do último km e o pace médio.': 'The voice tells you how far you have run. Every km, also your last km pace and your average pace.',
   'Só km': 'Km only',
   // corrida livre: velocidade (km/h) e parciais por km
   'Velocidade média': 'Average speed',
@@ -1807,5 +1807,16 @@ export const en: Record<string, string> = {
   'Km mais rápido': 'Fastest km',
   'SEUS KM': 'YOUR KM SPLITS',
   '{v} quilômetros por hora.': '{v} kilometers per hour.',
+  'Quilômetro {n}. Pace {p} por quilômetro.': 'Kilometer {n}. Pace {p} per kilometer.',
+  'Pace médio {p}.': 'Average pace {p}.',
+  // espera do GPS estabilizar antes da largada
+  'Estabilizando o GPS. Aguarde parado, em local aberto. Eu aviso quando puder começar.': "Stabilizing GPS. Stand still in an open area. I'll tell you when you can start.",
+  'GPS pronto!': 'GPS ready!',
+  'Estabilizando o GPS…': 'Stabilizing GPS…',
+  'Precisão: ±{m} m': 'Accuracy: ±{m} m',
+  'Procurando sinal…': 'Searching for signal…',
+  'Fique parado em local aberto, com o céu à vista. A corrida começa sozinha quando o sinal estiver bom (±15 m ou menos).': 'Stand still in an open area with a clear view of the sky. The run starts on its own once the signal is good (±15 m or better).',
+  'Está demorando? Afaste-se de prédios e árvores, ou toque em "Começar mesmo assim".': 'Taking too long? Move away from buildings and trees, or tap "Start anyway".',
+  'Começar mesmo assim': 'Start anyway',
   'Pace (min/km) e velocidade (km/h) de cada km. Em verde, o km mais rápido.': 'Pace (min/km) and speed (km/h) for each km. In green, the fastest km.',
 };

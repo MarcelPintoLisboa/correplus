@@ -4,7 +4,7 @@ import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Linking, Platform, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Linking, Platform, useWindowDimensions, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { AcumuladoCard } from '@/components/AcumuladoCard';
