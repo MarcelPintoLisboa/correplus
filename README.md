@@ -6,13 +6,99 @@ Passo a passo de como o corredor usa o app, tela por tela: [docs/JORNADA-DO-CORR
 
 | Corredor | Administrador (organiza as corridas) |
 |---|---|
-| Cria conta e é associado à corrida pelo organizador | **Controle de acesso** (`corre_usuarios`): cadastra administradores pelo e-mail, ativa e desativa acessos |
-| Home com a identidade da corrida (capa, cores, logo) e contagem regressiva | **Corridas de rua**: adicionar, editar (nome, logo, capa, cores, local, data) e excluir |
-| Plano de treino da sua distância e nível, com datas até a prova | **Gerar treinos**: planos por distância × nível até o dia da prova, editáveis |
-| Registra treinos diários com foto, km, tempo e pace | **Anamnese e plano pessoal** (automático ou montado pela IA) |
-| Gráficos de evolução (pace, km acumulado, km por semana) | **Patrocinadores**: banners, cotas, cupons, material (link) e métricas |
-| **Post para o Instagram** com foto, km, tempo, pace e gráfico da evolução | Publicações (avisos, notícias, promoções), dicas e nutrição |
-| **Comunidade**: mural interno da corrida (texto, foto, treino, curtidas) | Inscritos e nº de peito · CRM de leads |
+| Cria a conta e **entra sozinho na corrida que quiser** (o organizador também pode associar) | **Controle de acesso** (`corre_usuarios`): cadastra administradores pelo e-mail, ativa e desativa acessos |
+| Início com o **acumulado de km no app** (filtro por período e tipo), a corrida e a contagem regressiva | **Corridas de rua**: adicionar, editar (nome, logo, capa, cores, local, data) e excluir |
+| **Anamnese compacta** (objetivo, PAR-Q e termo) que gera o plano pessoal até a prova | **Gerar treinos**: planos por distância × nível até o dia da prova, editáveis |
+| **Treino guiado e corrida livre** com voz e GPS: a distância, o tempo e o pace entram sozinhos | **Anamnese e plano pessoal** (respostas, triagem e termo aceito) |
+| Evolução (pace, km acumulado, km por semana) e **histórico das corridas livres** com horário | **Patrocinadores**: banners, cotas, cupons, material (link) e métricas |
+| **Post para o Instagram** com o mapa do percurso, km, tempo, pace e melhor km | Publicações (avisos, notícias, promoções), dicas e nutrição |
+| **Mural** interno da corrida (texto, foto, treino, curtidas) e ranking | Inscritos e nº de peito · CRM de leads |
+
+## Fluxo do app
+
+```mermaid
+flowchart TD
+  A[Abrir o app] --> B{Tem conta?}
+  B -- não --> C[Cadastro] --> D
+  B -- sim --> D[Login]
+  D --> E[Início]
+  E --> F{Está em alguma corrida?}
+  F -- não --> G[Escolher corrida<br/>/corridas] --> H
+  F -- sim --> H{Anamnese respondida?}
+  H -- não --> I[Anamnese compacta<br/>Objetivo → Saúde PAR-Q → Termo] --> J{Triagem liberada?}
+  J -- sim --> K[Plano pronto<br/>1ª semana de treinos]
+  J -- não --> L[Plano bloqueado<br/>até a liberação médica]
+  H -- sim --> M[Treino de hoje]
+  K --> M
+  E --> N[Corrida livre]
+  M --> O[Treino guiado<br/>espera o GPS estabilizar · voz a cada etapa e km]
+  N --> O
+  O --> P[Encerrar]
+  P --> Q[Distância automática<br/>GPS · planejada · estimada]
+  Q --> R[Treino salvo sozinho<br/>Evolução · acumulado · ranking · plano]
+  R --> S[Criar post do treino<br/>mapa do percurso + indicadores]
+  S --> T[Stories · Feed · galeria · mural da corrida]
+```
+
+### 1. Entrada
+- **Login ou cadastro** com e-mail e senha. Quem cria a conta pelo app entra como corredor.
+- O Início mostra o aviso de **nova versão** quando há uma Release mais nova no GitHub (no Android, com o link do APK; "Depois" adia por 3 dias).
+
+### 2. Escolher a corrida
+- Sem corrida, o Início mostra as boas-vindas, a **corrida livre** e o atalho **Escolher corrida** (`/corridas`).
+- O corredor entra sozinho em qualquer corrida aberta, escolhendo a distância (funções `corre_corridas_abertas` e `corre_entrar_corrida`). O organizador ainda pode associar pelo Admin.
+- Quem está em mais de uma corrida troca pela barra de corridas ("+ Outra corrida") ou pelo Perfil ("Entrar em outra corrida").
+
+### 3. Anamnese compacta
+Três etapas, para garantir o respaldo do app antes de liberar o plano:
+1. **Objetivo**: distância, resultado esperado, dias por semana, experiência e km por semana (opcional).
+2. **Saúde**: as 7 perguntas do **PAR-Q**, dor no momento e liberação médica.
+3. **Termo e revisão**: o corredor lê e aceita o termo de responsabilidade (versão e data do aceite ficam gravadas: `termoAceitoEm`, `termoVersao`).
+
+Com a triagem liberada, sai a tela **Plano pronto**: números do plano, tipos de treino e a primeira semana. Com a triagem apontando risco, o plano fica bloqueado até a liberação médica. Só a aba **Treino** exige a anamnese; o resto do app funciona sem ela. A opção de plano pela IA fica escondida (`MOSTRAR_IA = false` em `mobile/src/lib/anamnese.ts`).
+
+### 4. Início
+De cima para baixo:
+- **Acumulado de km no app**: tudo o que o corredor já correu com o Corre+, com treinos, tempo e pace médio. Filtros de período (7 dias, Mês, Ano, Tudo) e de tipo (Todos, Corridas livres, Treinos do plano).
+- A corrida (capa, contagem regressiva) e o **Treino de hoje** (ou o próximo).
+- **Corrida livre** e o link **Histórico das corridas livres**.
+- Progresso do plano ("Ver meu plano"), atualizações da corrida, dicas e patrocinadores.
+
+O Início não tem atalho de registrar treino: o treino entra sozinho ao terminar.
+
+### 5. Treino guiado e corrida livre
+- Ao tocar em começar, o app **espera o GPS estabilizar** (últimas leituras com precisão de até 15 m) e avisa "GPS pronto!". Dá para começar mesmo assim.
+- A **voz** diz o roteiro, o que fazer em cada etapa e o próximo passo. Na corrida livre, a cada km fala o pace do km, a velocidade e o pace médio.
+- O GPS mede a distância também com a tela bloqueada e desenha o **percurso** colorido pelo ritmo, sobre um parque ilustrado.
+
+### 6. Fim do treino: distância automática
+O corredor não digita os km. A distância vem, nesta ordem:
+1. **GPS** medido;
+2. sem GPS, no treino do plano: a **distância planejada**;
+3. sem GPS, na corrida livre: **estimada** pelo tempo e pelo pace habitual (mediana dos últimos 10 treinos com pelo menos 1 km; sem histórico, 7:00/km).
+
+O treino é **salvo sozinho** em `corre_workouts` (a nota diz de onde veio a distância) e já entra na Evolução, no acumulado, no ranking e marca o treino do plano. Só uma corrida de menos de 1 minuto sem GPS pede o registro manual. O registro à mão continua no botão **+ Treino** da Evolução, para quem correu sem o app.
+
+### 7. Post do treino
+O botão **Criar post do treino** abre a arte (formato Stories), com:
+- o **mapa do percurso** do GPS (parque, trechos pelo ritmo, largada e chegada);
+- distância, tempo, pace e o **melhor km**;
+- gráfico de evolução e patrocinadores (opcionais; com o mapa, o gráfico começa desligado).
+
+Daí sai para os Stories, o Feed, a galeria ou o mural da corrida.
+
+### 8. Evolução e histórico
+- **Evolução**: totais, gráficos (pace, km acumulado, distância), km por semana e o histórico com dia e horário.
+- **Corridas livres** (`/livres`): cada corrida com dia, horário de início e fim, km, tempo e pace, agrupadas por mês, com resumo e selos de melhor pace e corrida mais longa.
+- **Acumulado** (`/acumulado`): totais por período com arte para publicar.
+
+### 9. Mural, corrida e perfil
+- **Mural**: posts, curtidas e comentários só entre os corredores da mesma corrida; ranking de postagens.
+- **Corrida**: dados do evento, percurso, dicas e patrocinadores.
+- **Perfil**: dados, idioma, tema, outra corrida e **Excluir minha conta** (com dupla confirmação; função `corre_excluir_minha_conta`).
+
+### 10. Administrador
+Aba **Admin** (só administradores): corridas, distâncias, planos, corredores e anamneses, patrocinadores, publicações, dicas, verificação da corrida e controle de acesso.
 
 ## Estrutura
 
@@ -32,7 +118,9 @@ supabase/
   corre_reset.sql                             ← apaga todos os dados do app (recomeçar do zero)
 mobile/                                    ← app Expo (SDK 58, expo-router)
   src/app/(auth)      login e cadastro
-  src/app/(tabs)      Início · Treino · Evolução · Comunidade · Corrida
+  src/app/(tabs)      Início · Treino · Evolução · Mural · Corrida · Admin
+  src/app/guiado      treino guiado e corrida livre (voz + GPS)
+  src/app/corridas.tsx  escolher corrida · src/app/livres.tsx  histórico das corridas livres
   src/app/admin       área do administrador
 desktop/                                   ← versão para computador (Electron com a versão web do app)
 .github/workflows/build-apps.yml           ← gera APK, IPA e instalador do Windows e publica a Release
@@ -77,8 +165,10 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 30. Cole `supabase/migrations/20261212000035_corre_trajeto_treino.sql` e clique em **Run**. O treino guiado desenha o **percurso** do corredor pelo GPS (sem mapa ao fundo): o caminho no formato real, colorido pelo ritmo (verde mais rápido, vermelho mais lento), com a largada, a chegada e a marca de cada km, mais o pace de cada km. Aparece durante o treino (se desenhando em tempo real), no resumo do fim e no treino registrado (o percurso é salvo na coluna `trajeto`, até ~800 pontos).
 31. Cole `supabase/migrations/20261212000036_corre_treinos_catalogo.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria o **catálogo de treinos** (`corre_treinos_catalogo`): todos os treinos possíveis do plano automático (fartleks, subidas, tiros de 200 m a 2 km, ritmo contínuo e em blocos, ritmo de prova, progressivo, longões, leves, regenerativo e fortalecimento), cada um com as regras de quando entra (objetivo, nível, fase até a prova, distância, local de treino, lesão). O app escolhe daqui conforme a anamnese. Para mudar um treino, edite a linha (os `parametros` ajustam metros, segundos, minutos e exercícios); para tirar, marque `ativo = false`. Sem conexão, o app usa a cópia embutida (`mobile/src/lib/treinosCatalogo.json`).
 32. Cole `supabase/migrations/20261212000037_corre_treinos_catalogo_mais.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Amplia o catálogo de 39 para **116 treinos** e cria três filtros novos ligados à anamnese: `unidades` (quem prefere treinar por **tempo** ou por **distância**), `progressoes` (evolução **conservadora**, **equilibrada** ou **desafiadora**) e `frequencia_min` (treino só para quem corre pelo menos N dias por semana). Entram também pirâmides, escadas, tiros por tempo (1 a 5 min), tiros na pista (400, 800 e 1.600 m), km alternado, longão em dois ritmos, longões com caminhada (2+1 a 7+1) e novos fortalecimentos (glúteo e quadril, posterior, pés e tornozelos, mobilidade, pliometria, core avançado). Numa simulação com 34.992 combinações de respostas da anamnese, nenhuma ficou sem treino e saíram 1.392 conjuntos diferentes de opções.
+33. Cole `supabase/migrations/20261213000038_corre_entrar_corrida.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). O corredor **entra sozinho** na corrida que quiser, pela tela **Escolher corrida**: `corre_corridas_abertas` lista as corridas publicadas e abertas, e `corre_entrar_corrida` inscreve o corredor na distância escolhida, sem precisar do organizador.
+34. Cole `supabase/migrations/20261213000039_corre_excluir_conta.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_excluir_minha_conta`, usada em **Perfil → Excluir minha conta** (exigência das lojas): apaga os dados `corre_*` da pessoa e o login, **menos** quando o login também é usado pelo app Estoque (aí só os dados do Corre+ saem). Administradores gerais não podem se excluir.
 
-> Banco novo: rode 0001 → 0002 → … → 0015 e depois o 0019, o 0020, o 0021, o 0022, o 0023 e o 0024 (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0039 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -177,6 +267,15 @@ O job **Desktop (Windows)** gera o `corre-mais-<versão>-windows-setup.exe`. Ele
 
 ### Release
 Toda execução publica uma **GitHub Release** com o APK, o IPA e o instalador do Windows para baixar direto, sem .zip. Pelo botão, ela sai como pré-lançamento `build-<número>`. Com uma tag (`git tag v1.0.1 && git push --tags`), sai como a versão oficial `v1.0.1`.
+
+**Gerar uma versão nova:**
+1. Rode `npx tsc --noEmit` e `npx expo lint` em `mobile/` (os dois devem passar sem erros).
+2. Suba a versão em `mobile/app.json` (`expo.version`) e em `desktop/package.json` (`version`).
+3. Faça o commit, crie a tag `vX.Y.Z` e envie o `main` e a tag. A tag dispara o "Gerar instaladores".
+4. O app avisa os corredores da versão nova pela Release mais recente (componente `NovaVersao`).
+
+### Verificações (lint e tipos)
+O workflow `.github/workflows/checks.yml` roda `npm run typecheck` e `npm run lint` a cada push no `main` e em pull requests. Ele só avisa: não impede gerar os instaladores.
 
 ### Alternativa: EAS Build (nuvem da Expo)
 O script `npm run setup:ios` / `setup:android`, em `mobile/`, gera os builds pela EAS, com login na Expo e na Apple. Ele é opcional e o workflow não depende dele.
