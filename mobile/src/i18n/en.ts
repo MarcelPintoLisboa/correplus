@@ -1982,4 +1982,9 @@ export const en: Record<string, string> = {
   'Pronto': 'Done',
   'Colocar foto': 'Add photo',
   'Ajustar foto': 'Adjust photo',
+  'Postar': 'Post',
+  'Treino registrado! Quer criar o post agora?': 'Workout logged! Do you want to create the post now?',
+  'Treino registrado! ✓': 'Workout logged! ✓',
+  'Quer criar o post agora?': 'Do you want to create the post now?',
+  'Criar post': 'Create post',
 };

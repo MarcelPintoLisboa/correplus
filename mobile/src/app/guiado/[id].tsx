@@ -879,16 +879,16 @@ function TreinoGuiado() {
         ) : fase === 'fim' ? (
           <>
             <BotaoRedondo icon="refresh" cor={colors.text} onPress={reiniciar} rotulo={t('Fazer de novo')} />
-            {/* corrida livre: já salva na Evolução (com GPS) ou registrada à mão (sem GPS); o treino do plano vai para o registro */}
-            {livre && salvo?.estado === 'ok' && salvo.id ? (
-              <BotaoGrande icon="share-social" label={t('Criar post do treino')} cores={[accent, accent2]} onPress={() => router.replace(`/workout/${salvo.id}?fresh=1`)} />
+            {/* treino já salvo sozinho: a pessoa decide se posta ou só conclui (o post nunca é obrigatório) */}
+            {salvo?.estado === 'ok' && salvo.id ? (
+              <>
+                <BotaoContorno icon="checkmark" label={t('Concluir')} cor={accent} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+                <BotaoGrande icon="share-social" label={t('Postar')} cores={[accent, accent2]} onPress={() => router.replace(`/workout/${salvo.id}?fresh=1`)} />
+              </>
             ) : livre && !salvo ? (
               <BotaoGrande icon="add-circle" label={t('Registrar corrida')} cores={[accent, accent2]} onPress={registrar} />
             ) : livre ? (
               <BotaoGrande icon="checkmark-circle" label={t('Concluir')} cores={[accent, accent2]} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-            ) : salvo?.estado === 'ok' && salvo.id ? (
-              // treino do plano já registrado sozinho: abre o registro (sensação, foto e post são opcionais)
-              <BotaoGrande icon="share-social" label={t('Criar post do treino')} cores={[accent, accent2]} onPress={() => router.replace(`/workout/${salvo.id}?fresh=1`)} />
             ) : salvo?.estado === 'salvando' ? (
               <BotaoGrande icon="cloud-upload" label={t('Registrando…')} cores={[accent, accent2]} onPress={() => {}} />
             ) : (
@@ -1016,6 +1016,19 @@ function BotaoGrande({ icon, label, onPress, cores }: { icon: IconName; label: s
         <Ionicons name={icon} size={20} color={onColor(cores[0])} />
         <Text style={{ color: onColor(cores[0]), fontWeight: '900', fontSize: 17 }}>{label}</Text>
       </LinearGradient>
+    </Pressable>
+  );
+}
+
+/** botão secundário (contorno): mesma altura do BotaoGrande, para escolhas lado a lado */
+function BotaoContorno({ icon, label, onPress, cor }: { icon: IconName; label: string; onPress: () => void; cor: string }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 15.5, borderRadius: 99, borderWidth: 1.5, borderColor: alpha(cor, 0.6), backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 })}>
+      <Ionicons name={icon} size={20} color={cor} />
+      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16 }}>{label}</Text>
     </Pressable>
   );
 }

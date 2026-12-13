@@ -80,7 +80,7 @@ O corredor não digita os km. A distância vem, nesta ordem:
 O treino é **salvo sozinho** em `corre_workouts` (a nota diz de onde veio a distância) e já entra na Evolução, no acumulado, no ranking e marca o treino do plano. Só uma corrida de menos de 1 minuto sem GPS pede o registro manual. O registro à mão continua no botão **+ Treino** da Evolução, para quem correu sem o app.
 
 ### 7. Post do treino
-O botão **Criar post do treino** abre a arte (formato Stories), com:
+O post é **opcional**: no fim do treino a pessoa escolhe **Concluir** (o treino já está salvo) ou **Postar**; no registro manual, o app pergunta se quer criar o post agora. O post abre a arte (formato Stories), com:
 - o **mapa do percurso** do GPS (parque, trechos pelo ritmo, largada e chegada);
 - distância, tempo, pace e o **melhor km**;
 - gráfico de evolução e patrocinadores (opcionais; com o mapa, o gráfico começa desligado).
