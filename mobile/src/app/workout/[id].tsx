@@ -109,6 +109,18 @@ export default function WorkoutShare() {
     q.setData({ ...q.data!, workout: { ...workout, shared_instagram: true } });
   }
 
+  /**
+   * O celular não avisa se o post saiu de fato (cancelar o compartilhamento também "volta" para o app):
+   * só marca como publicado quando a pessoa confirma. Assim o selo do histórico não mente.
+   */
+  function perguntarSePostou() {
+    if (workout.shared_instagram) return;
+    Alert.alert(t('Publicou a imagem?'), t('Confirme só se o post foi publicado: o histórico da Evolução mostra quais corridas já foram postadas.'), [
+      { text: t('Ainda não'), style: 'cancel' },
+      { text: t('Sim, publiquei'), onPress: () => void marcarCompartilhado() },
+    ]);
+  }
+
   // @ para marcar nos Stories: patrocinadores + perfil da corrida. Colados no texto (Aa) do
   // editor de Stories, viram marcações de verdade: a marca é avisada e pode repostar.
   const marcacoesStories = [...new Set([...arrobasPatrocinadores, instagramHandle(event?.instagram_handle)].filter((v): v is string => !!v))];
@@ -133,7 +145,7 @@ export default function WorkoutShare() {
       // nos Stories não há legenda: vão só os @ (ou a legenda, se não houver @)
       await Clipboard.setStringAsync(marcacoesStories.length ? marcacoesStories.join(' ') : caption);
       await compartilharNosStories(uri);
-      await marcarCompartilhado();
+      perguntarSePostou();
     } catch (e) {
       const msg = (e as Error).message ?? '';
       // quem fecha o Instagram sem publicar não é erro
@@ -150,7 +162,7 @@ export default function WorkoutShare() {
       await Clipboard.setStringAsync(caption);
       if (!(await Sharing.isAvailableAsync())) throw new Error(t('Compartilhamento indisponível neste dispositivo'));
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: t('Postar no Instagram') });
-      await marcarCompartilhado();
+      perguntarSePostou();
     } catch (e) {
       Alert.alert(t('Ops'), (e as Error).message);
     } finally {

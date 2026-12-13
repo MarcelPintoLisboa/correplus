@@ -164,7 +164,8 @@ function ResultsScreen() {
             <Ionicons name="trash-outline" size={21} color={colors.textMuted} />
           </Pressable>
           <Pressable onPress={() => router.push(`/workout/${w.id}`)} hitSlop={10}>
-            <Ionicons name={w.shared_instagram ? 'checkmark-circle' : 'logo-instagram'} size={24} color={w.shared_instagram ? colors.success : '#E1306C'} />
+            {/* logo do Instagram só no que foi publicado; o resto mostra o atalho para postar */}
+            <Ionicons name={w.shared_instagram ? 'logo-instagram' : 'share-social-outline'} size={22} color={w.shared_instagram ? '#E1306C' : colors.textMuted} />
           </Pressable>
         </Card>
       ))}

@@ -2076,4 +2076,8 @@ export const en: Record<string, string> = {
   'Nas distâncias, com GPS vale o trecho mais rápido dentro do treino (sem as pausas). Distância estimada sem GPS não entra.': 'For distances, with GPS the fastest split inside the workout counts (pauses excluded). Estimated distances without GPS are not included.',
   'Meia maratona': 'Half marathon',
   'Maratona': 'Marathon',
+  'Publicou a imagem?': 'Did you post the image?',
+  'Confirme só se o post foi publicado: o histórico da Evolução mostra quais corridas já foram postadas.': 'Confirm only if the post went out: your Progress history shows which runs were already posted.',
+  'Sim, publiquei': 'Yes, I posted it',
+  'Ainda não': 'Not yet',
 };
