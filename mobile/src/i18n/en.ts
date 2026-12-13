@@ -1970,4 +1970,7 @@ export const en: Record<string, string> = {
   'Corrida muito curta para medir a distância. Para lançar na Evolução, registre a corrida com os km.': 'Run too short to measure the distance. To add it to Progress, log the run with the km.',
   'Distância estimada pelo tempo e pelo seu pace habitual ({p}/km), sem GPS.': 'Distance estimated from the time and your usual pace ({p}/km), without GPS.',
   'Distância planejada do treino (sem GPS).': 'Planned workout distance (no GPS).',
+  'Estabilizando o GPS. Fique parado em local aberto. Quando a precisão chegar a 10 metros, a corrida começa sozinha.': 'Stabilizing GPS. Stand still in an open area. When the accuracy reaches 10 meters, the run starts on its own.',
+  'Sem a permissão de localização a corrida não começa sozinha. Toque em começar para correr só pelo tempo, sem medir a distância.': 'Without location permission the run does not start on its own. Tap start to run by time only, without measuring distance.',
+  'Fique parado em local aberto, com o céu à vista. A corrida começa a ser registrada sozinha quando a precisão chegar a ±10 m, sem tocar em nada.': 'Stand still in an open area with a clear view of the sky. The run starts recording on its own when the accuracy reaches ±10 m, no need to tap anything.',
 };

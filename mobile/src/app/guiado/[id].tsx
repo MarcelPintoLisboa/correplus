@@ -307,6 +307,20 @@ function TreinoGuiado() {
     return () => clearInterval(timer);
   }, [fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ao abrir a tela: já liga o GPS e espera ±10 m para começar a registrar sozinho (sem tocar no botão).
+  // Só uma vez por tela e só com o treino carregado (no computador/web, sem GPS, continua pelo botão).
+  const autoFeito = useRef(false);
+  const prontoParaAuto = usarGps && !!s && blocos.length > 0 && !(loading && !livre);
+  useEffect(() => {
+    if (!prontoParaAuto || autoFeito.current || faseRef.current !== 'pronto') return;
+    const timer = setTimeout(() => {
+      if (autoFeito.current || faseRef.current !== 'pronto') return;
+      autoFeito.current = true;
+      comecar(true);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [prontoParaAuto]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ao sair da tela: cala a voz, desliga o GPS e libera a tela
   useEffect(
     () => () => {
@@ -341,7 +355,11 @@ function TreinoGuiado() {
       ),
     );
 
-  async function comecar() {
+  /**
+   * auto = disparado ao abrir a tela: liga o GPS e espera ±10 m para começar sozinho.
+   * Sem GPS (permissão negada) não larga sozinho: volta para o botão "Começar".
+   */
+  async function comecar(auto = false) {
     // começa do zero: cronômetro, distância, pace e percurso
     zerarGps();
     limparResultado(s!.id);
@@ -354,16 +372,25 @@ function TreinoGuiado() {
     if (usarGps) {
       const fundo = (await gpsSegundoPlanoLiberado()) || (await avisoLocalizacao());
       modo = await iniciarGps(fundo).catch(() => null);
-      if (!modo) Alert.alert(t('GPS desligado'), t('Sem a permissão de localização o treino segue só pelo tempo, sem medir a distância.'));
+      if (!modo)
+        Alert.alert(
+          t('GPS desligado'),
+          t(auto ? 'Sem a permissão de localização a corrida não começa sozinha. Toque em começar para correr só pelo tempo, sem medir a distância.' : 'Sem a permissão de localização o treino segue só pelo tempo, sem medir a distância.'),
+        );
     }
     modoRef.current = modo;
+    if (auto && !modo) {
+      mudarFase('pronto');
+      atualizar();
+      return;
+    }
     // com GPS: espera o sinal estabilizar antes de largar (o cronômetro e a distância ainda não contam)
     if (modo && !gpsEstavel()) {
       pausarGps(true);
       setEsperaDesde(Date.now());
       mudarFase('gps');
       activateKeepAwakeAsync(TAG).catch(() => {});
-      falar(t('Estabilizando o GPS. Aguarde parado, em local aberto. Eu aviso quando puder começar.'), true);
+      falar(t('Estabilizando o GPS. Fique parado em local aberto. Quando a precisão chegar a 10 metros, a corrida começa sozinha.'), true);
       atualizar();
       return;
     }
@@ -848,7 +875,7 @@ function TreinoGuiado() {
             <BotaoGrande icon="play" label={t('Começar mesmo assim')} cores={[accent, accent2]} onPress={() => largar(modoRef.current)} />
           </>
         ) : fase === 'pronto' || fase === 'iniciando' ? (
-          <BotaoGrande icon="play" label={t(fase === 'iniciando' ? 'Preparando…' : livre ? 'Começar corrida' : 'Começar treino com voz')} onPress={fase === 'pronto' ? comecar : () => {}} cores={[accent, accent2]} />
+          <BotaoGrande icon="play" label={t(fase === 'iniciando' ? 'Preparando…' : livre ? 'Começar corrida' : 'Começar treino com voz')} onPress={fase === 'pronto' ? () => comecar() : () => {}} cores={[accent, accent2]} />
         ) : fase === 'fim' ? (
           <>
             <BotaoRedondo icon="refresh" cor={colors.text} onPress={reiniciar} rotulo={t('Fazer de novo')} />
@@ -939,9 +966,9 @@ function LinhaBloco({ b, i, gps }: { b: Bloco; i: number; gps: boolean }) {
 
 /** antes da largada: o GPS ainda está estabilizando (precisão e barras de sinal) */
 function EsperaGps({ precisao, sinal, segundos, cor }: { precisao: number | null; sinal: boolean; segundos: number; cor: string }) {
-  // 4 barras: ±5 m ou melhor = 4; até 10 = 3; até 15 (bom para largar) = 2; até 30 = 1
+  // 4 barras: ±5 m ou melhor = 4; até 10 (começa sozinha) = 3; até 15 = 2; até 30 = 1
   const barras = !sinal || precisao == null ? 0 : precisao <= 5 ? 4 : precisao <= 10 ? 3 : precisao <= 15 ? 2 : precisao <= 30 ? 1 : 0;
-  const corBarra = barras >= 2 ? colors.success : colors.warning;
+  const corBarra = barras >= 3 ? colors.success : colors.warning;
   return (
     <View style={{ alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 20, gap: 12 }}>
       <Ionicons name="navigate-circle" size={56} color={cor} />
@@ -955,7 +982,7 @@ function EsperaGps({ precisao, sinal, segundos, cor }: { precisao: number | null
         {sinal && precisao != null ? t('Precisão: ±{m} m', { m: Math.round(precisao) }) : t('Procurando sinal…')}
       </Text>
       <Muted style={{ fontSize: 13, textAlign: 'center' }}>
-        {t('Fique parado em local aberto, com o céu à vista. A corrida começa sozinha quando o sinal estiver bom (±15 m ou menos).')}
+        {t('Fique parado em local aberto, com o céu à vista. A corrida começa a ser registrada sozinha quando a precisão chegar a ±10 m, sem tocar em nada.')}
       </Muted>
       {segundos > 30 ? (
         <AvisoGps cor={colors.warning} icon="time" texto={t('Está demorando? Afaste-se de prédios e árvores, ou toque em "Começar mesmo assim".')} />

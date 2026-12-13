@@ -67,7 +67,7 @@ De cima para baixo:
 O Início não tem atalho de registrar treino: o treino entra sozinho ao terminar.
 
 ### 5. Treino guiado e corrida livre
-- Ao tocar em começar, o app **espera o GPS estabilizar** (últimas leituras com precisão de até 15 m) e avisa "GPS pronto!". Dá para começar mesmo assim.
+- Ao abrir a tela, o GPS já liga e o app **espera a precisão chegar a ±10 m** (3 leituras seguidas). Aí a corrida **começa a ser registrada sozinha**, sem tocar em nada, e a voz avisa "GPS pronto!". Dá para começar antes ("Começar mesmo assim") ou cancelar. Sem a permissão de localização, nada começa sozinho: vale o botão, só pelo tempo.
 - A **voz** diz o roteiro, o que fazer em cada etapa e o próximo passo. Na corrida livre, a cada km fala o pace do km, a velocidade e o pace médio.
 - O GPS mede a distância também com a tela bloqueada e desenha o **percurso** colorido pelo ritmo, sobre um parque ilustrado.
 

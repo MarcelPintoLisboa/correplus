@@ -227,16 +227,18 @@ export function lerTrajeto(): readonly PontoTrajeto[] {
 }
 
 /** pontos seguidos com boa precisão para considerar o GPS estável */
-const ESTAVEL_PONTOS = 4;
+const ESTAVEL_PONTOS = 3;
+/** precisão (m) em que a corrida começa a ser registrada sozinha */
+export const PRECISAO_INICIO = 10;
 
 /**
  * O GPS já estabilizou? (antes da largada) Estável = os últimos pontos chegaram
- * nos últimos segundos, todos com precisão de até PRECISAO_LARGADA metros.
+ * nos últimos segundos, todos com precisão de até PRECISAO_INICIO (10) metros.
  */
 export function gpsEstavel() {
   const agora = Date.now();
   const ult = recentes.slice(-ESTAVEL_PONTOS);
-  return ult.length === ESTAVEL_PONTOS && agora - ult[0].t < 10000 && ult.every((r) => r.acc <= PRECISAO_LARGADA);
+  return ult.length === ESTAVEL_PONTOS && agora - ult[0].t < 10000 && ult.every((r) => r.acc <= PRECISAO_INICIO);
 }
 
 /** Recomeça a espera do primeiro ponto preciso da largada (o GPS ficou ligado esperando estabilizar) */
