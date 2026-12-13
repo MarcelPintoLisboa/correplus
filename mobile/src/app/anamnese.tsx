@@ -33,6 +33,12 @@ import { alpha, colors, font, onColor, radius, themed } from '@/theme';
  * Anamnese do corredor (5 etapas, numeradas de 1 a 5) → plano de treino pessoal gerado
  * automaticamente. O histórico de corrida é informado pelo corredor (sem relógio/Strava).
  */
+/**
+ * Opção "Montado pela IA" na tela: oculta por enquanto (o plano sai sempre pelo gerador automático).
+ * Para mostrar de novo, troque para true; o resto do fluxo da IA continua pronto.
+ */
+const MOSTRAR_IA = false;
+
 export default function AnamneseScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -42,7 +48,7 @@ export default function AnamneseScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<'save' | null>(null);
   /** como montar o plano: pela IA (Edge Function corre-plano-ia) ou pelo gerador automático do app */
-  const [modo, setModo] = useState<'ia' | 'auto'>('ia');
+  const [modo, setModo] = useState<'ia' | 'auto'>(MOSTRAR_IA ? 'ia' : 'auto');
   /** a IA está ligada no servidor? (null = verificando; false = "em breve") */
   const [iaAtiva, setIaAtiva] = useState<boolean | null>(null);
   const [iaMsg, setIaMsg] = useState('');
@@ -56,8 +62,9 @@ export default function AnamneseScreen() {
     checkRaceAccess(event.id).then(setAccess);
   }, [event]);
 
-  // a opção da IA só fica disponível quando a chave da IA estiver configurada no servidor
+  // a opção da IA só fica disponível quando a chave da IA estiver configurada no servidor (e se ela estiver à mostra)
   useEffect(() => {
+    if (!MOSTRAR_IA) return;
     supabase.functions
       .invoke('corre-plano-ia', { body: { verificar: true } })
       .then(({ data: r, error: e }) => {
@@ -322,7 +329,7 @@ export default function AnamneseScreen() {
             </Pressable>
           ) : null}
         </View>
-        {state === 'eligible' ? (
+        {state === 'eligible' && MOSTRAR_IA ? (
           <View style={{ marginBottom: 16 }}>
             <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 8 }}>{t('Como montar seu plano?')}</Text>
             <View style={{ gap: 8 }}>
