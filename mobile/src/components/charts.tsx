@@ -202,7 +202,7 @@ export function ProgressRing({
         />
       </Svg>
       {label ? <Text style={{ color: colors.text, fontWeight: '900', fontSize: size * 0.22 }}>{label}</Text> : null}
-      {sublabel ? <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '700', letterSpacing: 1 }}>{sublabel}</Text> : null}
+      {sublabel ? <Text style={{ color: colors.textMuted, fontSize: 9, fontWeight: '700', letterSpacing: 1 }}>{sublabel}</Text> : null}
     </View>
   );
 }
@@ -218,7 +218,7 @@ export function WeeklyBars({ values, labels, width, height = 120, color = colors
       {values.map((v, i) => (
         <View key={i} style={{ alignItems: 'center', width: barW }}>
           <Bar height={(v / max) * height} color={color} width={barW} delay={i * 60} />
-          <Text style={{ color: colors.textDim, fontSize: 10, marginTop: 4 }}>{labels[i]}</Text>
+          <Text style={{ color: colors.textDim, fontSize: 9, marginTop: 4 }}>{labels[i]}</Text>
         </View>
       ))}
     </View>

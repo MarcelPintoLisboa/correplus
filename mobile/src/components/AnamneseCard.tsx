@@ -66,7 +66,7 @@ export function AnamneseCard({ onChanged, compact }: { onChanged?: () => void; c
         <Ionicons name={MOSTRAR_IA ? 'sparkles' : 'hourglass'} size={24} color={accent} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: colors.text, fontWeight: '800' }}>{t(MOSTRAR_IA ? 'A IA está montando seu plano' : 'Seu plano está sendo montado')}</Text>
-          <Text style={{ color: colors.textMuted, fontSize: 13 }}>{t('Ele aparece aqui assim que ficar pronto. Pode levar alguns minutos.')}</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 12 }}>{t('Ele aparece aqui assim que ficar pronto. Pode levar alguns minutos.')}</Text>
         </View>
       </View>
     );
@@ -83,7 +83,7 @@ export function AnamneseCard({ onChanged, compact }: { onChanged?: () => void; c
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[font.h3, { color: '#fff' }]}>{t('Monte seu plano personalizado')}</Text>
-              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 2 }}>
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 }}>
                 {t('Responda a anamnese (5 min) e receba treinos feitos para o seu objetivo, sua rotina e seu histórico.')}
               </Text>
             </View>
@@ -100,10 +100,10 @@ export function AnamneseCard({ onChanged, compact }: { onChanged?: () => void; c
     return (
       <Pressable onPress={open} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <Ionicons name="checkmark-circle" size={16} color={colors.success} />
-        <Text style={{ color: colors.textMuted, fontSize: 12, flex: 1 }}>
+        <Text style={{ color: colors.textMuted, fontSize: 11, flex: 1 }}>
           {t('Plano gerado pela sua anamnese em {date}', { date: formatDate(a.updated_at) })}
         </Text>
-        <Text style={{ color: accent, fontSize: 12, fontWeight: '800' }}>{t('Refazer')}</Text>
+        <Text style={{ color: accent, fontSize: 11, fontWeight: '800' }}>{t('Refazer')}</Text>
       </Pressable>
     );
   }
@@ -112,7 +112,7 @@ export function AnamneseCard({ onChanged, compact }: { onChanged?: () => void; c
       <Ionicons name={blocked ? 'medkit' : 'checkmark-circle'} size={24} color={color} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.text, fontWeight: '800' }}>{t(blocked ? 'Plano bloqueado pela triagem' : 'Anamnese respondida')}</Text>
-        <Text style={{ color: colors.textMuted, fontSize: 13 }}>
+        <Text style={{ color: colors.textMuted, fontSize: 12 }}>
           {t(
             a.safety_state === 'urgency'
               ? 'Procure atendimento médico antes de treinar.'

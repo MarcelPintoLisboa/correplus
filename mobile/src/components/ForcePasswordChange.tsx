@@ -46,7 +46,7 @@ export function ForcePasswordChange() {
         </Muted>
         {profile?.email ? (
           <View style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: colors.border }}>
-            <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>{t('SEU E-MAIL DE ACESSO')}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>{t('SEU E-MAIL DE ACESSO')}</Text>
             <Text style={{ color: colors.text, fontWeight: '800', marginTop: 2 }}>{profile.email}</Text>
           </View>
         ) : null}

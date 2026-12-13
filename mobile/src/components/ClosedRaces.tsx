@@ -37,7 +37,7 @@ export function ClosedRaces() {
           )}
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.text, fontWeight: '800' }}>{t('{name} foi encerrada 🏁', { name: c.name })}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>
               {t('Prova em {date}. Obrigado por correr com a gente! Seus treinos continuam na aba Evolução.', { date: formatDate(c.event_date) })}
             </Text>
           </View>

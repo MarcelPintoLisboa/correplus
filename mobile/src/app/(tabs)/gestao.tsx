@@ -110,7 +110,7 @@ export default function GestaoScreen() {
 
       <View style={{ marginTop: 12, padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
         <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Modelo de demonstração')}</Text>
-        <Muted style={{ fontSize: 12, marginBottom: 10 }}>Preenche um fluxo completo com dados de exemplo para testar, e limpa quando quiser.</Muted>
+        <Muted style={{ fontSize: 11, marginBottom: 10 }}>Preenche um fluxo completo com dados de exemplo para testar, e limpa quando quiser.</Muted>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <GradientButton small title="Preencher" icon="sparkles" loading={busy === 'fill'} disabled={!!busy} colorsPair={[colors.primary, colors.secondary]} onPress={() => confirmDemo('fill')} style={{ flex: 1 }} />
           <GradientButton small title="Limpar" icon="trash" variant="ghost" loading={busy === 'clear'} disabled={!!busy} colorsPair={[colors.border, colors.border]} onPress={() => confirmDemo('clear')} style={{ flex: 1 }} />
@@ -132,8 +132,8 @@ export default function GestaoScreen() {
 
           <FadeIn>
             <View style={{ borderRadius: radius.lg, padding: 14, marginBottom: 12, backgroundColor: alpha(c, 0.15), borderWidth: 1, borderColor: alpha(c, 0.4) }}>
-              <Text style={{ color: colors.text, fontWeight: '900', fontSize: 18 }}>{ev.name}</Text>
-              <Muted style={{ fontSize: 13 }}>
+              <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16 }}>{ev.name}</Text>
+              <Muted style={{ fontSize: 12 }}>
                 {formatDate(ev.event_date, true)} · {ev.city ?? t('local a definir')} · {t(ev.status === 'published' ? 'Publicada' : ev.status === 'draft' ? 'Rascunho' : ev.status === 'finished' ? 'Finalizada' : 'Cancelada')}
               </Muted>
             </View>
@@ -144,14 +144,14 @@ export default function GestaoScreen() {
             <ListRow icon="color-palette" color={c} title="Personalizar corrida" subtitle="Nome, ícone, imagens, cores, local e links" onPress={() => router.push(`/admin/event-form?id=${ev.id}`)} />
           </Card>
 
-          <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, marginBottom: 8, marginTop: 4 }}>{t('CONTEÚDO')}</Text>
+          <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, marginBottom: 8, marginTop: 4 }}>{t('CONTEÚDO')}</Text>
           <Card animated={false}>
             {menu.map((r) => (
               <ListRow key={r.key} icon={r.icon} color={c} title={r.title} subtitle={r.description} onPress={() => router.push(`/admin/crud/${r.key}?parentId=${ev.id}`)} />
             ))}
           </Card>
 
-          <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, marginBottom: 8, marginTop: 4 }}>{t('PARTICIPANTES E MARKETING')}</Text>
+          <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, marginBottom: 8, marginTop: 4 }}>{t('PARTICIPANTES E MARKETING')}</Text>
           <Card animated={false}>
             <ListRow icon="people" color={c} title="Corredores da corrida" subtitle="Associar corredores cadastrados e nº de peito" onPress={() => router.push(`/admin/registrations?eventId=${ev.id}`)} />
             <ListRow icon="magnet" color={c} title="Leads (CRM)" subtitle="Funil, contatos, WhatsApp e exportação" onPress={() => router.push(`/admin/leads?eventId=${ev.id}`)} />
@@ -173,8 +173,8 @@ function Stat({ icon, label, value, color }: { icon: IconName; label: string; va
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 14, padding: 10, borderWidth: 1, borderColor: colors.border }}>
       <Ionicons name={icon} size={16} color={color} />
-      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 4 }}>{value}</Text>
-      <Text style={{ color: colors.textMuted, fontSize: 10 }}>{t(label)}</Text>
+      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16, marginTop: 4 }}>{value}</Text>
+      <Text style={{ color: colors.textMuted, fontSize: 9 }}>{t(label)}</Text>
     </View>
   );
 }

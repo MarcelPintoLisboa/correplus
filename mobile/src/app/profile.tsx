@@ -94,9 +94,9 @@ export default function ProfileScreen() {
             }
           }}>
           <Avatar uri={profile?.avatar_url} name={profile?.full_name} size={96} />
-          <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 6, fontSize: 12 }}>{t('Trocar foto')}</Text>
+          <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 6, fontSize: 11 }}>{t('Trocar foto')}</Text>
         </Pressable>
-        <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800', marginTop: 8 }}>{profile?.full_name}</Text>
+        <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800', marginTop: 8 }}>{profile?.full_name}</Text>
         <Muted>{profile?.email}</Muted>
         {isAdmin ? <View style={{ marginTop: 8 }}><Badge label={isAdminGeral ? 'Administrador geral' : 'Administrador'} color={colors.lime} /></View> : null}
       </View>
@@ -115,7 +115,7 @@ export default function ProfileScreen() {
         </View>
         <LanguageToggle />
       </Card>
-      <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, letterSpacing: 1.4, marginBottom: 8, marginTop: 4 }}>{t('APARÊNCIA')}</Text>
+      <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 1.4, marginBottom: 8, marginTop: 4 }}>{t('APARÊNCIA')}</Text>
       <ThemePicker />
       {profile?.email ? <BiometriaCard email={profile.email} /> : null}
 
@@ -205,7 +205,7 @@ function BiometriaCard({ email }: { email: string }) {
           <Ionicons name={/face|facial/i.test(tipo) ? 'scan-outline' : 'finger-print'} size={20} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Entrar com {x}').replace('{x}', tipo)}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>{t('Sem digitar a senha no login')}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>{t('Sem digitar a senha no login')}</Text>
           </View>
         </View>
         <Switch value={ativo || pedindoSenha} onValueChange={onToggle} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#FFFFFF" />

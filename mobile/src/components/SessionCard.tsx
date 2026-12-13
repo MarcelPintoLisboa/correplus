@@ -44,17 +44,17 @@ export function SessionCard({ s, compact, onToggleCheck }: { s: ScheduledSession
       </View>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={[font.tiny, { color: meta.color, fontSize: 10 }]}>{meta.label}</Text>
-          <Text style={{ color: colors.textDim, fontSize: 11 }}>· {today ? t('HOJE') : formatDate(s.date, true)}</Text>
+          <Text style={[font.tiny, { color: meta.color, fontSize: 9 }]}>{meta.label}</Text>
+          <Text style={{ color: colors.textDim, fontSize: 10 }}>· {today ? t('HOJE') : formatDate(s.date, true)}</Text>
         </View>
         <Text style={[font.h3, { color: colors.text, marginTop: 2 }]}>{s.title}</Text>
         {!compact && s.description ? (
-          <Text numberOfLines={2} style={{ color: colors.textMuted, fontSize: 13, marginTop: 3 }}>{s.description}</Text>
+          <Text numberOfLines={2} style={{ color: colors.textMuted, fontSize: 12, marginTop: 3 }}>{s.description}</Text>
         ) : null}
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
-          {s.distance_km ? <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>{formatKm(s.distance_km)} km</Text> : null}
-          {s.duration_min ? <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>{s.duration_min} min</Text> : null}
-          {s.target_pace ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>⚡ {s.target_pace}</Text> : null}
+          {s.distance_km ? <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>{formatKm(s.distance_km)} km</Text> : null}
+          {s.duration_min ? <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>{s.duration_min} min</Text> : null}
+          {s.target_pace ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>⚡ {s.target_pace}</Text> : null}
         </View>
       </View>
       {canCheck ? (
@@ -84,7 +84,7 @@ export function SessionCard({ s, compact, onToggleCheck }: { s: ScheduledSession
           accessibilityRole="button"
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, paddingVertical: 12, borderRadius: 99, backgroundColor: meta.color, opacity: pressed ? 0.8 : 1 })}>
           <Ionicons name="play" size={18} color={onColor(meta.color)} />
-          <Text style={{ color: onColor(meta.color), fontWeight: '900', fontSize: 15 }}>{t('Iniciar treino')}</Text>
+          <Text style={{ color: onColor(meta.color), fontWeight: '900', fontSize: 14 }}>{t('Iniciar treino')}</Text>
           <Ionicons name="headset" size={16} color={onColor(meta.color)} />
         </Pressable>
       ) : null}

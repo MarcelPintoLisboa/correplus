@@ -51,7 +51,7 @@ export function VerificacaoCorrida({ eventId }: { eventId: string }) {
         <Ionicons name={erros ? 'alert-circle' : itens.length ? 'warning' : 'shield-checkmark'} size={24} color={cor} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: colors.text, fontWeight: '900' }}>{t('Verificação da corrida')}</Text>
-          <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+          <Text style={{ color: colors.textMuted, fontSize: 11 }}>
             {itens.length
               ? t('{e} para resolver · {a} para conferir', { e: erros, a: itens.length - erros })
               : t('Tudo certo: cadastro, acesso, planos e saúde dos corredores.')}
@@ -70,13 +70,13 @@ export function VerificacaoCorrida({ eventId }: { eventId: string }) {
           <Pressable key={k} onPress={() => setAberto(open ? null : k)} style={{ marginTop: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.surface, borderLeftWidth: 3, borderLeftColor: c }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name={ICONE[i.grupo] ?? 'help-circle'} size={16} color={c} />
-              <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800' }}>{t(i.grupo).toUpperCase()}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800' }}>{t(i.grupo).toUpperCase()}</Text>
               <Text style={{ color: colors.text, fontWeight: '800', flex: 1 }} numberOfLines={open ? undefined : 1}>
                 {t(i.titulo)}{i.total ? ` (${i.total})` : ''}
               </Text>
               <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textDim} />
             </View>
-            {open && i.detalhe ? <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 6, lineHeight: 19 }}>{i.detalhe}</Text> : null}
+            {open && i.detalhe ? <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 6, lineHeight: 17 }}>{i.detalhe}</Text> : null}
           </Pressable>
         );
       })}

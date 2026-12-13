@@ -252,7 +252,7 @@ function AcumuladoScreen() {
           ) : null}
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', marginTop: 10 }}>
             <Ionicons name="copy-outline" size={14} color={colors.textMuted} />
-            <Muted style={{ fontSize: 12 }}>{t('A legenda com o resumo é copiada ao publicar.')}</Muted>
+            <Muted style={{ fontSize: 11 }}>{t('A legenda com o resumo é copiada ao publicar.')}</Muted>
           </View>
           <View style={{ height: 30 }} />
         </>

@@ -63,15 +63,15 @@ export function KmNoApp({ workouts, accent, accent2 }: { workouts: Workout[]; ac
       <LinearGradient colors={[alpha(accent, 0.22), alpha(accent2, 0.1)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 16, borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(accent, 0.35) }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Ionicons name="infinite" size={16} color={accent} />
-          <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, letterSpacing: 0.6, flex: 1 }} numberOfLines={1}>
+          <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, letterSpacing: 0.6, flex: 1 }} numberOfLines={1}>
             {t('VOCÊ CORREU COM O CORRE+')} · {t(per.titulo)}
           </Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-          <Text style={{ color: colors.text, fontWeight: '900', fontSize: 40 }}>{formatKm(km)}</Text>
-          <Text style={{ color: accent, fontWeight: '900', fontSize: 20 }}>km</Text>
+          <Text style={{ color: colors.text, fontWeight: '900', fontSize: 36 }}>{formatKm(km)}</Text>
+          <Text style={{ color: accent, fontWeight: '900', fontSize: 18 }}>km</Text>
         </View>
-        <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 2 }}>
+        <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
           {lista.length
             ? t('{n} treinos · {tempo} · pace médio {pace}/km', { n: lista.length, tempo: formatDuration(tempo), pace: formatPace(km > 0 ? tempo / km : null) })
             : t('Nenhum treino neste filtro')}
@@ -89,7 +89,7 @@ export function KmNoApp({ workouts, accent, accent2 }: { workouts: Workout[]; ac
         </ScrollView>
 
         <Pressable onPress={() => router.push(tipo === 'livres' ? '/livres' : '/results')} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 10, opacity: pressed ? 0.6 : 1 })}>
-          <Text style={{ color: accent, fontWeight: '800', fontSize: 13 }}>{t(tipo === 'livres' ? 'Ver histórico' : 'Ver evolução')}</Text>
+          <Text style={{ color: accent, fontWeight: '800', fontSize: 12 }}>{t(tipo === 'livres' ? 'Ver histórico' : 'Ver evolução')}</Text>
           <Ionicons name="chevron-forward" size={14} color={accent} />
         </Pressable>
       </LinearGradient>

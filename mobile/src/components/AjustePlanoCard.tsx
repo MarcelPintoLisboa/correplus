@@ -111,7 +111,7 @@ export function AjustePlanoCard({ plan, scheduled, workouts, onAjustado }: { pla
               accessibilityRole="button"
               accessibilityState={{ selected: ativo }}
               style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 9, paddingHorizontal: 4, borderRadius: radius.md, borderWidth: 1.5, borderColor: ativo ? accent : colors.border, backgroundColor: ativo ? accent : 'transparent', opacity: pressed || ocupado ? 0.7 : 1 })}>
-              <Text style={{ color: ativo ? onColor(accent) : colors.text, fontWeight: '800', fontSize: 12, textAlign: 'center' }} numberOfLines={2}>
+              <Text style={{ color: ativo ? onColor(accent) : colors.text, fontWeight: '800', fontSize: 11, textAlign: 'center' }} numberOfLines={2}>
                 {t(NOME_FOCO[o.foco])}
               </Text>
             </Pressable>
@@ -122,25 +122,25 @@ export function AjustePlanoCard({ plan, scheduled, workouts, onAjustado }: { pla
       {sugestao ? (
         <Pressable onPress={() => trocarFoco(sugestao.foco)} disabled={ocupado} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: alpha(colors.cyan, 0.1), borderRadius: radius.md, borderWidth: 1, borderColor: alpha(colors.cyan, 0.4), padding: 10 }}>
           <Ionicons name="bulb" size={18} color={colors.cyan} />
-          <Text style={{ color: colors.text, fontSize: 13, flex: 1 }}>
+          <Text style={{ color: colors.text, fontSize: 12, flex: 1 }}>
             {t(sugestao.motivo)} <Text style={{ fontWeight: '900', color: colors.cyan }}>{t('Sugestão: {f}', { f: t(NOME_FOCO[sugestao.foco]) })}</Text>
           </Text>
         </Pressable>
       ) : null}
 
       {aviso || plan.ajuste_motivo ? (
-        <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17 }}>
+        <Text style={{ color: colors.textMuted, fontSize: 11, lineHeight: 15 }}>
           {aviso ? <Text style={{ color: colors.success, fontWeight: '800' }}>{aviso} </Text> : null}
           {plan.ajustado_em ? t('Último ajuste em {d}: ', { d: formatDate(plan.ajustado_em) }) : ''}
           {plan.ajuste_motivo ?? ''}
         </Text>
       ) : (
-        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{t('Uma vez por semana o plano se ajusta sozinho pelos treinos que você registrar.')}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('Uma vez por semana o plano se ajusta sozinho pelos treinos que você registrar.')}</Text>
       )}
 
       <Pressable onPress={() => ajustar()} disabled={ocupado} hitSlop={6} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name="refresh" size={15} color={accent} />
-        <Text style={{ color: accent, fontWeight: '800', fontSize: 13 }}>{t('Ajustar agora pelos meus treinos')}</Text>
+        <Text style={{ color: accent, fontWeight: '800', fontSize: 12 }}>{t('Ajustar agora pelos meus treinos')}</Text>
       </Pressable>
     </View>
   );

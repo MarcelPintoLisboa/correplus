@@ -147,7 +147,7 @@ export function UpdatesList({ items, seenAt, registrations, onOpen }: {
                 <Ionicons name={m.icon} size={19} color={m.color} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: m.color, fontSize: 10, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' }}>
+                <Text style={{ color: m.color, fontSize: 9, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' }}>
                   {t(u.acao === 'novo' ? 'Novo' : 'Atualizado')} · {t(m.label)}
                   {multi && e ? ` · ${e.name}` : ''}
                 </Text>
@@ -155,14 +155,14 @@ export function UpdatesList({ items, seenAt, registrations, onOpen }: {
                   {t(u.titulo)}
                 </Text>
                 {u.detalhe ? (
-                  <Muted style={{ fontSize: 12 }} numberOfLines={1}>
+                  <Muted style={{ fontSize: 11 }} numberOfLines={1}>
                     {translateDetail(u.detalhe)}
                   </Muted>
                 ) : null}
               </View>
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
                 {fresh ? <Badge label="Novo" color={colors.primary} /> : null}
-                <Text style={{ color: colors.textDim, fontSize: 11 }}>{whenLabel(u.quando)}</Text>
+                <Text style={{ color: colors.textDim, fontSize: 10 }}>{whenLabel(u.quando)}</Text>
               </View>
             </Pressable>
           </FadeIn>

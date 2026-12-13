@@ -108,8 +108,8 @@ export default function EmailConfirmed() {
             <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: alpha(ok ? colors.success : colors.danger, 0.18), alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={ok ? 'checkmark-circle' : 'alert-circle'} size={34} color={ok ? colors.success : colors.danger} />
             </View>
-            <Text style={{ color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 12, textAlign: 'center' }}>{ok ? t('Tudo certo! 🎉') : t('O link não funcionou')}</Text>
-            <Text style={{ color: colors.textMuted, marginTop: 8, textAlign: 'center', lineHeight: 21 }}>
+            <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16, marginTop: 12, textAlign: 'center' }}>{ok ? t('Tudo certo! 🎉') : t('O link não funcionou')}</Text>
+            <Text style={{ color: colors.textMuted, marginTop: 8, textAlign: 'center', lineHeight: 19 }}>
               {ok ? t('Agora é só entrar com o seu e-mail e a senha que você criou.') : erro}
             </Text>
           </View>

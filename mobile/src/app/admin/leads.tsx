@@ -113,7 +113,7 @@ export default function LeadsScreen() {
               <View style={{ width: 8, alignSelf: 'stretch', borderRadius: 4, backgroundColor: leadStatusColor[l.status] }} />
               <View style={{ flex: 1 }}>
                 <Text style={[font.h3, { color: colors.text }]}>{l.name}</Text>
-                <Muted style={{ fontSize: 12 }}>{[l.email, l.phone].filter(Boolean).join(' · ')}</Muted>
+                <Muted style={{ fontSize: 11 }}>{[l.email, l.phone].filter(Boolean).join(' · ')}</Muted>
                 <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
                   <Badge label={leadStatusLabel[l.status]} color={leadStatusColor[l.status]} />
                   <Badge label={source(l.source)} color={colors.textMuted} />
@@ -121,8 +121,8 @@ export default function LeadsScreen() {
                 </View>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ color: l.score >= 70 ? colors.success : l.score >= 40 ? colors.warning : colors.textMuted, fontWeight: '900', fontSize: 18 }}>{l.score}</Text>
-                <Text style={{ color: colors.textDim, fontSize: 10 }}>{formatDate(l.created_at)}</Text>
+                <Text style={{ color: l.score >= 70 ? colors.success : l.score >= 40 ? colors.warning : colors.textMuted, fontWeight: '900', fontSize: 16 }}>{l.score}</Text>
+                <Text style={{ color: colors.textDim, fontSize: 9 }}>{formatDate(l.created_at)}</Text>
               </View>
             </View>
           </Card>
@@ -142,7 +142,7 @@ export default function LeadsScreen() {
           <GradientButton title="Salvar lead" icon="checkmark" onPress={addLead} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 16, padding: 12, borderRadius: radius.md, backgroundColor: alpha(colors.cyan, 0.08) }}>
             <Ionicons name="information-circle" size={18} color={colors.cyan} />
-            <Muted style={{ fontSize: 12, flex: 1 }}>Use para leads captados em feiras, stands de patrocinadores ou eventos presenciais.</Muted>
+            <Muted style={{ fontSize: 11, flex: 1 }}>Use para leads captados em feiras, stands de patrocinadores ou eventos presenciais.</Muted>
           </View>
         </ScrollView>
       </Modal>

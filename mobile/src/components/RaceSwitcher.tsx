@@ -16,7 +16,7 @@ export function RaceTag({ prefix = 'Corrida' }: { prefix?: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: alpha(accent, 0.14), borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 12 }}>
       <Ionicons name="flag" size={14} color={accent} />
-      <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }} numberOfLines={1}>
+      <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }} numberOfLines={1}>
         {t(prefix)}: {event.name}
       </Text>
     </View>
@@ -29,7 +29,7 @@ export function RaceSwitcher({ label }: { label?: string } = {}) {
   if (registrations.length < 2) return null;
   return (
     <>
-    {label ? <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '700', marginBottom: 6 }}>{t(label)}</Text> : null}
+    {label ? <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 6 }}>{t(label)}</Text> : null}
     <FlatList
       horizontal
       data={registrations}

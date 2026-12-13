@@ -119,6 +119,6 @@ const s = themed(() => StyleSheet.create({
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   pill: { position: 'absolute', top: 0, bottom: 0, left: 6, right: 6, borderRadius: 20 },
-  label: { fontSize: 10, fontWeight: '700', marginTop: 3 },
+  label: { fontSize: 9, fontWeight: '700', marginTop: 3 },
   lock: { position: 'absolute', right: -7, top: -4, width: 15, height: 15, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
 }));

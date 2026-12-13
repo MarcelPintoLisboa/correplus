@@ -67,8 +67,8 @@ export default function AdminEvent() {
               <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: alpha(k.color, 0.18), alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={k.icon} size={18} color={k.color} />
               </View>
-              <Text style={{ color: colors.text, fontSize: 24, fontWeight: '900', marginTop: 8 }}>{k.value}</Text>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+              <Text style={{ color: colors.text, fontSize: 22, fontWeight: '900', marginTop: 8 }}>{k.value}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11 }}>
                 {t(k.label)}
                 {'sub' in k ? ` · ${k.sub}` : ''}
               </Text>

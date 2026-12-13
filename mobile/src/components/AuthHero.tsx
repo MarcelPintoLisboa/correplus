@@ -46,6 +46,6 @@ const s = StyleSheet.create({
   blob: { position: 'absolute', width: 300, height: 300, borderRadius: 150, opacity: 0.35 },
   content: { paddingHorizontal: 24, paddingBottom: 12 },
   logo: { marginBottom: 16, alignSelf: 'flex-start' },
-  title: { color: '#fff', fontSize: 34, fontWeight: '900', letterSpacing: -1, marginTop: 4 },
-  subtitle: { color: 'rgba(244,245,239,0.75)', fontSize: 15, marginTop: 6 },
+  title: { color: '#fff', fontSize: 31, fontWeight: '900', letterSpacing: -1, marginTop: 4 },
+  subtitle: { color: 'rgba(244,245,239,0.75)', fontSize: 14, marginTop: 6 },
 });

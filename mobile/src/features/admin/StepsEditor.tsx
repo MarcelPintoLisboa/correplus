@@ -72,7 +72,7 @@ export function StepsEditor({ label, value, onChange }: { label: string; value: 
   return (
     <View style={{ marginBottom: 16 }}>
       <Text style={[font.tiny, { color: colors.textMuted, marginBottom: 4 }]}>{t(label)}</Text>
-      <Text style={{ color: colors.textDim, fontSize: 12, marginBottom: 10 }}>
+      <Text style={{ color: colors.textDim, fontSize: 11, marginBottom: 10 }}>
         {t('Monte o treino em etapas (ex.: aquecimento, 6 tiros de 400 m, recuperação, desaquecimento). Sem etapas, o corredor vê o resumo da sessão.')}
       </Text>
 
@@ -82,7 +82,7 @@ export function StepsEditor({ label, value, onChange }: { label: string; value: 
         return (
           <View key={i} style={{ backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: alpha(m.color, 0.5), padding: 12, marginBottom: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-              <Text style={{ color: m.color, fontWeight: '900', fontSize: 16, width: 26 }}>{i + 1}</Text>
+              <Text style={{ color: m.color, fontWeight: '900', fontSize: 14, width: 26 }}>{i + 1}</Text>
               <Text style={{ color: colors.text, fontWeight: '800', flex: 1 }}>{t(m.label)}</Text>
               <IconBtn icon="arrow-up" onPress={() => move(i, -1)} disabled={i === 0} />
               <IconBtn icon="arrow-down" onPress={() => move(i, 1)} disabled={i === value.length - 1} />
@@ -99,7 +99,7 @@ export function StepsEditor({ label, value, onChange }: { label: string; value: 
                     onPress={() => set(i, { kind: k })}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99, marginRight: 6, backgroundColor: on ? STEP_META[k].color : 'transparent', borderWidth: 1.5, borderColor: on ? STEP_META[k].color : colors.border }}>
                     <Ionicons name={STEP_META[k].icon as 'flame'} size={13} color={on ? '#000' : colors.textMuted} />
-                    <Text style={{ color: on ? '#000' : colors.textMuted, fontWeight: '700', fontSize: 12 }}>{t(STEP_META[k].label)}</Text>
+                    <Text style={{ color: on ? '#000' : colors.textMuted, fontWeight: '700', fontSize: 11 }}>{t(STEP_META[k].label)}</Text>
                   </Pressable>
                 );
               })}
@@ -112,7 +112,7 @@ export function StepsEditor({ label, value, onChange }: { label: string; value: 
               <Field style={{ flex: 1 }} value={s.duration_min} onChangeText={(v) => set(i, { duration_min: v })} placeholder={t('Minutos')} keyboardType="decimal-pad" />
             </View>
             <Field value={s.pace} onChangeText={(v) => set(i, { pace: v })} placeholder={t('Pace (ex.: 6:00 ou 5:30-6:00)')} keyboardType="numbers-and-punctuation" />
-            {speed ? <Text style={{ color: colors.textDim, fontSize: 11, marginTop: -4, marginBottom: 6 }}>{t('Na esteira: {speed}', { speed })}</Text> : null}
+            {speed ? <Text style={{ color: colors.textDim, fontSize: 10, marginTop: -4, marginBottom: 6 }}>{t('Na esteira: {speed}', { speed })}</Text> : null}
             <Field value={s.note} onChangeText={(v) => set(i, { note: v })} placeholder={t('Orientação (ex.: este é um limite, não uma meta)')} multiline />
           </View>
         );
@@ -125,7 +125,7 @@ export function StepsEditor({ label, value, onChange }: { label: string; value: 
             onPress={() => onChange([...value, empty(k)])}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 99, borderWidth: 1.5, borderStyle: 'dashed', borderColor: STEP_META[k].color, opacity: pressed ? 0.6 : 1 })}>
             <Ionicons name="add" size={14} color={STEP_META[k].color} />
-            <Text style={{ color: STEP_META[k].color, fontWeight: '800', fontSize: 12 }}>{t(STEP_META[k].label)}</Text>
+            <Text style={{ color: STEP_META[k].color, fontWeight: '800', fontSize: 11 }}>{t(STEP_META[k].label)}</Text>
           </Pressable>
         ))}
       </View>
@@ -138,7 +138,7 @@ function Field(props: ComponentProps<typeof TextInput>) {
     <TextInput
       placeholderTextColor={colors.textDim}
       {...props}
-      style={[{ color: colors.text, backgroundColor: colors.bgElevated, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 9, marginBottom: 8, fontSize: 14 }, props.multiline && { minHeight: 60, textAlignVertical: 'top' }, props.style]}
+      style={[{ color: colors.text, backgroundColor: colors.bgElevated, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 9, marginBottom: 8, fontSize: 13 }, props.multiline && { minHeight: 60, textAlignVertical: 'top' }, props.style]}
     />
   );
 }

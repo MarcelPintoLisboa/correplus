@@ -107,7 +107,7 @@ function ResultsScreen() {
           <Chip label="Distância" active={mode === 'distance'} color={accent} onPress={() => setMode('distance')} />
         </View>
         <EvolutionChart data={history} width={width - 66} height={190} color={accent} color2={accent2} invert={mode === 'pace'} formatY={fmtY} />
-        <Muted style={{ fontSize: 12, marginTop: 6 }}>
+        <Muted style={{ fontSize: 11, marginTop: 6 }}>
           {t(mode === 'pace' ? 'Quanto mais alto, mais rápido ⚡' : mode === 'km' ? 'Volume acumulado até a prova' : 'Distância de cada treino')}
         </Muted>
       </Card>
@@ -129,7 +129,7 @@ function ResultsScreen() {
           )}
           <View style={{ flex: 1 }}>
             <Text style={[font.h3, { color: colors.text }]}>{w.title ?? t('Treino')}</Text>
-            <Muted style={{ fontSize: 12 }}>
+            <Muted style={{ fontSize: 11 }}>
               {formatDateTime(w.performed_at)}
             </Muted>
             <Text style={{ color: colors.text, fontWeight: '800', marginTop: 2 }}>

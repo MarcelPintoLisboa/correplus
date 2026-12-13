@@ -114,14 +114,14 @@ export function SponsorOfferCard({ sponsor }: { sponsor: Sponsor }) {
           <Image source={sponsor.logo_url} style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: '#fff' }} contentFit="cover" />
         ) : (
           <View style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: alpha(tc, 0.2), alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: tc, fontWeight: '900', fontSize: 20 }}>{sponsor.name[0]}</Text>
+            <Text style={{ color: tc, fontWeight: '900', fontSize: 18 }}>{sponsor.name[0]}</Text>
           </View>
         )}
         <View style={{ flex: 1 }}>
-          <Text style={[font.tiny, { color: tc, fontSize: 10 }]}>{t(tierLabel[sponsor.tier])}</Text>
+          <Text style={[font.tiny, { color: tc, fontSize: 9 }]}>{t(tierLabel[sponsor.tier])}</Text>
           <Text style={[font.h3, { color: colors.text }]}>{sponsor.name}</Text>
           {sponsor.description ? (
-            <Text numberOfLines={2} style={{ color: colors.textMuted, fontSize: 13, marginTop: 2 }}>{sponsor.description}</Text>
+            <Text numberOfLines={2} style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>{sponsor.description}</Text>
           ) : null}
         </View>
         <Ionicons name="open-outline" size={18} color={colors.textDim} />
@@ -134,7 +134,7 @@ export function SponsorOfferCard({ sponsor }: { sponsor: Sponsor }) {
           </View>
           {sponsor.coupon_code ? (
             <Pressable onPress={() => copyCoupon(sponsor)} style={{ backgroundColor: colors.lime, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 }}>
-              <Text style={{ color: '#000', fontWeight: '900', fontSize: 12 }}>{t('COPIAR')}</Text>
+              <Text style={{ color: '#000', fontWeight: '900', fontSize: 11 }}>{t('COPIAR')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -169,7 +169,7 @@ export function SponsorLogoStrip({ sponsors }: { sponsors: Sponsor[] }) {
           {item.logo_url ? (
             <Image source={item.logo_url} style={{ width: '100%', height: '100%' }} contentFit="cover" />
           ) : (
-            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12, textAlign: 'center', padding: 6 }}>{item.name}</Text>
+            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 11, textAlign: 'center', padding: 6 }}>{item.name}</Text>
           )}
         </Pressable>
       )}

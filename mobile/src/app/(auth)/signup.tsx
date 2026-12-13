@@ -63,9 +63,9 @@ export default function SignupScreen() {
               <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: alpha(colors.primary, 0.18), alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="mail-unread" size={30} color={colors.primary} />
               </View>
-              <Text style={{ color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 12, textAlign: 'center' }}>{t('Enviamos um link para')}</Text>
-              <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 16, marginTop: 4, textAlign: 'center' }} selectable>{sentTo}</Text>
-              <Text style={{ color: colors.textMuted, marginTop: 12, textAlign: 'center', lineHeight: 21 }}>
+              <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16, marginTop: 12, textAlign: 'center' }}>{t('Enviamos um link para')}</Text>
+              <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 14, marginTop: 4, textAlign: 'center' }} selectable>{sentTo}</Text>
+              <Text style={{ color: colors.textMuted, marginTop: 12, textAlign: 'center', lineHeight: 19 }}>
                 {t('Abra o e-mail e toque em "Confirmar meu e-mail". Sua conta só é criada depois disso — assim garantimos que o e-mail é seu. Não achou? Veja o spam.')}
               </Text>
             </View>

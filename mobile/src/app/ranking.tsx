@@ -33,7 +33,7 @@ function RankingScreen() {
         <>
           {eu ? (
             <Card animated={false}>
-              <Muted style={{ fontSize: 12, marginBottom: 4 }}>{t('Sua posição')}</Muted>
+              <Muted style={{ fontSize: 11, marginBottom: 4 }}>{t('Sua posição')}</Muted>
               <RankingRow item={eu} destaque accent={accent} />
             </Card>
           ) : null}

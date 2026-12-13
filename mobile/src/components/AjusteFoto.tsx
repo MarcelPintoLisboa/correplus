@@ -75,7 +75,7 @@ export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altu
       </View>
       {ativo ? (
         <View style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 10 }}>
-          <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center' }}>{t('Arraste a foto para posicionar e pince com dois dedos para dar zoom.')}</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>{t('Arraste a foto para posicionar e pince com dois dedos para dar zoom.')}</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
             <Controle icon="remove" rotulo={t('Menos zoom')} onPress={() => mudar({ escala: ajuste.escala / 1.15 })} />
             <Controle icon="add" rotulo={t('Mais zoom')} onPress={() => mudar({ escala: ajuste.escala * 1.15 })} />
@@ -96,7 +96,7 @@ function Controle({ icon, rotulo, onPress }: { icon: keyof typeof Ionicons.glyph
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={rotulo} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: radius.md, backgroundColor: alpha(colors.text, pressed ? 0.12 : 0.06) })}>
       <Ionicons name={icon} size={20} color={colors.text} />
-      <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '700' }} numberOfLines={1}>
+      <Text style={{ color: colors.textMuted, fontSize: 9, fontWeight: '700' }} numberOfLines={1}>
         {rotulo}
       </Text>
     </Pressable>
@@ -153,7 +153,7 @@ export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPron
       </View>
       {ativo ? (
         <View style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 10 }}>
-          <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center' }}>{t('Arraste para mover o mapa e pince com dois dedos para mudar o tamanho.')}</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>{t('Arraste para mover o mapa e pince com dois dedos para mudar o tamanho.')}</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
             <Controle icon="remove" rotulo={t('Menor')} onPress={() => mudar({ escala: pos.escala / 1.12 })} />
             <Controle icon="add" rotulo={t('Maior')} onPress={() => mudar({ escala: pos.escala * 1.12 })} />

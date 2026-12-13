@@ -78,12 +78,12 @@ export function NovaVersao() {
       <Ionicons name="cloud-download" size={24} color={colors.primary} />
       <Pressable onPress={() => Linking.openURL(nova.url)} style={{ flex: 1 }}>
         <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Nova versão {v} disponível', { v: nova.versao })}</Text>
-        <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+        <Text style={{ color: colors.textMuted, fontSize: 11 }}>
           {t(Platform.OS === 'android' ? 'Toque para baixar e instalar por cima. Seus dados continuam.' : 'Toque para ver como atualizar.')}
         </Text>
       </Pressable>
       <Pressable onPress={depois} hitSlop={10}>
-        <Text style={{ color: colors.textMuted, fontWeight: '700', fontSize: 12 }}>{t('Depois')}</Text>
+        <Text style={{ color: colors.textMuted, fontWeight: '700', fontSize: 11 }}>{t('Depois')}</Text>
       </Pressable>
     </View>
   );

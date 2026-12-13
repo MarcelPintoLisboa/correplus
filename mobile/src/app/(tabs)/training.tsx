@@ -82,7 +82,7 @@ function TrainingScreen() {
               <Avatar uri={plan.coach_avatar_url} name={plan.coach_name} size={34} />
               <View>
                 <Text style={{ color: colors.text, fontWeight: '800' }}>{plan.coach_name}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 12 }}>{t('Treinador(a) responsável')}</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('Treinador(a) responsável')}</Text>
               </View>
             </View>
           ) : null}
@@ -105,7 +105,7 @@ function TrainingScreen() {
       {toggleCheck && ateHoje.length ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4, marginTop: 2 }}>
           <Ionicons name="calendar-outline" size={16} color={colors.success} />
-          <Text style={{ color: colors.textMuted, fontSize: 13, flex: 1 }}>
+          <Text style={{ color: colors.textMuted, fontSize: 12, flex: 1 }}>
             {t('Até hoje você correu {a} de {b} treinos do plano. Toque no ✓ de cada treino para marcar os dias que conseguiu correr.', { a: feitosAteHoje, b: ateHoje.length })}
           </Text>
         </View>
@@ -127,7 +127,7 @@ function MiniStat({ icon, label, value, color }: { icon: 'map' | 'checkmark-done
       <Ionicons name={icon} size={20} color={color} />
       <View>
         <Text style={[font.tiny, { color: colors.textMuted, fontSize: 9 }]}>{t(label)}</Text>
-        <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16 }}>{value}</Text>
+        <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14 }}>{value}</Text>
       </View>
     </View>
   );

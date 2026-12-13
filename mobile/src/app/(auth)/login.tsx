@@ -202,7 +202,7 @@ function AvisoBox({ aviso }: { aviso: Aviso }) {
       style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: alpha(cor, 0.5), backgroundColor: alpha(cor, 0.12), marginBottom: 16 }}>
       <Ionicons name={icone} size={20} color={cor} style={{ marginTop: 1 }} />
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20 }}>{aviso.texto}</Text>
+        <Text style={{ color: colors.text, fontSize: 13, lineHeight: 18 }}>{aviso.texto}</Text>
         {aviso.acao ? (
           <Text onPress={aviso.acao.onPress} style={{ color: colors.primary, fontWeight: '800', marginTop: 6 }}>
             {aviso.acao.titulo}

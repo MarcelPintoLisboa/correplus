@@ -94,7 +94,7 @@ function CommunityScreen() {
               <Avatar uri={p.author_avatar} name={p.author_name} size={38} />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontWeight: '800' }}>{p.author_name ?? t('Corredor')}</Text>
-                <Muted style={{ fontSize: 12 }}>{formatDate(p.created_at, true)} · {formatTime(p.created_at)}</Muted>
+                <Muted style={{ fontSize: 11 }}>{formatDate(p.created_at, true)} · {formatTime(p.created_at)}</Muted>
               </View>
               {canDelete ? (
                 <Pressable onPress={() => remove(p)} hitSlop={10}>
@@ -102,7 +102,7 @@ function CommunityScreen() {
                 </Pressable>
               ) : null}
             </View>
-            {p.body ? <Text style={{ color: colors.text, paddingHorizontal: 14, paddingBottom: 10, fontSize: 15, lineHeight: 21 }}>{p.body}</Text> : null}
+            {p.body ? <Text style={{ color: colors.text, paddingHorizontal: 14, paddingBottom: 10, fontSize: 14, lineHeight: 19 }}>{p.body}</Text> : null}
             {p.image_url ? <Image source={p.image_url} style={{ width: '100%', aspectRatio: 4 / 5 }} contentFit="cover" transition={250} /> : null}
             {p.workout_km ? (
               <View style={{ flexDirection: 'row', margin: 14, marginBottom: 0, backgroundColor: alpha(accent, 0.12), borderRadius: radius.md, padding: 12 }}>
@@ -136,7 +136,7 @@ function Metric({ label, value, color = colors.text }: { label: string; value: s
   return (
     <View style={{ flex: 1 }}>
       <Text style={[font.tiny, { color: colors.textMuted, fontSize: 9 }]}>{t(label)}</Text>
-      <Text style={{ color, fontWeight: '900', fontSize: 17 }}>{value}</Text>
+      <Text style={{ color, fontWeight: '900', fontSize: 15 }}>{value}</Text>
     </View>
   );
 }
@@ -178,7 +178,7 @@ function Composer({ eventId, accent, lastWorkout, onPosted }: { eventId: string;
         placeholder={t('Como foi o treino hoje?')}
         placeholderTextColor={colors.textDim}
         multiline
-        style={{ color: colors.text, fontSize: 15, minHeight: 50, textAlignVertical: 'top' }}
+        style={{ color: colors.text, fontSize: 14, minHeight: 50, textAlignVertical: 'top' }}
       />
       {photo ? (
         <View>
@@ -205,7 +205,7 @@ function Composer({ eventId, accent, lastWorkout, onPosted }: { eventId: string;
         {lastWorkout ? (
           <Pressable onPress={() => setAttach(!attach)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Ionicons name="stats-chart" size={20} color={attach ? accent : colors.textMuted} />
-            <Text style={{ color: attach ? accent : colors.textMuted, fontWeight: '700', fontSize: 12 }}>{t('Último treino')}</Text>
+            <Text style={{ color: attach ? accent : colors.textMuted, fontWeight: '700', fontSize: 11 }}>{t('Último treino')}</Text>
           </Pressable>
         ) : null}
         <View style={{ flex: 1 }} />
@@ -275,13 +275,13 @@ function Comments({ post, comments, accent, uid, canModerate, onChanged, likeBut
         <View key={c.id} style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
           <Avatar uri={c.author_avatar} name={c.author_name} size={28} />
           <View style={{ flex: 1, backgroundColor: colors.bgElevated, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 7 }}>
-            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>
+            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>
               {c.author_name ?? t('Corredor')}{' '}
-              <Text style={{ color: colors.textDim, fontWeight: '400', fontSize: 11 }}>
+              <Text style={{ color: colors.textDim, fontWeight: '400', fontSize: 10 }}>
                 · {formatDate(c.created_at, true)} {formatTime(c.created_at)}
               </Text>
             </Text>
-            <Text style={{ color: colors.text, fontSize: 14, marginTop: 2 }}>{c.body}</Text>
+            <Text style={{ color: colors.text, fontSize: 13, marginTop: 2 }}>{c.body}</Text>
           </View>
           {c.user_id === uid || canModerate ? (
             <Pressable onPress={() => remove(c)} hitSlop={8} style={{ paddingTop: 6 }}>
@@ -300,7 +300,7 @@ function Comments({ post, comments, accent, uid, canModerate, onChanged, likeBut
           maxLength={1000}
           onSubmitEditing={send}
           returnKeyType="send"
-          style={{ flex: 1, color: colors.text, backgroundColor: colors.bgElevated, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8, fontSize: 14 }}
+          style={{ flex: 1, color: colors.text, backgroundColor: colors.bgElevated, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8, fontSize: 13 }}
         />
         <Pressable onPress={send} disabled={busy || !text.trim()} hitSlop={8} style={{ opacity: busy || !text.trim() ? 0.4 : 1 }}>
           {busy ? <ActivityIndicator color={accent} /> : <Ionicons name="send" size={20} color={accent} />}

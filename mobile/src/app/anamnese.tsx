@@ -238,7 +238,7 @@ export default function AnamneseScreen() {
           <View style={{ borderRadius: 16, padding: 20, borderWidth: 1, backgroundColor: alpha(colors.danger, 0.1), borderColor: alpha(colors.danger, 0.5) }}>
             <Ionicons name={access.reason === 'encerrada' ? 'flag' : access.reason === 'desativado' ? 'lock-closed' : 'person-add'} size={30} color={colors.danger} />
             <Text style={[font.h2, { color: colors.text, marginTop: 10 }]} accessibilityRole="header">{access.title}</Text>
-            <Text style={{ color: colors.text, marginTop: 8, lineHeight: 22, fontSize: 15 }}>{access.message}</Text>
+            <Text style={{ color: colors.text, marginTop: 8, lineHeight: 20, fontSize: 14 }}>{access.message}</Text>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
             {access.fix ? (
@@ -291,7 +291,7 @@ export default function AnamneseScreen() {
         ) : null}
         {/* foco do plano: muda o volume, os treinos de qualidade e como os ritmos evoluem */}
         <Options k="foco" label="5 · O que você quer melhorar agora?" values={FOCO_OPCOES.map((o) => o.valor)} />
-        {data.foco ? <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: -10, marginBottom: 16 }}>{t(FOCO_OPCOES.find((o) => o.valor === data.foco)?.dica ?? '')}</Text> : null}
+        {data.foco ? <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: -10, marginBottom: 16 }}>{t(FOCO_OPCOES.find((o) => o.valor === data.foco)?.dica ?? '')}</Text> : null}
       </>
     );
   } else if (stage === 2) {
@@ -309,7 +309,7 @@ export default function AnamneseScreen() {
         ))}
         {algumSim ? (
           <View style={{ borderRadius: 14, padding: 14, marginBottom: 14, backgroundColor: alpha(colors.warning, 0.1), borderWidth: 1, borderColor: alpha(colors.warning, 0.45) }}>
-            <Text style={{ color: colors.text, lineHeight: 20, marginBottom: 10 }}>
+            <Text style={{ color: colors.text, lineHeight: 18, marginBottom: 10 }}>
               {t('Você respondeu "Sim" a pelo menos uma pergunta. Antes de começar a correr, é preciso ter a liberação de um médico.')}
             </Text>
             <Options k="liberacaoMedica" label="Você tem liberação médica para correr?" values={YN} />
@@ -329,7 +329,7 @@ export default function AnamneseScreen() {
         <Title h="Termo e revisão" />
         <View style={{ borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, backgroundColor: state === 'eligible' ? alpha(colors.success, 0.1) : alpha(colors.danger, 0.1), borderColor: state === 'eligible' ? alpha(colors.success, 0.5) : alpha(colors.danger, 0.5) }}>
           <Text style={[font.h2, { color: colors.text }]}>{t(state === 'eligible' ? 'Triagem liberada' : state === 'urgency' ? 'Atenção: procure ajuda' : 'Plano bloqueado')}</Text>
-          <Text style={{ color: colors.text, marginTop: 6, lineHeight: 21 }}>{t(msg)}</Text>
+          <Text style={{ color: colors.text, marginTop: 6, lineHeight: 19 }}>{t(msg)}</Text>
           {state === 'urgency' ? (
             <Pressable onPress={() => Linking.openURL('tel:192')} style={{ marginTop: 12, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.danger, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 99 }}>
               <Ionicons name="call" size={18} color="#fff" />
@@ -364,13 +364,13 @@ export default function AnamneseScreen() {
           </View>
         ) : null}
 
-        <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5, marginTop: 4, marginBottom: 4 }}>{t('SUAS RESPOSTAS')}</Text>
+        <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, letterSpacing: 0.5, marginTop: 4, marginBottom: 4 }}>{t('SUAS RESPOSTAS')}</Text>
         {summaryRows(completarParaPlano(data, event.event_date.slice(0, 10)))
           .filter((r) => !['Objetivo', 'Prova marcada'].includes(r.label))
           .map((r) => (
             <View key={r.label} style={{ flexDirection: 'row', gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-              <Text style={{ color: colors.textMuted, width: 140, fontSize: 13 }}>{t(r.label)}</Text>
-              <Text style={{ color: colors.text, flex: 1, fontSize: 13, fontWeight: '600' }}>{r.value.split(', ').map((v) => t(v)).join(', ')}</Text>
+              <Text style={{ color: colors.textMuted, width: 140, fontSize: 12 }}>{t(r.label)}</Text>
+              <Text style={{ color: colors.text, flex: 1, fontSize: 12, fontWeight: '600' }}>{r.value.split(', ').map((v) => t(v)).join(', ')}</Text>
             </View>
           ))}
         {iaMsg ? (
@@ -395,12 +395,12 @@ export default function AnamneseScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconButton icon="close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/training'))} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '800' }}>
+            <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800' }}>
               {gerado ? t('Plano pronto') : `${t('Etapa {n} de {total}', { n: stage, total: STEPS.length })} · ${t(STEPS[stage - 1])}`}
             </Text>
             <Text style={{ color: colors.text, fontWeight: '900' }}>{t('Anamnese de corrida')}</Text>
             {/* a anamnese e o plano gerado são desta corrida */}
-            <Text style={{ color: accent, fontWeight: '800', fontSize: 12 }} numberOfLines={1}>{event.name}</Text>
+            <Text style={{ color: accent, fontWeight: '800', fontSize: 11 }} numberOfLines={1}>{event.name}</Text>
           </View>
         </View>
         <View style={{ height: 8, borderRadius: 8, backgroundColor: colors.surface, overflow: 'hidden', marginTop: 12 }}>
@@ -488,7 +488,7 @@ function Options({ k, label, values, multiple }: { k: string; label: string; val
   );
 }
 
-const inputStyle = themed(() => ({ color: colors.text, backgroundColor: colors.bgElevated, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 } as const));
+const inputStyle = themed(() => ({ color: colors.text, backgroundColor: colors.bgElevated, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14 } as const));
 
 function Field({ k, label, placeholder, numeric, mask, multiline }: { k: string; label: string; placeholder?: string; numeric?: boolean; mask?: (v: string) => string; multiline?: boolean }) {
   const { data, setData } = useAnam();
@@ -522,13 +522,13 @@ function Termo() {
     <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 16, marginBottom: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
         <Ionicons name="document-text" size={20} color={accent} />
-        <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16 }}>{t('Termo de responsabilidade')}</Text>
+        <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14 }}>{t('Termo de responsabilidade')}</Text>
       </View>
       <Text style={{ color: colors.textMuted, marginBottom: 10 }}>{t('Ao gerar o plano, eu declaro que:')}</Text>
       {TERMO_ITENS.map((item, i) => (
         <View key={i} style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
           <Text style={{ color: accent, fontWeight: '900' }}>•</Text>
-          <Text style={{ color: colors.text, flex: 1, lineHeight: 20, fontSize: 14 }}>{t(item)}</Text>
+          <Text style={{ color: colors.text, flex: 1, lineHeight: 18, fontSize: 13 }}>{t(item)}</Text>
         </View>
       ))}
       <Pressable
@@ -576,16 +576,16 @@ function PlanoPronto({ gen, prova, accent }: { gen: GeneratedPlan; prova: string
       {/* foco do plano e os ritmos: o que muda o plano e de onde vieram os números */}
       <View style={{ marginTop: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(accent, 0.45), backgroundColor: alpha(accent, 0.08), padding: 14, gap: 6 }}>
         <Text style={{ color: colors.text, fontWeight: '900' }}>{t('Foco: {f}', { f: t(NOME_FOCO[gen.resumo.foco]) })}</Text>
-        <Text style={{ color: colors.textMuted, fontSize: 13 }}>
+        <Text style={{ color: colors.textMuted, fontSize: 12 }}>
           {t('Volume de {a} km por semana no começo, chegando a {b} km no pico.', { a: formatKm(gen.resumo.kmSemanaInicio, 0), b: formatKm(gen.resumo.kmSemanaPico, 0) })}
         </Text>
         {gen.resumo.comHistorico ? (
-          <Text style={{ color: colors.textMuted, fontSize: 13 }}>
+          <Text style={{ color: colors.textMuted, fontSize: 12 }}>
             {t('Ritmo de prova calculado pelos seus treinos: {a}/km agora, mirando {b}/km no dia da prova.', { a: formatPace(gen.resumo.paceInicio), b: formatPace(gen.resumo.paceFim) })}
           </Text>
         ) : null}
         {gen.resumo.metaAjustada ? (
-          <Text style={{ color: colors.warning, fontSize: 13, fontWeight: '700' }}>
+          <Text style={{ color: colors.warning, fontSize: 12, fontWeight: '700' }}>
             {t('Sua meta de tempo pede mais do que é seguro até a prova. O plano mira uma meta intermediária; a cada semana ele se ajusta pelo que você correr.')}
           </Text>
         ) : null}
@@ -594,14 +594,14 @@ function PlanoPronto({ gen, prova, accent }: { gen: GeneratedPlan; prova: string
       {/* variedade: os tipos de treino que vêm pela frente */}
       {tipos.length ? (
         <>
-          <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5, marginTop: 20, marginBottom: 8 }}>{t('O QUE VEM PELA FRENTE')}</Text>
+          <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, letterSpacing: 0.5, marginTop: 20, marginBottom: 8 }}>{t('O QUE VEM PELA FRENTE')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {tipos.map(({ tp, n }) => {
               const m = sessionTypeMeta[tp];
               return (
                 <View key={tp} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99, backgroundColor: alpha(m.color, 0.15), borderWidth: 1, borderColor: alpha(m.color, 0.5) }}>
                   <Ionicons name={m.icon as IconName} size={14} color={m.color} />
-                  <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>{`${n}× ${m.label}`}</Text>
+                  <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>{`${n}× ${m.label}`}</Text>
                 </View>
               );
             })}
@@ -610,7 +610,7 @@ function PlanoPronto({ gen, prova, accent }: { gen: GeneratedPlan; prova: string
       ) : null}
 
       {/* a primeira semana, treino a treino */}
-      <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5, marginTop: 22, marginBottom: 8 }}>{t('SUA PRIMEIRA SEMANA')}</Text>
+      <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 11, letterSpacing: 0.5, marginTop: 22, marginBottom: 8 }}>{t('SUA PRIMEIRA SEMANA')}</Text>
       {semana1.map((s, i) => {
         const m = sessionTypeMeta[s.type] ?? sessionTypeMeta.easy;
         const quanto = s.distance_km ? `${String(s.distance_km).replace('.', ',')} km` : s.duration_min ? `${s.duration_min} min` : '';
@@ -621,17 +621,17 @@ function PlanoPronto({ gen, prova, accent }: { gen: GeneratedPlan; prova: string
               <Ionicons name={m.icon as IconName} size={20} color={m.color} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800' }}>
+              <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800' }}>
                 {t(DIA[s.day_of_week] ?? '').toUpperCase()} · {m.label.toUpperCase()}{quanto ? ` · ${quanto}` : ''}
               </Text>
               <Text style={{ color: colors.text, fontWeight: '900', marginTop: 2 }}>{s.title}</Text>
-              {s.description ? <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 2 }}>{s.description}</Text> : null}
-              {etapas ? <Text style={{ color: colors.text, fontSize: 12, marginTop: 6 }} numberOfLines={2}>{etapas}</Text> : null}
+              {s.description ? <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>{s.description}</Text> : null}
+              {etapas ? <Text style={{ color: colors.text, fontSize: 11, marginTop: 6 }} numberOfLines={2}>{etapas}</Text> : null}
             </View>
           </View>
         );
       })}
-      <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 4, marginBottom: 18 }}>
+      <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 4, marginBottom: 18 }}>
         {t('Cada treino tem voz no fone, etapa por etapa, e o GPS registra tudo sozinho.')}
       </Text>
 
@@ -648,8 +648,8 @@ function PlanoPronto({ gen, prova, accent }: { gen: GeneratedPlan; prova: string
 function Numero({ valor, rotulo, cor }: { valor: string; rotulo: string; cor: string }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 14, backgroundColor: alpha(cor, 0.12), borderWidth: 1, borderColor: alpha(cor, 0.4) }}>
-      <Text style={{ color: colors.text, fontSize: 26, fontWeight: '900' }}>{valor}</Text>
-      <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '700' }}>{rotulo}</Text>
+      <Text style={{ color: colors.text, fontSize: 23, fontWeight: '900' }}>{valor}</Text>
+      <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700' }}>{rotulo}</Text>
     </View>
   );
 }
@@ -662,8 +662,8 @@ function Sub({ children }: { children: ReactNode }) {
 function Title({ h, p }: { h: string; p?: string }) {
   return (
     <View style={{ marginBottom: 18 }}>
-      <Text style={[font.h1, { color: colors.text, fontSize: 30, lineHeight: 34 }]}>{t(h)}</Text>
-      {p ? <Text style={{ color: colors.textMuted, marginTop: 6, fontSize: 15 }}>{t(p)}</Text> : null}
+      <Text style={[font.h1, { color: colors.text, fontSize: 27, lineHeight: 31 }]}>{t(h)}</Text>
+      {p ? <Text style={{ color: colors.textMuted, marginTop: 6, fontSize: 14 }}>{t(p)}</Text> : null}
     </View>
   );
 }
@@ -695,7 +695,7 @@ function ModoOpcao({ on, disabled, icon, title, text, onPress }: { on: boolean; 
       <Ionicons name={icon} size={22} color={on ? accent : colors.textMuted} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.text, fontWeight: '900' }}>{title}</Text>
-        <Text style={{ color: colors.textMuted, marginTop: 3, fontSize: 13, lineHeight: 18 }}>{text}</Text>
+        <Text style={{ color: colors.textMuted, marginTop: 3, fontSize: 12, lineHeight: 16 }}>{text}</Text>
       </View>
     </Pressable>
   );

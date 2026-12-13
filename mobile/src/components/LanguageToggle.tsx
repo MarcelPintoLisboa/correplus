@@ -31,8 +31,8 @@ export function LanguageToggle() {
               setLang(o.lang);
             }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 99, backgroundColor: on ? colors.primary : 'transparent' }}>
-            <Text style={{ fontSize: 13 }}>{o.flag}</Text>
-            <Text style={{ color: on ? onColor(colors.primary) : colors.textMuted, fontWeight: '800', fontSize: 12 }}>{o.label}</Text>
+            <Text style={{ fontSize: 12 }}>{o.flag}</Text>
+            <Text style={{ color: on ? onColor(colors.primary) : colors.textMuted, fontWeight: '800', fontSize: 11 }}>{o.label}</Text>
           </Pressable>
         );
       })}

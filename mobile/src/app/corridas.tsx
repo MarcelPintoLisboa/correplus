@@ -139,8 +139,8 @@ export default function EscolherCorrida() {
                       disabled={!!entrando}
                       onPress={() => entrar(c, d.id)}
                       style={({ pressed }) => ({ minWidth: 92, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.primary, backgroundColor: alpha(colors.primary, pressed ? 0.25 : 0.12) })}>
-                      <Text style={{ color: colors.text, fontSize: 20, fontWeight: '900' }}>{d.label}</Text>
-                      <Muted style={{ fontSize: 12 }}>{`${d.distance_km} km`}</Muted>
+                      <Text style={{ color: colors.text, fontSize: 18, fontWeight: '900' }}>{d.label}</Text>
+                      <Muted style={{ fontSize: 11 }}>{`${d.distance_km} km`}</Muted>
                     </Pressable>
                   ))}
                 </View>
@@ -156,7 +156,7 @@ export default function EscolherCorrida() {
 function Selo({ texto, destaque }: { texto: string; destaque?: boolean }) {
   return (
     <View style={{ backgroundColor: destaque ? colors.lime : 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
-      <Text style={{ color: destaque ? '#0C1511' : '#fff', fontWeight: '800', fontSize: 12 }}>{texto}</Text>
+      <Text style={{ color: destaque ? '#0C1511' : '#fff', fontWeight: '800', fontSize: 11 }}>{texto}</Text>
     </View>
   );
 }

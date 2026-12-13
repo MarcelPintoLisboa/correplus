@@ -152,7 +152,7 @@ export default function NewWorkout() {
             <>
               <Ionicons name="camera" size={32} color={accent} />
               <Text style={{ color: colors.text, fontWeight: '800', marginTop: 6 }}>{t('Adicionar foto')}</Text>
-              <Muted style={{ fontSize: 12 }}>Vai para o fundo do seu post no Instagram</Muted>
+              <Muted style={{ fontSize: 11 }}>Vai para o fundo do seu post no Instagram</Muted>
             </>
           )}
         </Pressable>
@@ -169,7 +169,7 @@ export default function NewWorkout() {
         {porGps ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -6, marginBottom: 12 }}>
             <Ionicons name={editouGps ? 'create-outline' : 'navigate'} size={15} color={editouGps ? colors.warning : colors.success} />
-            <Muted style={{ fontSize: 12, flex: 1 }}>
+            <Muted style={{ fontSize: 11, flex: 1 }}>
               {t(editouGps ? 'Você alterou o que o GPS mediu: o treino será salvo como digitado por você.' : 'Distância e tempo medidos pelo GPS no treino guiado. Pode ajustar se precisar.')}
             </Muted>
             {editouGps ? (
@@ -180,7 +180,7 @@ export default function NewWorkout() {
                 }}
                 hitSlop={8}
               >
-                <Text style={{ color: accent, fontWeight: '800', fontSize: 12 }}>{t('Usar o do GPS')}</Text>
+                <Text style={{ color: accent, fontWeight: '800', fontSize: 11 }}>{t('Usar o do GPS')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -188,7 +188,7 @@ export default function NewWorkout() {
 
         <View style={{ backgroundColor: alpha(accent, 0.12), borderRadius: radius.md, padding: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <Text style={{ color: colors.textMuted, fontWeight: '700' }}>{t('PACE MÉDIO')}</Text>
-          <Text style={{ color: accent, fontSize: 26, fontWeight: '900' }}>{formatPace(pace)} <Text style={{ fontSize: 14 }}>/km</Text></Text>
+          <Text style={{ color: accent, fontSize: 23, fontWeight: '900' }}>{formatPace(pace)} <Text style={{ fontSize: 13 }}>/km</Text></Text>
         </View>
 
         <DateTimeFields dateLabel="Data do treino" value={when} onChange={setWhen} />
@@ -197,7 +197,7 @@ export default function NewWorkout() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
           {FEELINGS.map((f, i) => (
             <Pressable key={f} onPress={() => setFeeling(i)} style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: feeling === i ? alpha(accent, 0.25) : colors.surface, borderWidth: 2, borderColor: feeling === i ? accent : 'transparent', transform: [{ scale: feeling === i ? 1.1 : 1 }] }}>
-              <Text style={{ fontSize: 26 }}>{f}</Text>
+              <Text style={{ fontSize: 23 }}>{f}</Text>
             </Pressable>
           ))}
         </View>
@@ -205,7 +205,7 @@ export default function NewWorkout() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 12 }}>
           <View>
             <Text style={{ color: colors.text, fontWeight: '700' }}>{t('Foi uma prova oficial?')}</Text>
-            <Muted style={{ fontSize: 12 }}>Provas preparatórias aparecem com troféu 🏆</Muted>
+            <Muted style={{ fontSize: 11 }}>Provas preparatórias aparecem com troféu 🏆</Muted>
           </View>
           <Switch value={isRace} onValueChange={setIsRace} trackColor={{ true: accent }} />
         </View>
