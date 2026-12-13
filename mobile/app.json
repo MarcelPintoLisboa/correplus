@@ -51,7 +51,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Usamos suas fotos para montar o post do seu treino e personalizar a corrida.",
-          "cameraPermission": false,
+          "cameraPermission": "O Corre+ usa a câmera para você tirar a foto do treino na hora da corrida e colocar no seu post.",
           "microphonePermission": false
         }
       ],

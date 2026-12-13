@@ -1,18 +1,45 @@
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { supabase } from './supabase';
 import { t } from '@/i18n';
 
-/** Abre a galeria e devolve a URI local da imagem escolhida */
+type OrigemFoto = 'camera' | 'galeria';
+
+/** no celular pergunta: bater a foto agora (na hora da corrida) ou escolher da galeria. No computador, só a galeria */
+function perguntarOrigem(): Promise<OrigemFoto | null> {
+  if (Platform.OS === 'web') return Promise.resolve('galeria');
+  return new Promise((res) =>
+    Alert.alert(
+      t('Foto do treino'),
+      t('Tire uma foto agora ou escolha uma da galeria.'),
+      [
+        { text: t('Tirar foto agora'), onPress: () => res('camera') },
+        { text: t('Escolher da galeria'), onPress: () => res('galeria') },
+        { text: t('Cancelar'), style: 'cancel', onPress: () => res(null) },
+      ],
+      { cancelable: true, onDismiss: () => res(null) },
+    ),
+  );
+}
+
+/** Abre a câmera ou a galeria (a pessoa escolhe) e devolve a imagem */
 export async function pickImage(aspect?: [number, number]) {
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
-    allowsEditing: !!aspect,
-    aspect,
-    quality: 0.8,
-  });
+  const origem = await perguntarOrigem();
+  if (!origem) return null;
+  const opcoes: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: !!aspect, aspect, quality: 0.8 };
+  let result: ImagePicker.ImagePickerResult;
+  if (origem === 'camera') {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(t('Câmera bloqueada'), t('Libere a câmera para o Corre+ nos ajustes do celular, ou escolha uma foto da galeria.'));
+      return null;
+    }
+    result = await ImagePicker.launchCameraAsync(opcoes);
+  } else {
+    result = await ImagePicker.launchImageLibraryAsync(opcoes);
+  }
   if (result.canceled) return null;
   return result.assets[0];
 }

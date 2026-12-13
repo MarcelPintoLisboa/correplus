@@ -46,7 +46,18 @@ interface Props {
   /** tamanho original da foto (vem do onLoad): define até onde dá para arrastar */
   fotoTamanho?: TamanhoFoto | null;
   onFotoTamanho?: (t: TamanhoFoto) => void;
+  /** posição e tamanho do mapa do percurso (arrastado pela pessoa) */
+  posMapa?: PosicaoMapa;
 }
+
+/** deslocamento do mapa em fração da arte (x, y), a partir do lugar padrão, e tamanho (1 = padrão) */
+export interface PosicaoMapa {
+  x: number;
+  y: number;
+  escala: number;
+}
+export const MAPA_PADRAO: PosicaoMapa = { x: 0, y: 0, escala: 1 };
+export const MAPA_ESCALA = { min: 0.5, max: 1.5 };
 
 /** zoom (1 = preenche a arte), deslocamento em fração da arte (x, y) e escurecimento (0 a 0,7) */
 export interface AjusteFoto {
@@ -74,7 +85,7 @@ const limitar = (v: number, m: number) => Math.max(-m, Math.min(m, v));
  * Arte 9:16 (formato Stories) capturada pelo react-native-view-shot.
  * Foto de fundo + métricas + gráfico da evolução até a prova.
  */
-export function ShareCard({ ref, workout, event, history, photoUri, width, athleteName, daysToRace, show, chartMode, sponsors = [], ajuste = AJUSTE_PADRAO, fotoTamanho, onFotoTamanho }: Props) {
+export function ShareCard({ ref, workout, event, history, photoUri, width, athleteName, daysToRace, show, chartMode, sponsors = [], ajuste = AJUSTE_PADRAO, fotoTamanho, onFotoTamanho, posMapa = MAPA_PADRAO }: Props) {
   const marcas = show.sponsors ? sponsors.slice(0, MAX_SPONSORS_NO_POST) : [];
   const height = width * (16 / 9);
   const c1 = event?.primary_color ?? '#C7F753';
@@ -90,11 +101,19 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
   // altura do mapa: o que sobra entre o topo e o bloco de métricas (estimado pelo que está ligado)
   const topoMapa = 98 * s;
   const base = (22 + (show.distance ? 90 : 0) + 64 + 30 + 22) * s + (show.chart && history.length > 1 ? 130 * s : 0) + (marcas.length ? 75 * s : 0);
-  const alturaMapa = Math.min(300 * s, height - topoMapa - base - 12 * s);
-  const larguraMapa = width - 40 * s;
+  const alturaBase = Math.min(300 * s, height - topoMapa - base - 12 * s);
+  // com o mapa mexido pela pessoa, ele não precisa caber no espaço livre (ela escolhe onde fica)
+  const mexido = posMapa.x !== 0 || posMapa.y !== 0 || posMapa.escala !== 1;
+  const alturaPadrao = mexido ? Math.max(alturaBase, 180 * s) : alturaBase;
+  const escalaMapa = Math.max(MAPA_ESCALA.min, Math.min(MAPA_ESCALA.max, posMapa.escala));
+  const larguraMapa = Math.min(width - 8 * s, (width - 40 * s) * escalaMapa);
+  const alturaMapa = Math.min(height - 8 * s, alturaPadrao * escalaMapa);
+  // posição final sempre dentro da arte
+  const esquerdaMapa = Math.max(0, Math.min(width - larguraMapa, (width - larguraMapa) / 2 + posMapa.x * width));
+  const topoFinal = Math.max(0, Math.min(height - alturaMapa, topoMapa + posMapa.y * height));
   const mapa = useMemo(
-    () => (show.map && pontos.length > 1 && alturaMapa >= 110 * s ? desenharTrajeto(pontos, larguraMapa, alturaMapa, 18 * s) : null),
-    [show.map, pontos, larguraMapa, alturaMapa, s],
+    () => (show.map && pontos.length > 1 && (mexido || alturaMapa >= 110 * s) ? desenharTrajeto(pontos, larguraMapa, alturaMapa, 18 * s) : null),
+    [show.map, pontos, larguraMapa, alturaMapa, s, mexido],
   );
 
   return (
@@ -128,7 +147,7 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
 
       {/* Mapa do percurso (GPS): parque ao fundo, trechos coloridos pelo ritmo, largada e chegada */}
       {mapa ? (
-        <View style={{ position: 'absolute', top: topoMapa, left: 20 * s, width: larguraMapa, height: alturaMapa, borderRadius: 16 * s, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
+        <View style={{ position: 'absolute', top: topoFinal, left: esquerdaMapa, width: larguraMapa, height: alturaMapa, borderRadius: 16 * s, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
           <Svg width={larguraMapa} height={alturaMapa}>
             <ParqueFundo largura={larguraMapa} altura={alturaMapa} semente={Math.floor((pontos[0]?.t ?? 1) / 1000)} />
             {mapa.caminhos.map((c) => (

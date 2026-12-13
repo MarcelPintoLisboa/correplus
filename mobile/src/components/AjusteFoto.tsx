@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRef, type ReactNode } from 'react';
 import { Pressable, Text, View, type GestureResponderEvent } from 'react-native';
 
-import { AJUSTE_PADRAO, limitesFoto, type AjusteFoto, type TamanhoFoto } from '@/components/ShareCard';
+import { AJUSTE_PADRAO, MAPA_ESCALA, MAPA_PADRAO, limitesFoto, type AjusteFoto, type PosicaoMapa, type TamanhoFoto } from '@/components/ShareCard';
 import { t } from '@/i18n';
 import { alpha, colors, radius } from '@/theme';
 
@@ -100,5 +100,70 @@ function Controle({ icon, rotulo, onPress }: { icon: keyof typeof Ionicons.glyph
         {rotulo}
       </Text>
     </Pressable>
+  );
+}
+
+/** mantém o mapa perto da arte (a arte ainda limita a posição final) e o tamanho entre o mínimo e o máximo */
+function normalizarMapa(p: PosicaoMapa): PosicaoMapa {
+  return { x: limitar(p.x, -0.5, 0.5), y: limitar(p.y, -0.15, 0.85), escala: limitar(p.escala, MAPA_ESCALA.min, MAPA_ESCALA.max) };
+}
+
+/**
+ * Mover o mapa do percurso no post: com `ativo`, arrastar leva o mapa para onde a pessoa quiser na arte
+ * e pinçar (dois dedos) muda o tamanho; embaixo, botões de tamanho, posição original e concluir.
+ */
+export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPronto, children }: {
+  ativo: boolean;
+  pos: PosicaoMapa;
+  onPos: (p: PosicaoMapa) => void;
+  largura: number;
+  altura: number;
+  cor: string;
+  onPronto: () => void;
+  children: ReactNode;
+}) {
+  const inicio = useRef({ p: pos, dist: 0, px: 0, py: 0 });
+
+  const recomecar = (e: GestureResponderEvent) => {
+    inicio.current = { p: pos, dist: distancia(e), px: e.nativeEvent.pageX, py: e.nativeEvent.pageY };
+  };
+  const mover = (e: GestureResponderEvent) => {
+    const ini = inicio.current;
+    const doisDedos = e.nativeEvent.touches.length >= 2;
+    if (doisDedos !== ini.dist > 0) return recomecar(e);
+    if (doisDedos) return onPos(normalizarMapa({ ...ini.p, escala: ini.p.escala * (distancia(e) / ini.dist) }));
+    onPos(normalizarMapa({ ...ini.p, x: ini.p.x + (e.nativeEvent.pageX - ini.px) / largura, y: ini.p.y + (e.nativeEvent.pageY - ini.py) / altura }));
+  };
+  const mudar = (parcial: Partial<PosicaoMapa>) => onPos(normalizarMapa({ ...pos, ...parcial }));
+
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <View style={{ width: largura, height: altura }}>
+        {children}
+        {ativo ? (
+          <View
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderTerminationRequest={() => false}
+            onResponderGrant={recomecar}
+            onResponderMove={mover}
+            style={{ position: 'absolute', width: largura, height: altura, borderRadius: 18 * (largura / 360), borderWidth: 2, borderColor: cor, borderStyle: 'dashed' }}
+          />
+        ) : null}
+      </View>
+      {ativo ? (
+        <View style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 10 }}>
+          <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center' }}>{t('Arraste para mover o mapa e pince com dois dedos para mudar o tamanho.')}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
+            <Controle icon="remove" rotulo={t('Menor')} onPress={() => mudar({ escala: pos.escala / 1.12 })} />
+            <Controle icon="add" rotulo={t('Maior')} onPress={() => mudar({ escala: pos.escala * 1.12 })} />
+            <Controle icon="refresh" rotulo={t('Posição original')} onPress={() => onPos(MAPA_PADRAO)} />
+          </View>
+          <Pressable onPress={onPronto} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: cor, borderRadius: radius.pill, paddingVertical: 11, alignItems: 'center', opacity: pressed ? 0.85 : 1 })}>
+            <Text style={{ color: '#0C1511', fontWeight: '900' }}>{t('Pronto')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
   );
 }

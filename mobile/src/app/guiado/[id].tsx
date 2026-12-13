@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, AppState, Platform, Pressable, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ParciaisKm, TrajetoGrafico } from '@/components/Trajeto';
@@ -17,7 +17,7 @@ import { isEn, t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
 import { type EstadoGps, gpsEstavel, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
-import { esconderControleBloqueio, mostrarControleBloqueio, ouvirControleBloqueio, prepararControleBloqueio } from '@/lib/controleBloqueio';
+import { avisarFimBloqueio, esconderControleBloqueio, esconderFimBloqueio, mostrarControleBloqueio, ouvirControleBloqueio, prepararControleBloqueio } from '@/lib/controleBloqueio';
 import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
 import { supabase } from '@/lib/supabase';
 import { compactar, decimar, parciaisKm } from '@/lib/trajeto';
@@ -216,8 +216,14 @@ function TreinoGuiado() {
     else falar((antes ?t('Treino encerrado. Tempo total: {t}.', { t: falaTempo(e) }) : t('Treino concluído! Parabéns. Tempo total: {t}.', { t: falaTempo(e) })) + dist, true);
     atualizar();
     // guarda o resultado: o registro do treino abre preenchido por qualquer caminho
-    setFimKm(distanciaFim());
+    const fimDist = distanciaFim();
+    setFimKm(fimDist);
     salvarResultado(s!.id, resultado());
+    // encerrada pela tela bloqueada (ou com o app fora da tela): avisa que falta salvar
+    if (AppState.currentState !== 'active') {
+      const km = fimDist.km ? ` · ${formatKm(fimDist.km, 2)} km` : '';
+      avisarFimBloqueio(t('Corrida encerrada'), relogio(Math.round(e)) + km + ' · ' + t('Abra o app para salvar a corrida.'));
+    }
   }
 
   // laço do cronômetro
@@ -346,6 +352,7 @@ function TreinoGuiado() {
       Speech.stop();
       desligarBloqueio.current?.();
       esconderControleBloqueio();
+      esconderFimBloqueio();
       pararGps();
       deactivateKeepAwake(TAG).catch(() => {});
     },
@@ -436,6 +443,7 @@ function TreinoGuiado() {
     desligarBloqueio.current = ouvirControleBloqueio((acao) => {
       if (acao === 'pausar' && faseRef.current === 'rodando') pausar();
       else if (acao === 'continuar' && faseRef.current === 'pausado') continuar();
+      else if (acao === 'encerrar' && (faseRef.current === 'rodando' || faseRef.current === 'pausado')) terminar(true);
     });
     avisarBloqueio(false);
     r.current.avisos = new Set();
@@ -507,6 +515,7 @@ function TreinoGuiado() {
   function zerar() {
     Speech.stop();
     pararBloqueio();
+    esconderFimBloqueio();
     pararGps();
     zerarGps();
     deactivateKeepAwake(TAG).catch(() => {});
@@ -614,6 +623,7 @@ function TreinoGuiado() {
     if (error && (error.code === 'PGRST204' || error.code === '42703' || error.code === '23514')) ({ data, error } = await inserir(nota ? { notes: nota } : {}));
     if (error || !data) return setSalvo({ estado: 'erro' });
     limparResultado(s!.id);
+    esconderFimBloqueio();
     const id = (data as { id: string }).id;
     setSalvo({ estado: 'ok', id });
     Alert.alert(t('Corrida salva! ✓'), t('Já está no seu histórico e na Evolução. Quer publicar no mural agora?'), [

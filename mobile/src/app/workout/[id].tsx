@@ -4,11 +4,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Platform, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 
 import { BackHeader } from '@/components/Header';
-import { AjusteFotoArea } from '@/components/AjusteFoto';
-import { AJUSTE_PADRAO, instagramHandle, MAX_SPONSORS_NO_POST, ShareCard, type AjusteFoto, type ShareCardRef, type ShareMetric, type TamanhoFoto } from '@/components/ShareCard';
+import { AjusteFotoArea, AjusteMapaArea } from '@/components/AjusteFoto';
+import { AJUSTE_PADRAO, instagramHandle, MAPA_PADRAO, MAX_SPONSORS_NO_POST, ShareCard, type AjusteFoto, type PosicaoMapa, type ShareCardRef, type ShareMetric, type TamanhoFoto } from '@/components/ShareCard';
 import { PercursoSalvo } from '@/components/Trajeto';
 import { Card, Chip, FadeIn, GradientButton, IconButton, Loading, Muted, Screen, SectionHeader } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
@@ -25,7 +26,8 @@ import { t, tn } from '@/i18n';
 
 export default function WorkoutShare() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { profile, session } = useAuth();
   const { registrations, accent, accent2 } = useActiveEvent();
   const cardRef = useRef<ShareCardRef>(null);
@@ -37,6 +39,10 @@ export default function WorkoutShare() {
   const [ajuste, setAjuste] = useState<AjusteFoto>(AJUSTE_PADRAO);
   const [fotoTam, setFotoTam] = useState<TamanhoFoto | null>(null);
   const [ajustando, setAjustando] = useState(false);
+  // mapa do percurso arrastado pela pessoa (posição e tamanho)
+  const [posMapa, setPosMapa] = useState<PosicaoMapa>(MAPA_PADRAO);
+  const [movendoMapa, setMovendoMapa] = useState(false);
+  const editando = ajustando || movendoMapa;
   const [busy, setBusy] = useState<'stories' | 'share' | 'save' | 'feed' | null>(null);
   const [postedToFeed, setPostedToFeed] = useState(false);
   /** Instagram instalado + Facebook App ID configurado: abre direto no editor de Stories */
@@ -73,7 +79,10 @@ export default function WorkoutShare() {
     ? sponsors.slice(0, MAX_SPONSORS_NO_POST).map((sp) => instagramHandle(sp.instagram)).filter(Boolean)
     : [];
   const event = registrations.find((r) => r.event_id === workout.event_id)?.event ?? null;
-  const cardWidth = Math.min(width - 64, 340);
+  // a arte cabe na tela: na largura e na altura (cabeçalho + botões; no ajuste, o painel com "Pronto",
+  // porque a rolagem fica travada enquanto se arrasta). Celular pequeno: arte menor, botões à vista.
+  const sobraAltura = height - insets.top - insets.bottom - (editando ? 290 : 190);
+  const cardWidth = Math.round(Math.max(180, Math.min(width - 64, 340, sobraAltura * (9 / 16))));
 
   const caption = [
     `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')} — ${formatKm(workout.distance_km, 2)} km ${t('em')} ${formatDuration(workout.duration_seconds)} (${formatPace(workout.avg_pace_seconds)}/km)`,
@@ -222,10 +231,18 @@ export default function WorkoutShare() {
   ];
 
   return (
-    <Screen bottomInset={false} scrollEnabled={!ajustando}>
+    <Screen bottomInset={false} scrollEnabled={!editando}>
       <BackHeader title="Post do treino" right={<IconButton icon="trash-outline" color={colors.textMuted} onPress={onDelete} />} />
 
       <FadeIn>
+        <AjusteMapaArea
+          ativo={movendoMapa}
+          pos={posMapa}
+          onPos={setPosMapa}
+          largura={cardWidth}
+          altura={cardWidth * (16 / 9)}
+          cor={accent}
+          onPronto={() => setMovendoMapa(false)}>
         <AjusteFotoArea
           ativo={ajustando && !!foto}
           ajuste={ajuste}
@@ -250,15 +267,19 @@ export default function WorkoutShare() {
             ajuste={ajuste}
             fotoTamanho={fotoTam}
             onFotoTamanho={setFotoTam}
+            posMapa={posMapa}
           />
         </AjusteFotoArea>
+        </AjusteMapaArea>
       </FadeIn>
 
       {/* foto de fundo: escolher (sem recorte fixo) e ajustar na própria arte */}
-      {!ajustando ? (
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-          <GradientButton small title={foto ? 'Trocar foto' : 'Colocar foto'} icon="image" variant="ghost" colorsPair={[accent, accent2]} onPress={trocarFoto} style={{ flex: 1 }} />
-          {foto ? <GradientButton small title="Ajustar foto" icon="crop" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setAjustando(true)} style={{ flex: 1 }} /> : null}
+      {/* telas estreitas: os botões quebram em duas linhas em vez de espremer o texto */}
+      {!editando ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
+          <GradientButton small title={foto ? 'Trocar foto' : 'Colocar foto'} icon="image" variant="ghost" colorsPair={[accent, accent2]} onPress={trocarFoto} style={{ flexGrow: 1, flexBasis: 140 }} />
+          {foto ? <GradientButton small title="Ajustar foto" icon="crop" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setAjustando(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
+          {temMapa && show.map ? <GradientButton small title="Mover mapa" icon="move" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setMovendoMapa(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
         </View>
       ) : null}
 
