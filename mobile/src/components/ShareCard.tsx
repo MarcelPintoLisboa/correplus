@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useMemo, type ComponentRef, type Ref } from 'react';
+import { useMemo, useState, type ComponentRef, type Ref } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -127,10 +127,8 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
 
       {/* Topo: evento */}
       <View style={{ padding: 20 * s, flexDirection: 'row', alignItems: 'center', gap: 10 * s }}>
-        {/* ícone da corrida cadastrado no admin (sem ícone: logo do Corre+) */}
-        <View style={{ width: 58 * s, height: 58 * s, borderRadius: 16 * s, backgroundColor: event?.logo_url ? '#fff' : '#0C1511', padding: event?.logo_url ? 4 * s : 0, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, elevation: 6 }}>
-          <Image source={event?.logo_url ? { uri: event.logo_url } : APP_LOGO} style={{ width: '100%', height: '100%', borderRadius: event?.logo_url ? 12 * s : 0 }} contentFit="contain" cachePolicy="memory-disk" />
-        </View>
+        {/* ícone da corrida cadastrado no admin (sem ícone ou imagem quebrada: logo do Corre+) */}
+        <LogoCorrida url={event?.logo_url} s={s} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 * s }} numberOfLines={1}>
             {event?.name ?? t('Meu treino')}
@@ -207,11 +205,7 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
                 return (
                   <View key={m.id} style={{ flex: 1, maxWidth: 66 * s, alignItems: 'center' }}>
                     <View style={{ width: '100%', aspectRatio: 1.6, borderRadius: 10 * s, backgroundColor: '#fff', padding: 5 * s, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                      {m.logo_url ? (
-                        <Image source={{ uri: m.logo_url }} style={{ width: '100%', height: '100%' }} contentFit="contain" cachePolicy="memory-disk" />
-                      ) : (
-                        <Text style={{ color: '#0C1511', fontWeight: '900', fontSize: 9 * s, textAlign: 'center' }} numberOfLines={2}>{m.name}</Text>
-                      )}
+                      <LogoPatrocinador url={m.logo_url} nome={m.name} s={s} />
                     </View>
                     {arroba ? (
                       <Text style={{ color: '#fff', fontSize: 8 * s, fontWeight: '700', marginTop: 3 * s }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
@@ -271,5 +265,35 @@ function Metric({ label, value, s }: { label: string; value: string; s: number }
       <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 * s, fontWeight: '800', letterSpacing: 2 }}>{label}</Text>
       <Text style={{ color: '#fff', fontSize: 28 * s, fontWeight: '900' }}>{value}</Text>
     </View>
+  );
+}
+
+/** ícone da corrida no topo da arte; sem ícone, ou se a imagem não carregar, entra o logo do Corre+ */
+function LogoCorrida({ url, s }: { url?: string | null; s: number }) {
+  const [falhou, setFalhou] = useState<string | null>(null);
+  const usar = url && falhou !== url ? url : null;
+  return (
+    <View style={{ width: 58 * s, height: 58 * s, borderRadius: 16 * s, backgroundColor: usar ? '#fff' : '#0C1511', padding: usar ? 4 * s : 0, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, elevation: 6 }}>
+      <Image
+        source={usar ? { uri: usar } : APP_LOGO}
+        onError={() => usar && setFalhou(usar)}
+        style={{ width: '100%', height: '100%', borderRadius: usar ? 12 * s : 0 }}
+        contentFit="contain"
+        cachePolicy="memory-disk"
+      />
+    </View>
+  );
+}
+
+/** logo do patrocinador; sem logo, ou se a imagem não carregar, mostra o nome (nunca um quadro vazio) */
+function LogoPatrocinador({ url, nome, s }: { url?: string | null; nome: string; s: number }) {
+  const [falhou, setFalhou] = useState<string | null>(null);
+  if (url && falhou !== url) {
+    return <Image source={{ uri: url }} onError={() => setFalhou(url)} style={{ width: '100%', height: '100%' }} contentFit="contain" cachePolicy="memory-disk" />;
+  }
+  return (
+    <Text style={{ color: '#0C1511', fontWeight: '900', fontSize: 9 * s, textAlign: 'center' }} numberOfLines={2}>
+      {nome}
+    </Text>
   );
 }
