@@ -18,9 +18,11 @@ import { formatKm, formatPace } from '@/lib/format';
 import { type EstadoGps, gpsEstavel, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
 import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
+import { supabase } from '@/lib/supabase';
 import { compactar, decimar, parciaisKm } from '@/lib/trajeto';
 import type { ScheduledSession } from '@/lib/plan';
 import { STEP_META } from '@/lib/steps';
+import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, onColor, radius } from '@/theme';
 
@@ -69,7 +71,10 @@ interface Vista {
 function TreinoGuiado() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { accent, accent2 } = useActiveEvent();
+  const { accent, accent2, active } = useActiveEvent();
+  const { session } = useAuth();
+  /** corrida livre: lançada sozinha na Evolução ao terminar (id do treino salvo) */
+  const [salvo, setSalvo] = useState<{ estado: 'salvando' | 'ok' | 'erro'; id?: string } | null>(null);
   const { scheduled, loading, toggleCheck } = useTraining();
   // corrida livre (fora do plano): sem etapas, corre até encerrar; mede tudo igual ao treino do plano
   const livre = id === LIVRE;
@@ -173,6 +178,8 @@ function TreinoGuiado() {
     atualizar();
     // guarda o resultado: o registro do treino abre preenchido por qualquer caminho
     salvarResultado(s!.id, resultado());
+    // corrida livre com distância do GPS: vira um treino registrado (km, tempo e pace na Evolução)
+    if (livre) salvarCorridaLivre();
   }
 
   // laço do cronômetro
@@ -318,6 +325,7 @@ function TreinoGuiado() {
     // começa do zero: cronômetro, distância, pace e percurso
     zerarGps();
     limparResultado(s!.id);
+    setSalvo(null);
     r.current = novaCorrida();
     setV({ e: 0, idx: 0, inicioBloco: 0, inicioMetros: 0, gps: lerGps() });
     mudarFase('iniciando');
@@ -422,6 +430,7 @@ function TreinoGuiado() {
     zerarGps();
     deactivateKeepAwake(TAG).catch(() => {});
     limparResultado(s!.id);
+    setSalvo(null);
     r.current = novaCorrida();
     mudarFase('pronto');
     setV({ e: 0, idx: 0, inicioBloco: 0, inicioMetros: 0, gps: lerGps() });
@@ -459,6 +468,37 @@ function TreinoGuiado() {
     const gpsOk = !!g.modo && !g.simulado && st.metrosFim > 0;
     const km = gpsOk ? Math.round(st.metrosFim / 10) / 100 : livre ? null : s?.distance_km ?? null;
     return { km, segundos: Math.max(1, Math.round(st.fim)), gps: gpsOk, trajeto: gpsOk ? compactar(lerTrajeto()) : null };
+  }
+
+  /**
+   * Corrida livre terminada com distância do GPS: grava como treino (corre_workouts) para entrar
+   * na Evolução (pace e km acumulado). Sem GPS não há km: o corredor registra pelo botão.
+   */
+  async function salvarCorridaLivre() {
+    const res = resultado();
+    const uid = session?.user.id;
+    if (!uid || !res.gps || !res.km || res.km < 0.1) return;
+    setSalvo({ estado: 'salvando' });
+    const inserir = (extra: { source?: 'gps'; trajeto?: unknown }) =>
+      supabase
+        .from('corre_workouts')
+        .insert({
+          ...extra,
+          user_id: uid,
+          event_id: active?.event_id ?? null,
+          title: t('Corrida livre'),
+          distance_km: res.km,
+          duration_seconds: res.segundos,
+          performed_at: new Date(Date.now() - res.segundos * 1000).toISOString(),
+        })
+        .select('id')
+        .single();
+    let { data, error } = await inserir({ source: 'gps', ...(res.trajeto ? { trajeto: res.trajeto } : {}) });
+    // banco sem as migrations do GPS/trajeto: salva mesmo assim, sem o que ele ainda não aceita
+    if (error && (error.code === 'PGRST204' || error.code === '42703' || error.code === '23514')) ({ data, error } = await inserir({}));
+    if (error || !data) return setSalvo({ estado: 'erro' });
+    limparResultado(s!.id);
+    setSalvo({ estado: 'ok', id: (data as { id: string }).id });
   }
 
   function registrar() {
@@ -599,6 +639,15 @@ function TreinoGuiado() {
               </View>
             ) : null}
             {gps.simulado ? <AvisoGps cor={colors.danger} icon="warning" texto={t('Localização simulada detectada: a distância do GPS não foi considerada.')} /> : null}
+            {/* corrida livre: lançada sozinha na Evolução (km, tempo e pace) */}
+            {livre && salvo?.estado === 'salvando' ? <AvisoGps cor={colors.cyan} icon="cloud-upload" texto={t('Salvando a corrida na sua Evolução…')} /> : null}
+            {livre && salvo?.estado === 'ok' ? <AvisoGps cor={colors.success} icon="stats-chart" texto={t('Corrida lançada na sua Evolução: km e pace já aparecem no gráfico.')} /> : null}
+            {livre && salvo?.estado === 'erro' ? (
+              <Pressable onPress={salvarCorridaLivre} style={{ alignSelf: 'stretch' }}>
+                <AvisoGps cor={colors.danger} icon="refresh" texto={t('Não foi possível salvar a corrida. Toque para tentar de novo.')} />
+              </Pressable>
+            ) : null}
+            {livre && !medidoFim && !gps.simulado ? <AvisoGps cor={colors.warning} icon="create" texto={t('Sem a distância do GPS. Para lançar na Evolução, registre a corrida com os km.')} /> : null}
             {medidoFim && percurso.length > 1 ? (
               <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 10 }}>
                 <Muted style={{ fontSize: 12, fontWeight: '800' }}>{t('SEU PERCURSO')}</Muted>
@@ -750,8 +799,12 @@ function TreinoGuiado() {
         ) : fase === 'fim' ? (
           <>
             <BotaoRedondo icon="refresh" cor={colors.text} onPress={reiniciar} rotulo={t('Fazer de novo')} />
-            {/* corrida livre: só o resultado; o treino do plano vai para o registro */}
-            {livre ? (
+            {/* corrida livre: já salva na Evolução (com GPS) ou registrada à mão (sem GPS); o treino do plano vai para o registro */}
+            {livre && salvo?.estado === 'ok' && salvo.id ? (
+              <BotaoGrande icon="stats-chart" label={t('Ver na Evolução')} cores={[accent, accent2]} onPress={() => router.replace('/(tabs)/results')} />
+            ) : livre && !salvo ? (
+              <BotaoGrande icon="add-circle" label={t('Registrar corrida')} cores={[accent, accent2]} onPress={registrar} />
+            ) : livre ? (
               <BotaoGrande icon="checkmark-circle" label={t('Concluir')} cores={[accent, accent2]} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
             ) : (
               <BotaoGrande icon="add-circle" label={t('Registrar este treino')} cores={[accent, accent2]} onPress={registrar} />

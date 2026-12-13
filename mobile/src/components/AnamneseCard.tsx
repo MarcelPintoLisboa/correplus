@@ -6,7 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useAsync } from '@/hooks/useAsync';
 import { t } from '@/i18n';
-import type { SafetyState } from '@/lib/anamnese';
+import { MOSTRAR_IA, type SafetyState } from '@/lib/anamnese';
 import { formatDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
@@ -63,9 +63,9 @@ export function AnamneseCard({ onChanged, compact }: { onChanged?: () => void; c
   if (a && gerando) {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: alpha(accent, 0.1), borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(accent, 0.45), padding: 14, marginBottom: 14 }}>
-        <Ionicons name="sparkles" size={24} color={accent} />
+        <Ionicons name={MOSTRAR_IA ? 'sparkles' : 'hourglass'} size={24} color={accent} />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: colors.text, fontWeight: '800' }}>{t('A IA está montando seu plano')}</Text>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>{t(MOSTRAR_IA ? 'A IA está montando seu plano' : 'Seu plano está sendo montado')}</Text>
           <Text style={{ color: colors.textMuted, fontSize: 13 }}>{t('Ele aparece aqui assim que ficar pronto. Pode levar alguns minutos.')}</Text>
         </View>
       </View>

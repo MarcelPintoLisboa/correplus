@@ -174,3 +174,9 @@ export function diasDoCorredor(a: Answers) {
   const d = list(a.days).filter((x) => x in DAY_JS);
   return d.length ? d : DIAS_PADRAO[Math.min(7, Math.max(1, Number(str(a.frequency)) || 3))];
 }
+
+/**
+ * A IA aparece para o corredor? Oculta por enquanto: o plano sai sempre pelo gerador automático
+ * e nenhuma tela fala em IA. Para mostrar de novo, troque para true (o fluxo da IA continua pronto).
+ */
+export const MOSTRAR_IA = false;

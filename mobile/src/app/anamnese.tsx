@@ -11,6 +11,7 @@ import {
   DEPENDENT,
   OPT,
   STEPS,
+  MOSTRAR_IA,
   YN,
   YNU,
   distanceOption,
@@ -33,12 +34,6 @@ import { alpha, colors, font, onColor, radius, themed } from '@/theme';
  * Anamnese do corredor (5 etapas, numeradas de 1 a 5) → plano de treino pessoal gerado
  * automaticamente. O histórico de corrida é informado pelo corredor (sem relógio/Strava).
  */
-/**
- * Opção "Montado pela IA" na tela: oculta por enquanto (o plano sai sempre pelo gerador automático).
- * Para mostrar de novo, troque para true; o resto do fluxo da IA continua pronto.
- */
-const MOSTRAR_IA = false;
-
 export default function AnamneseScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();

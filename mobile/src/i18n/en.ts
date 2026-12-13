@@ -1379,6 +1379,7 @@ export const en: Record<string, string> = {
   'Pode levar alguns minutos.': "This may take a few minutes.",
   'Erro desconhecido ao montar o plano.': "Unknown error while building the plan.",
   'A IA está montando seu plano': "The AI is building your plan",
+  'Seu plano está sendo montado': 'Your plan is being built',
   'Ele aparece aqui assim que ficar pronto. Pode levar alguns minutos.': "It will show up here as soon as it's ready. This may take a few minutes.",
   'A chave da IA não é válida. Avise a organização da corrida.': "The AI key is not valid. Let the race organizers know.",
   'A IA está muito ocupada agora. Tente de novo em alguns minutos.': "The AI is very busy right now. Try again in a few minutes.",
@@ -1818,5 +1819,12 @@ export const en: Record<string, string> = {
   'Fique parado em local aberto, com o céu à vista. A corrida começa sozinha quando o sinal estiver bom (±15 m ou menos).': 'Stand still in an open area with a clear view of the sky. The run starts on its own once the signal is good (±15 m or better).',
   'Está demorando? Afaste-se de prédios e árvores, ou toque em "Começar mesmo assim".': 'Taking too long? Move away from buildings and trees, or tap "Start anyway".',
   'Começar mesmo assim': 'Start anyway',
+  // corrida livre lançada na Evolução
+  'Salvando a corrida na sua Evolução…': 'Saving your run to Progress…',
+  'Corrida lançada na sua Evolução: km e pace já aparecem no gráfico.': 'Run added to your Progress: km and pace are already on the chart.',
+  'Não foi possível salvar a corrida. Toque para tentar de novo.': "Couldn't save the run. Tap to try again.",
+  'Sem a distância do GPS. Para lançar na Evolução, registre a corrida com os km.': 'No GPS distance. To add it to Progress, log the run with its km.',
+  'Ver na Evolução': 'View in Progress',
+  'Registrar corrida': 'Log run',
   'Pace (min/km) e velocidade (km/h) de cada km. Em verde, o km mais rápido.': 'Pace (min/km) and speed (km/h) for each km. In green, the fastest km.',
 };
