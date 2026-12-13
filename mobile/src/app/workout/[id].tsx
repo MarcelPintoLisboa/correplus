@@ -18,7 +18,7 @@ import { daysUntil, formatDuration, formatKm, formatPace } from '@/lib/format';
 import { buildHistory } from '@/lib/plan';
 import { supabase } from '@/lib/supabase';
 import { compartilharNosStories, storiesDisponivel } from '@/lib/instagramStories';
-import { pickImage } from '@/lib/upload';
+import { pickImage, uploadImage } from '@/lib/upload';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { colors } from '@/theme';
@@ -35,6 +35,9 @@ export default function WorkoutShare() {
   const [escolha, setShow] = useState<Partial<Record<ShareMetric, boolean>>>({});
   const [chartMode, setChartMode] = useState<'pace' | 'km'>('pace');
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
+  // foto nova vai para o treino (corre_workouts.photo_url): fica salva no registro e sai no mural
+  const [fotoEstado, setFotoEstado] = useState<'enviando' | 'ok' | 'erro' | null>(null);
+  const envioFoto = useRef<Promise<string | null> | null>(null);
   // enquadramento da foto de fundo (arrastar, pinçar, zoom e escurecer) e o tamanho original dela
   const [ajuste, setAjuste] = useState<AjusteFoto>(AJUSTE_PADRAO);
   const [fotoTam, setFotoTam] = useState<TamanhoFoto | null>(null);
@@ -173,12 +176,14 @@ export default function WorkoutShare() {
   async function onPostToFeed() {
     if (publicadoNoMural || busy) return;
     setBusy('feed');
+    // foto trocada agora e ainda subindo: espera para o post sair com ela
+    const fotoNova = envioFoto.current ? await envioFoto.current : null;
     const { error } = await supabase
       .from('corre_community_posts')
       .insert({
         event_id: workout.event_id,
         body: `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')}${workout.notes ? ` — ${workout.notes}` : ''}`,
-        image_url: workout.photo_url,
+        image_url: fotoNova ?? workout.photo_url,
         workout_id: workout.id,
       })
       .select('id')
@@ -217,6 +222,21 @@ export default function WorkoutShare() {
     setFotoTam(a.width && a.height ? { w: a.width, h: a.height } : null);
     setAjuste(AJUSTE_PADRAO);
     setAjustando(true);
+    // grava no registro da corrida (antes a foto ficava só na tela e sumia ao reabrir)
+    const envio = (async () => {
+      setFotoEstado('enviando');
+      try {
+        const url = await uploadImage(a.uri, 'workouts', a.mimeType);
+        const { error } = await supabase.from('corre_workouts').update({ photo_url: url }).eq('id', workout.id);
+        if (error) throw error;
+        setFotoEstado('ok');
+        return url;
+      } catch {
+        setFotoEstado('erro');
+        return null;
+      }
+    })();
+    envioFoto.current = envio;
   }
 
   const toggles: { key: ShareMetric; label: string }[] = [
@@ -280,6 +300,11 @@ export default function WorkoutShare() {
           <GradientButton small title={foto ? 'Trocar foto' : 'Colocar foto'} icon="image" variant="ghost" colorsPair={[accent, accent2]} onPress={trocarFoto} style={{ flexGrow: 1, flexBasis: 140 }} />
           {foto ? <GradientButton small title="Ajustar foto" icon="crop" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setAjustando(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
           {temMapa && show.map ? <GradientButton small title="Mover mapa" icon="move" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setMovendoMapa(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
+          {fotoEstado ? (
+            <Muted style={{ flexBasis: '100%', textAlign: 'center', fontSize: 12, color: fotoEstado === 'erro' ? colors.danger : fotoEstado === 'ok' ? colors.success : colors.textMuted }}>
+              {t(fotoEstado === 'enviando' ? 'Salvando a foto no registro da corrida…' : fotoEstado === 'ok' ? 'Foto salva no registro da corrida ✓' : 'Não foi possível salvar a foto. Toque em Trocar foto para tentar de novo.')}
+            </Muted>
+          ) : null}
         </View>
       ) : null}
 

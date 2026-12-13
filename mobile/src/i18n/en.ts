@@ -2063,4 +2063,7 @@ export const en: Record<string, string> = {
   'Maior': 'Bigger',
   'Posição original': 'Reset position',
   'Arraste para mover o mapa e pince com dois dedos para mudar o tamanho.': 'Drag to move the map and pinch with two fingers to resize it.',
+  'Salvando a foto no registro da corrida…': 'Saving the photo to your run…',
+  'Foto salva no registro da corrida ✓': 'Photo saved to your run ✓',
+  'Não foi possível salvar a foto. Toque em Trocar foto para tentar de novo.': 'Could not save the photo. Tap Change photo to try again.',
 };
