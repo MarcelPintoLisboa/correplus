@@ -9,7 +9,6 @@ import { ProgressRing } from '@/components/charts';
 import { KmNoApp } from '@/components/KmNoApp';
 import { NovaVersao } from '@/components/NovaVersao';
 import { RaceOnboarding } from '@/components/RaceOnboarding';
-import { RegistrarPlano } from '@/components/RegistrarPlano';
 import { SessionCard } from '@/components/SessionCard';
 import { SponsorCarousel } from '@/components/sponsors';
 import { UpdatesList, useUpdates } from '@/components/UpdatesFeed';
@@ -64,12 +63,11 @@ export default function HomeScreen() {
         <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 14 }}>
           <Text style={[font.h2, { color: colors.text }]}>{t('Boas-vindas ao Corre+!')} 🏃</Text>
           <Muted style={{ marginTop: 6, lineHeight: 20 }}>
-            {t('Escolha a sua corrida para receber o plano de treino. Enquanto isso, você já pode registrar seus treinos e acompanhar a sua evolução.')}
+            {t('Escolha a sua corrida para receber o plano de treino. Enquanto isso, você já pode correr com GPS e voz e acompanhar a sua evolução.')}
           </Muted>
         </View>
         <BotaoCorridaLivre accent={accent} accent2={accent2} />
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 18 }}>
-          <AtalhoSemCorrida icon="add-circle" label="Registrar treino" cor={accent} onPress={() => router.push('/workout/new')} />
           <AtalhoSemCorrida icon="stats-chart" label="Minha evolução" cor={accent} onPress={() => router.push('/results')} />
         </View>
         <RaceOnboarding />
@@ -89,7 +87,6 @@ export default function HomeScreen() {
         {/* a corrida livre não depende da anamnese: todos podem correr */}
         <BotaoCorridaLivre accent={accent} accent2={accent2} />
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 18 }}>
-          <AtalhoSemCorrida icon="add-circle" label="Registrar treino" cor={accent} onPress={() => router.push('/workout/new')} />
           <AtalhoSemCorrida icon="stats-chart" label="Minha evolução" cor={accent} onPress={() => router.push('/results')} />
         </View>
       </Screen>
@@ -162,8 +159,6 @@ export default function HomeScreen() {
       <BotaoCorridaLivre accent={accent} accent2={accent2} />
 
 
-      {/* atalho: registrar os treinos do plano (o da anamnese ou o da prova) */}
-      {training.plan ? <RegistrarPlano scheduled={training.scheduled} /> : null}
 
       {/* Tudo o que a organização adicionou/alterou nas corridas do corredor */}
       {updates.items.length ? (
@@ -193,9 +188,9 @@ export default function HomeScreen() {
             <Stat label="Treinos" value={String(training.workouts.length)} />
             <Stat label="Distância" value={formatKm(totalKm)} unit="km" color={accent} />
           </View>
-          <Pressable onPress={() => router.push('/workout/new')} style={{ backgroundColor: alpha(accent, 0.15), borderRadius: radius.pill, paddingVertical: 10, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-            <Ionicons name="add" size={18} color={accent} />
-            <Text style={{ color: accent, fontWeight: '800' }}>{t('Registrar treino')}</Text>
+          <Pressable onPress={() => router.push('/training')} style={{ backgroundColor: alpha(accent, 0.15), borderRadius: radius.pill, paddingVertical: 10, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+            <Ionicons name="calendar" size={18} color={accent} />
+            <Text style={{ color: accent, fontWeight: '800' }}>{t('Ver meu plano')}</Text>
           </Pressable>
         </View>
       </Card>

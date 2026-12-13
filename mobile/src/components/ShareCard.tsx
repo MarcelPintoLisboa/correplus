@@ -1,17 +1,20 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ComponentRef, Ref } from 'react';
+import { useMemo, type ComponentRef, type Ref } from 'react';
 import { Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { formatDate, formatDuration, formatKm, formatPace } from '@/lib/format';
+import { desenharTrajeto, expandir, parciaisKm } from '@/lib/trajeto';
 import type { RaceEvent, Sponsor, Workout } from '@/lib/types';
 
 import { EvolutionChart, type ChartPoint } from './charts';
+import { ParqueFundo } from './ParqueFundo';
 import { t, tn } from '@/i18n';
 
 const APP_LOGO = require('../../assets/images/logo.png');
 
-export type ShareMetric = 'distance' | 'time' | 'pace' | 'chart' | 'sponsors';
+export type ShareMetric = 'distance' | 'time' | 'pace' | 'map' | 'bestKm' | 'chart' | 'sponsors';
 
 /** quantos patrocinadores cabem na faixa do post */
 export const MAX_SPONSORS_NO_POST = 5;
@@ -51,6 +54,22 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
   const c2 = event?.secondary_color ?? '#24463A';
   const s = width / 360; // escala tipográfica
 
+  // percurso do GPS e o km mais rápido (treino feito com o app)
+  const pontos = useMemo(() => expandir(workout.trajeto), [workout.trajeto]);
+  const melhorKm = useMemo(() => {
+    const cheios = parciaisKm(pontos).filter((p) => p.metros >= 1000 && p.seg > 0);
+    return cheios.length ? Math.min(...cheios.map((p) => p.seg)) : null;
+  }, [pontos]);
+  // altura do mapa: o que sobra entre o topo e o bloco de métricas (estimado pelo que está ligado)
+  const topoMapa = 98 * s;
+  const base = (22 + (show.distance ? 90 : 0) + 64 + 30 + 22) * s + (show.chart && history.length > 1 ? 130 * s : 0) + (marcas.length ? 75 * s : 0);
+  const alturaMapa = Math.min(300 * s, height - topoMapa - base - 12 * s);
+  const larguraMapa = width - 40 * s;
+  const mapa = useMemo(
+    () => (show.map && pontos.length > 1 && alturaMapa >= 110 * s ? desenharTrajeto(pontos, larguraMapa, alturaMapa, 18 * s) : null),
+    [show.map, pontos, larguraMapa, alturaMapa, s],
+  );
+
   return (
     <View ref={ref} collapsable={false} style={{ width, height, backgroundColor: '#000', overflow: 'hidden', borderRadius: 18 * s }}>
       {photoUri ? (
@@ -80,6 +99,23 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
         </View>
       </View>
 
+      {/* Mapa do percurso (GPS): parque ao fundo, trechos coloridos pelo ritmo, largada e chegada */}
+      {mapa ? (
+        <View style={{ position: 'absolute', top: topoMapa, left: 20 * s, width: larguraMapa, height: alturaMapa, borderRadius: 16 * s, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
+          <Svg width={larguraMapa} height={alturaMapa}>
+            <ParqueFundo largura={larguraMapa} altura={alturaMapa} semente={Math.floor((pontos[0]?.t ?? 1) / 1000)} />
+            {mapa.caminhos.map((c) => (
+              <Path key={`s${c.cor}`} d={c.d} stroke="rgba(0,0,0,0.4)" strokeWidth={9 * s} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            ))}
+            {mapa.caminhos.map((c) => (
+              <Path key={c.cor} d={c.d} stroke={c.cor} strokeWidth={5 * s} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            ))}
+            <Circle cx={mapa.largada.x} cy={mapa.largada.y} r={7 * s} fill="#00E676" stroke="#fff" strokeWidth={2 * s} />
+            <Circle cx={mapa.chegada.x} cy={mapa.chegada.y} r={7 * s} fill="#fff" stroke="#FF3D71" strokeWidth={3 * s} />
+          </Svg>
+        </View>
+      ) : null}
+
       {/* Base: métricas */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 22 * s }}>
         {show.distance ? (
@@ -92,9 +128,10 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
           </View>
         ) : null}
 
-        <View style={{ flexDirection: 'row', gap: 24 * s, marginBottom: 14 * s }}>
+        <View style={{ flexDirection: 'row', gap: (show.bestKm && melhorKm ? 16 : 24) * s, marginBottom: 14 * s }}>
           {show.time ? <Metric label={t('TEMPO')} value={formatDuration(workout.duration_seconds)} s={s} /> : null}
           {show.pace ? <Metric label="PACE" value={`${formatPace(workout.avg_pace_seconds)}/km`} s={s} /> : null}
+          {show.bestKm && melhorKm ? <Metric label={t('MELHOR KM')} value={formatPace(melhorKm)} s={s} /> : null}
         </View>
 
         {show.chart && history.length > 1 ? (

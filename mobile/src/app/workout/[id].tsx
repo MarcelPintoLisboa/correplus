@@ -28,7 +28,8 @@ export default function WorkoutShare() {
   const { profile, session } = useAuth();
   const { registrations, accent, accent2 } = useActiveEvent();
   const cardRef = useRef<ShareCardRef>(null);
-  const [show, setShow] = useState<Record<ShareMetric, boolean>>({ distance: true, time: true, pace: true, chart: true, sponsors: true });
+  // escolhas do corredor; o que ele não mexeu segue o padrão (com o mapa do GPS, o gráfico começa desligado para dar espaço)
+  const [escolha, setShow] = useState<Partial<Record<ShareMetric, boolean>>>({});
   const [chartMode, setChartMode] = useState<'pace' | 'km'>('pace');
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState<'stories' | 'share' | 'save' | 'feed' | null>(null);
@@ -61,6 +62,8 @@ export default function WorkoutShare() {
   if (q.loading || !q.data) return <Loading />;
   const { workout, history, sponsors, noMural } = q.data;
   const publicadoNoMural = postedToFeed || noMural;
+  const temMapa = (workout.trajeto?.p?.length ?? 0) > 1;
+  const show: Record<ShareMetric, boolean> = { distance: true, time: true, pace: true, map: true, bestKm: true, chart: !temMapa, sponsors: true, ...escolha };
   const arrobasPatrocinadores = show.sponsors
     ? sponsors.slice(0, MAX_SPONSORS_NO_POST).map((sp) => instagramHandle(sp.instagram)).filter(Boolean)
     : [];
@@ -195,6 +198,8 @@ export default function WorkoutShare() {
     { key: 'distance', label: 'Distância' },
     { key: 'time', label: 'Tempo' },
     { key: 'pace', label: 'Pace' },
+    // percurso medido pelo GPS (treino feito com o app)
+    ...(temMapa ? [{ key: 'map' as const, label: 'Mapa do percurso' }, { key: 'bestKm' as const, label: 'Melhor km' }] : []),
     { key: 'chart', label: 'Gráfico de evolução' },
     // só aparece quando a corrida tem patrocinadores cadastrados
     ...(sponsors.length ? [{ key: 'sponsors' as const, label: 'Patrocinadores' }] : []),
@@ -251,7 +256,7 @@ export default function WorkoutShare() {
         {toggles.map((tg) => (
           <View key={tg.key} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 }}>
             <Text style={{ color: colors.text, fontWeight: '600' }}>{t(tg.label)}</Text>
-            <Switch value={show[tg.key]} onValueChange={(v) => setShow({ ...show, [tg.key]: v })} trackColor={{ true: accent }} />
+            <Switch value={show[tg.key]} onValueChange={(v) => setShow({ ...escolha, [tg.key]: v })} trackColor={{ true: accent }} />
           </View>
         ))}
         {show.chart ? (

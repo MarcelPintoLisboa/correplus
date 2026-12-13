@@ -806,14 +806,14 @@ function TreinoGuiado() {
             <BotaoRedondo icon="refresh" cor={colors.text} onPress={reiniciar} rotulo={t('Fazer de novo')} />
             {/* corrida livre: já salva na Evolução (com GPS) ou registrada à mão (sem GPS); o treino do plano vai para o registro */}
             {livre && salvo?.estado === 'ok' && salvo.id ? (
-              <BotaoGrande icon="stats-chart" label={t('Ver no histórico')} cores={[accent, accent2]} onPress={() => router.replace('/livres')} />
+              <BotaoGrande icon="share-social" label={t('Criar post do treino')} cores={[accent, accent2]} onPress={() => router.replace(`/workout/${salvo.id}?fresh=1`)} />
             ) : livre && !salvo ? (
               <BotaoGrande icon="add-circle" label={t('Registrar corrida')} cores={[accent, accent2]} onPress={registrar} />
             ) : livre ? (
               <BotaoGrande icon="checkmark-circle" label={t('Concluir')} cores={[accent, accent2]} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
             ) : salvo?.estado === 'ok' && salvo.id ? (
               // treino do plano já registrado sozinho: abre o registro (sensação, foto e post são opcionais)
-              <BotaoGrande icon="share-social" label={t('Ver treino e compartilhar')} cores={[accent, accent2]} onPress={() => router.replace(`/workout/${salvo.id}?fresh=1`)} />
+              <BotaoGrande icon="share-social" label={t('Criar post do treino')} cores={[accent, accent2]} onPress={() => router.replace(`/workout/${salvo.id}?fresh=1`)} />
             ) : salvo?.estado === 'salvando' ? (
               <BotaoGrande icon="cloud-upload" label={t('Registrando…')} cores={[accent, accent2]} onPress={() => {}} />
             ) : (

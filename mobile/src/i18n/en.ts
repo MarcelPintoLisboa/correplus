@@ -1960,4 +1960,8 @@ export const en: Record<string, string> = {
   '{n} treinos · {tempo} · pace médio {pace}/km': '{n} workouts · {tempo} · avg pace {pace}/km',
   'Nenhum treino neste filtro': 'No workouts for this filter',
   'Ver histórico': 'See history',
+  'Criar post do treino': 'Create workout post',
+  'Escolha a sua corrida para receber o plano de treino. Enquanto isso, você já pode correr com GPS e voz e acompanhar a sua evolução.': 'Choose your race to get the training plan. Meanwhile, you can already run with GPS and voice and follow your progress.',
+  'Melhor km': 'Best km',
+  'MELHOR KM': 'BEST KM',
 };
