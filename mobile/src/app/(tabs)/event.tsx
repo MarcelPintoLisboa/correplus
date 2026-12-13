@@ -33,7 +33,7 @@ function EventScreen() {
     return (
       <Screen>
         <Title>Corrida</Title>
-        <EmptyState icon="flag" title="Nenhuma corrida ainda" message="Nenhuma corrida liberada para você agora. Se você já está inscrito, a corrida pode ter sido encerrada ou seu cadastro pode estar desativado: fale com a organização da corrida." />
+        <EmptyState icon="flag" title="Nenhuma corrida ainda" message="Escolha a corrida que você vai correr para ver tudo dela aqui." action="Escolher corrida" onAction={() => router.push('/corridas')} />
       </Screen>
     );
   }

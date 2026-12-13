@@ -52,7 +52,7 @@ export default function HomeScreen() {
     </View>
   );
 
-  // sem corrida (ainda não associado pelo admin): boas-vindas + registro de treino e evolução
+  // sem corrida: boas-vindas, escolher a corrida, registro de treino e evolução
   if (!event || !active) {
     return (
       <Screen refreshing={false} onRefresh={() => reload()}>
@@ -60,7 +60,7 @@ export default function HomeScreen() {
         <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 14 }}>
           <Text style={[font.h2, { color: colors.text }]}>{t('Boas-vindas ao Corre+!')} 🏃</Text>
           <Muted style={{ marginTop: 6, lineHeight: 20 }}>
-            {t('Enquanto o admin libera a sua corrida, você já pode registrar seus treinos e acompanhar a sua evolução. Tudo o que você registrar agora continua com você depois.')}
+            {t('Escolha a sua corrida para receber o plano de treino. Enquanto isso, você já pode registrar seus treinos e acompanhar a sua evolução.')}
           </Muted>
         </View>
         <BotaoCorridaLivre accent={accent} accent2={accent2} />

@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 
-import { useAuth } from '@/providers/AuthProvider';
 import { alpha, brand, colors, font, radius, themed } from '@/theme';
 
 import { ClosedRaces } from './ClosedRaces';
@@ -17,29 +17,25 @@ const BENEFITS: { icon: IconName; color: string; title: string; text: string }[]
   { icon: 'gift', color: colors.lime, title: 'Ofertas dos patrocinadores', text: 'Cupons e materiais exclusivos' },
 ]);
 
-/** Quem ainda não foi associado a nenhuma corrida pelo organizador */
+/** Quem ainda não está em nenhuma corrida: convida a escolher uma (o próprio corredor entra) */
 export function RaceOnboarding() {
-  const { profile, session } = useAuth();
-  const email = profile?.email ?? session?.user.email;
   return (
     <View>
       <ClosedRaces />
       <FadeIn>
-        <LinearGradient colors={[brand.pine, brand.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, padding: 20 }}>
-          <Ionicons name="hourglass-outline" size={28} color={brand.lime} />
-          <Text style={[font.h1, { color: '#fff', marginTop: 8 }]}>{t('Aguardando sua corrida')}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.85)', marginTop: 6 }}>
-            {t('O organizador da corrida associa você pelo seu e-mail. Assim que isso acontecer, tudo aparece aqui automaticamente.')}
-          </Text>
-          {email ? (
-            <View style={{ marginTop: 14, backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: radius.md, padding: 10 }}>
-              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>{t('INFORME ESTE E-MAIL AO ORGANIZADOR')}</Text>
-              <Text style={{ color: brand.lime, fontWeight: '800', fontSize: 16, marginTop: 2 }} selectable>
-                {email}
-              </Text>
+        <Pressable onPress={() => router.push('/corridas')} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}>
+          <LinearGradient colors={[brand.pine, brand.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, padding: 20 }}>
+            <Ionicons name="flag" size={28} color={brand.lime} />
+            <Text style={[font.h1, { color: '#fff', marginTop: 8 }]}>{t('Escolha sua corrida')}</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.85)', marginTop: 6 }}>
+              {t('Entre na corrida que você vai correr. Depois é só responder a anamnese para receber o seu plano de treino.')}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14, backgroundColor: brand.lime, borderRadius: 99, paddingVertical: 12 }}>
+              <Ionicons name="search" size={18} color={brand.deep} />
+              <Text style={{ color: brand.deep, fontWeight: '900' }}>{t('Ver corridas abertas')}</Text>
             </View>
-          ) : null}
-        </LinearGradient>
+          </LinearGradient>
+        </Pressable>
       </FadeIn>
 
       <SectionHeader title="O que você recebe" />

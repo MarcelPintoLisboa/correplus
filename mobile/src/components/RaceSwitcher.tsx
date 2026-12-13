@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
@@ -47,6 +48,15 @@ export function RaceSwitcher({ label }: { label?: string } = {}) {
           </Pressable>
         );
       }}
+      // no fim da lista: o próprio corredor entra em outra corrida
+      ListFooterComponent={
+        <Pressable
+          onPress={() => router.push('/corridas')}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 99, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.border }}>
+          <Ionicons name="add" size={16} color={colors.textMuted} />
+          <Text style={{ color: colors.textMuted, fontWeight: '700' }}>{t('Outra corrida')}</Text>
+        </Pressable>
+      }
     />
     </>
   );

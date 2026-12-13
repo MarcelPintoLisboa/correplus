@@ -32,7 +32,7 @@ function TrainingScreen() {
       <Screen>
         <Title>Treino</Title>
         <ClosedRaces />
-        <EmptyState icon="barbell" title="Sem corrida ainda" message="Nenhuma corrida liberada para você agora. Se você já está inscrito, a corrida pode ter sido encerrada ou seu cadastro pode estar desativado: fale com a organização da corrida." />
+        <EmptyState icon="barbell" title="Sem corrida ainda" message="Escolha a corrida que você vai correr para receber o seu plano de treino." action="Escolher corrida" onAction={() => router.push('/corridas')} />
       </Screen>
     );
   }

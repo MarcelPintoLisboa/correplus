@@ -67,6 +67,7 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
       <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+      <Stack.Screen name="corridas" />
       <Stack.Screen name="events/index" />
       <Stack.Screen name="events/[id]" />
       <Stack.Screen name="workout/new" options={modal} />

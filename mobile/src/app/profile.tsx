@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Alert, Pressable, Switch, Text, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
@@ -109,6 +110,8 @@ export default function ProfileScreen() {
             onPress={() => setActiveEventId(r.event_id)}
           />
         ))}
+        {/* o próprio corredor entra em outra corrida (sem depender do admin) */}
+        <ListRow icon="add-circle" title={t(registrations.length ? 'Entrar em outra corrida' : 'Escolher corrida')} onPress={() => router.push('/corridas')} />
       </Card>
 
       <GradientButton title="Sair" icon="log-out-outline" variant="ghost" colorsPair={[colors.border, colors.border]} onPress={signOut} style={{ marginTop: 12, marginBottom: 30 }} />

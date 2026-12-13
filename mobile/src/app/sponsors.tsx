@@ -1,4 +1,5 @@
 import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
+import { router } from 'expo-router';
 import { Text } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
@@ -21,7 +22,7 @@ function SponsorsScreen() {
       <Screen bottomInset={false}>
         <BackHeader title="Parceiros" />
       <RaceSwitcher />
-        <EmptyState icon="gift" title="Ofertas exclusivas" message="Quando o organizador associar você a uma corrida, ela aparece aqui. Os patrocinadores e cupons vêm junto." />
+        <EmptyState icon="gift" title="Ofertas exclusivas" message="Escolha a sua corrida: os patrocinadores e cupons dela aparecem aqui." action="Escolher corrida" onAction={() => router.push('/corridas')} />
       </Screen>
     );
   }

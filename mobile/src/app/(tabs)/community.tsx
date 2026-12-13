@@ -1,7 +1,7 @@
 import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -52,7 +52,7 @@ function CommunityScreen() {
     return (
       <Screen>
         <Title>Stories</Title>
-        <EmptyState icon="people" title="Nenhuma corrida ainda" message="Quando o organizador associar você a uma corrida, o mural dos corredores dela aparece aqui." />
+        <EmptyState icon="people" title="Nenhuma corrida ainda" message="Escolha a sua corrida para ver o mural dos corredores dela aqui." action="Escolher corrida" onAction={() => router.push('/corridas')} />
       </Screen>
     );
   }
