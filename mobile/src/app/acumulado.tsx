@@ -8,7 +8,6 @@ import { Alert, Linking, Platform, useWindowDimensions, View } from 'react-nativ
 import { captureRef } from 'react-native-view-shot';
 
 import { AcumuladoCard } from '@/components/AcumuladoCard';
-import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { BackHeader } from '@/components/Header';
 import type { ShareCardRef } from '@/components/ShareCard';
 import { Card, Chip, EmptyState, FadeIn, GradientButton, Loading, Muted, Screen, Stat } from '@/components/ui';
@@ -262,4 +261,5 @@ function AcumuladoScreen() {
   );
 }
 
-export default exigeAnamnese(AcumuladoScreen);
+// livre mesmo sem a anamnese: só o plano de treino depende dela
+export default AcumuladoScreen;

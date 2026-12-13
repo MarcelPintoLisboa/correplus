@@ -21,7 +21,8 @@ export function useTraining() {
     if (!uid) return null;
     const [planData, workouts, checks] = await Promise.all([
       active ? api.planFor(active) : Promise.resolve(null),
-      api.workouts(uid, active?.event_id),
+      // todos os treinos do corredor (de qualquer corrida e sem corrida): a Evolução é dele, não da corrida
+      api.workouts(uid),
       // sem a migração 0032 a consulta falha: o check simplesmente não aparece
       supabase.from('corre_treinos_feitos').select('session_id').eq('user_id', uid),
     ]);

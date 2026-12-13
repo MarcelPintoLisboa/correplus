@@ -1,4 +1,3 @@
-import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { BackHeader } from '@/components/Header';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { RankingRow, useRanking } from '@/components/PostRanking';
@@ -50,4 +49,5 @@ function RankingScreen() {
 }
 
 // só depois da anamnese respondida (obrigatória para o corredor)
-export default exigeAnamnese(RankingScreen);
+// livre mesmo sem a anamnese: só o plano de treino depende dela
+export default RankingScreen;

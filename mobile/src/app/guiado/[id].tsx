@@ -178,8 +178,8 @@ function TreinoGuiado() {
     atualizar();
     // guarda o resultado: o registro do treino abre preenchido por qualquer caminho
     salvarResultado(s!.id, resultado());
-    // corrida livre com distância do GPS: vira um treino registrado (km, tempo e pace na Evolução)
-    if (livre) salvarCorridaLivre();
+    // com distância do GPS (corrida livre ou treino do plano): vira um treino registrado (km, tempo e pace na Evolução)
+    salvarTreino();
   }
 
   // laço do cronômetro
@@ -471,13 +471,14 @@ function TreinoGuiado() {
   }
 
   /**
-   * Corrida livre terminada com distância do GPS: grava como treino (corre_workouts) para entrar
-   * na Evolução (pace e km acumulado). Sem GPS não há km: o corredor registra pelo botão.
+   * Treino terminado com distância do GPS (corrida livre ou do plano): grava sozinho (corre_workouts) para entrar
+   * na Evolução e marcar o plano. Sem GPS não há km: o corredor registra pelo botão.
    */
-  async function salvarCorridaLivre() {
+  async function salvarTreino() {
     const res = resultado();
     const uid = session?.user.id;
-    if (!uid || !res.gps || !res.km || res.km < 0.1) return;
+    // treino do plano já registrado antes (feito de novo): não grava outro
+    if (!uid || !res.gps || !res.km || res.km < 0.1 || (!livre && s!.workout)) return;
     setSalvo({ estado: 'salvando' });
     const inserir = (extra: { source?: 'gps'; trajeto?: unknown }) =>
       supabase
@@ -486,7 +487,8 @@ function TreinoGuiado() {
           ...extra,
           user_id: uid,
           event_id: active?.event_id ?? null,
-          title: t('Corrida livre'),
+          session_id: livre ? null : s!.id,
+          title: livre ? t('Corrida livre') : s!.title,
           distance_km: res.km,
           duration_seconds: res.segundos,
           performed_at: new Date(Date.now() - res.segundos * 1000).toISOString(),
@@ -639,11 +641,13 @@ function TreinoGuiado() {
               </View>
             ) : null}
             {gps.simulado ? <AvisoGps cor={colors.danger} icon="warning" texto={t('Localização simulada detectada: a distância do GPS não foi considerada.')} /> : null}
-            {/* corrida livre: lançada sozinha na Evolução (km, tempo e pace) */}
-            {livre && salvo?.estado === 'salvando' ? <AvisoGps cor={colors.cyan} icon="cloud-upload" texto={t('Salvando a corrida na sua Evolução…')} /> : null}
-            {livre && salvo?.estado === 'ok' ? <AvisoGps cor={colors.success} icon="stats-chart" texto={t('Corrida lançada na sua Evolução: km e pace já aparecem no gráfico.')} /> : null}
-            {livre && salvo?.estado === 'erro' ? (
-              <Pressable onPress={salvarCorridaLivre} style={{ alignSelf: 'stretch' }}>
+            {/* com GPS: o treino (livre ou do plano) é lançado sozinho na Evolução (km, tempo e pace) */}
+            {salvo?.estado === 'salvando' ? <AvisoGps cor={colors.cyan} icon="cloud-upload" texto={t(livre ? 'Salvando a corrida na sua Evolução…' : 'Registrando o treino…')} /> : null}
+            {salvo?.estado === 'ok' ? (
+              <AvisoGps cor={colors.success} icon="stats-chart" texto={t(livre ? 'Corrida lançada na sua Evolução: km e pace já aparecem no gráfico.' : 'Treino registrado e marcado no plano: km e pace já aparecem na Evolução.')} />
+            ) : null}
+            {salvo?.estado === 'erro' ? (
+              <Pressable onPress={salvarTreino} style={{ alignSelf: 'stretch' }}>
                 <AvisoGps cor={colors.danger} icon="refresh" texto={t('Não foi possível salvar a corrida. Toque para tentar de novo.')} />
               </Pressable>
             ) : null}
@@ -806,6 +810,11 @@ function TreinoGuiado() {
               <BotaoGrande icon="add-circle" label={t('Registrar corrida')} cores={[accent, accent2]} onPress={registrar} />
             ) : livre ? (
               <BotaoGrande icon="checkmark-circle" label={t('Concluir')} cores={[accent, accent2]} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+            ) : salvo?.estado === 'ok' && salvo.id ? (
+              // treino do plano já registrado sozinho: abre o registro (sensação, foto e post são opcionais)
+              <BotaoGrande icon="share-social" label={t('Ver treino e compartilhar')} cores={[accent, accent2]} onPress={() => router.replace(`/workout/${salvo.id}?fresh=1`)} />
+            ) : salvo?.estado === 'salvando' ? (
+              <BotaoGrande icon="cloud-upload" label={t('Registrando…')} cores={[accent, accent2]} onPress={() => {}} />
             ) : (
               <BotaoGrande icon="add-circle" label={t('Registrar este treino')} cores={[accent, accent2]} onPress={registrar} />
             )}

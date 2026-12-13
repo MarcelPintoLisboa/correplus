@@ -27,6 +27,32 @@ export default function ProfileScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
 
+  /** apaga tudo do Corre+ da pessoa (treinos, plano, anamnese, inscrições, posts) e sai; pede confirmação duas vezes */
+  function excluirConta() {
+    const apagar = async () => {
+      const { error } = await supabase.rpc('corre_excluir_minha_conta');
+      if (error) return Alert.alert(t('Não foi possível excluir a conta'), error.message);
+      Alert.alert(t('Conta excluída'), t('Seus dados do Corre+ foram apagados. Obrigado por correr com a gente!'));
+      await signOut();
+    };
+    Alert.alert(
+      t('Excluir sua conta?'),
+      t('Isso apaga para sempre seus treinos, seu plano, sua anamnese, suas corridas e seus posts no Corre+. Não dá para desfazer.'),
+      [
+        { text: t('Cancelar'), style: 'cancel' },
+        {
+          text: t('Continuar'),
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert(t('Tem certeza?'), t('Última confirmação: sua conta e todos os seus dados serão apagados agora.'), [
+              { text: t('Cancelar'), style: 'cancel' },
+              { text: t('Excluir para sempre'), style: 'destructive', onPress: apagar },
+            ]),
+        },
+      ],
+    );
+  }
+
   async function changePassword() {
     if (newPassword.length < 8) return Alert.alert(t('A senha deve ter pelo menos 8 caracteres'));
     if (newPassword !== confirmPassword) return Alert.alert(t('As senhas não conferem'));
@@ -114,7 +140,16 @@ export default function ProfileScreen() {
         <ListRow icon="add-circle" title={t(registrations.length ? 'Entrar em outra corrida' : 'Escolher corrida')} onPress={() => router.push('/corridas')} />
       </Card>
 
-      <GradientButton title="Sair" icon="log-out-outline" variant="ghost" colorsPair={[colors.border, colors.border]} onPress={signOut} style={{ marginTop: 12, marginBottom: 30 }} />
+      <GradientButton title="Sair" icon="log-out-outline" variant="ghost" colorsPair={[colors.border, colors.border]} onPress={signOut} style={{ marginTop: 12 }} />
+
+      {/* exclusão da conta pelo próprio corredor (App Store e LGPD); admin geral não se exclui por aqui */}
+      {!isAdminGeral ? (
+        <Text onPress={excluirConta} style={{ color: colors.danger, textAlign: 'center', fontWeight: '700', marginTop: 22, marginBottom: 30 }}>
+          {t('Excluir minha conta')}
+        </Text>
+      ) : (
+        <View style={{ height: 30 }} />
+      )}
     </Screen>
   );
 }

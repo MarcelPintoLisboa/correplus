@@ -19,17 +19,17 @@ type Item = { href: string; label: string; icon: IconName; iconActive: IconName;
 const MAIN: Item[] = [
   { href: '/', label: 'Início', icon: 'home-outline', iconActive: 'home', match: (p) => p === '/' || p === '/index' },
   { href: '/training', label: 'Treino', icon: 'barbell-outline', iconActive: 'barbell', exigeAnamnese: true, match: (p) => p.startsWith('/training') || p.startsWith('/session') || p.startsWith('/workout') },
-  { href: '/results', label: 'Evolução', icon: 'stats-chart-outline', iconActive: 'stats-chart', exigeAnamnese: true, match: (p) => p.startsWith('/results') },
-  { href: '/community', label: 'Stories', icon: 'people-outline', iconActive: 'people', exigeAnamnese: true, match: (p) => p.startsWith('/community') },
-  { href: '/event', label: 'Corrida', icon: 'flag-outline', iconActive: 'flag', exigeAnamnese: true, match: (p) => p.startsWith('/event') },
+  { href: '/results', label: 'Evolução', icon: 'stats-chart-outline', iconActive: 'stats-chart', match: (p) => p.startsWith('/results') },
+  { href: '/community', label: 'Mural', icon: 'people-outline', iconActive: 'people', match: (p) => p.startsWith('/community') },
+  { href: '/event', label: 'Corrida', icon: 'flag-outline', iconActive: 'flag', match: (p) => p.startsWith('/event') },
   { href: '/gestao', label: 'Admin', icon: 'construct-outline', iconActive: 'construct', match: (p) => p.startsWith('/gestao') || p.startsWith('/admin'), adminOnly: true },
 ];
 
 const MORE: Item[] = [
-  { href: '/ranking', label: 'Ranking', icon: 'trophy-outline', iconActive: 'trophy', exigeAnamnese: true, match: (p) => p.startsWith('/ranking') },
-  { href: '/updates', label: 'Atualizações', icon: 'notifications-outline', iconActive: 'notifications', exigeAnamnese: true, match: (p) => p.startsWith('/updates') },
-  { href: '/tips', label: 'Dicas', icon: 'bulb-outline', iconActive: 'bulb', exigeAnamnese: true, match: (p) => p.startsWith('/tips') },
-  { href: '/sponsors', label: 'Patrocinadores', icon: 'pricetag-outline', iconActive: 'pricetag', exigeAnamnese: true, match: (p) => p.startsWith('/sponsors') },
+  { href: '/ranking', label: 'Ranking', icon: 'trophy-outline', iconActive: 'trophy', match: (p) => p.startsWith('/ranking') },
+  { href: '/updates', label: 'Atualizações', icon: 'notifications-outline', iconActive: 'notifications', match: (p) => p.startsWith('/updates') },
+  { href: '/tips', label: 'Dicas', icon: 'bulb-outline', iconActive: 'bulb', match: (p) => p.startsWith('/tips') },
+  { href: '/sponsors', label: 'Patrocinadores', icon: 'pricetag-outline', iconActive: 'pricetag', match: (p) => p.startsWith('/sponsors') },
   { href: '/profile', label: 'Meu perfil', icon: 'person-circle-outline', iconActive: 'person-circle', match: (p) => p.startsWith('/profile') },
 ];
 

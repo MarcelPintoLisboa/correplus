@@ -14,14 +14,14 @@ import { useActiveEvent, useSemCorrida } from '@/providers/EventProvider';
 import { t as tr } from '@/i18n';
 import { alpha, colors, getThemeMode, themed } from '@/theme';
 
-// exigeAnamnese: aba travada (cadeado) até o corredor responder a anamnese
+// exigeAnamnese: aba travada (cadeado) até o corredor responder a anamnese (só o Treino: o plano sai dela)
 // exigeCorrida: aba escondida para quem ainda não tem corrida (só Início e Evolução)
 const TABS: { name: string; label: string; icon: IconName; iconActive: IconName; adminOnly?: boolean; exigeAnamnese?: boolean; exigeCorrida?: boolean }[] = [
   { name: 'index', label: 'Início', icon: 'home-outline', iconActive: 'home' },
   { name: 'training', label: 'Treino', icon: 'barbell-outline', iconActive: 'barbell', exigeAnamnese: true, exigeCorrida: true },
-  { name: 'results', label: 'Evolução', icon: 'stats-chart-outline', iconActive: 'stats-chart', exigeAnamnese: true },
-  { name: 'community', label: 'Stories', icon: 'people-outline', iconActive: 'people', exigeAnamnese: true, exigeCorrida: true },
-  { name: 'event', label: 'Corrida', icon: 'flag-outline', iconActive: 'flag', exigeAnamnese: true, exigeCorrida: true },
+  { name: 'results', label: 'Evolução', icon: 'stats-chart-outline', iconActive: 'stats-chart' },
+  { name: 'community', label: 'Mural', icon: 'people-outline', iconActive: 'people', exigeCorrida: true },
+  { name: 'event', label: 'Corrida', icon: 'flag-outline', iconActive: 'flag', exigeCorrida: true },
   // menu exclusivo do administrador (escondido para corredores)
   { name: 'gestao', label: 'Admin', icon: 'construct-outline', iconActive: 'construct', adminOnly: true },
 ];

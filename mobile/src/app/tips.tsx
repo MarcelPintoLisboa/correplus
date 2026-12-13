@@ -1,4 +1,3 @@
-import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -68,4 +67,5 @@ function TipsScreen() {
 }
 
 // só depois da anamnese respondida (obrigatória para o corredor)
-export default exigeAnamnese(TipsScreen);
+// livre mesmo sem a anamnese: só o plano de treino depende dela
+export default TipsScreen;

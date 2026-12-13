@@ -6,6 +6,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { AnamneseDestaque } from '@/components/AnamneseObrigatoria';
 import { ProgressRing } from '@/components/charts';
+import { NovaVersao } from '@/components/NovaVersao';
 import { RaceOnboarding } from '@/components/RaceOnboarding';
 import { RegistrarPlano } from '@/components/RegistrarPlano';
 import { SessionCard } from '@/components/SessionCard';
@@ -57,6 +58,7 @@ export default function HomeScreen() {
     return (
       <Screen refreshing={false} onRefresh={() => reload()}>
         {header}
+        <NovaVersao />
         <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 14 }}>
           <Text style={[font.h2, { color: colors.text }]}>{t('Boas-vindas ao Corre+!')} 🏃</Text>
           <Muted style={{ marginTop: 6, lineHeight: 20 }}>
@@ -73,15 +75,20 @@ export default function HomeScreen() {
     );
   }
 
-  // anamnese obrigatória: até responder, o Início mostra só ela (em destaque) e o resto fica travado
+  // anamnese pendente: ela em destaque (o plano sai dela); registrar treino, Evolução e a corrida já funcionam
   if (anamnesePendente) {
     return (
       <Screen refreshing={false} onRefresh={() => reload()}>
         {header}
+        <NovaVersao />
         {registrations.length > 1 ? <MyRaces registrations={registrations} activeId={active.event_id} /> : null}
         <AnamneseDestaque />
         {/* a corrida livre não depende da anamnese: todos podem correr */}
         <BotaoCorridaLivre accent={accent} accent2={accent2} />
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 18 }}>
+          <AtalhoSemCorrida icon="add-circle" label="Registrar treino" cor={accent} onPress={() => router.push('/workout/new')} />
+          <AtalhoSemCorrida icon="stats-chart" label="Minha evolução" cor={accent} onPress={() => router.push('/results')} />
+        </View>
       </Screen>
     );
   }
@@ -100,6 +107,7 @@ export default function HomeScreen() {
         updates.refresh();
       }}>
       {header}
+      <NovaVersao />
 
       {registrations.length > 1 ? <MyRaces registrations={registrations} activeId={active.event_id} /> : null}
       {registrations.length > 1 ? (
@@ -114,7 +122,7 @@ export default function HomeScreen() {
       {/* HERO da corrida — customizado pelo organizador */}
       {registrations.length === 1 ? (
       <FadeIn>
-        <Pressable onPress={() => router.push('/event')} style={{ borderRadius: radius.xl, overflow: 'hidden', height: 280, marginBottom: 12 }}>
+        <Pressable onPress={() => router.push('/event')} style={{ borderRadius: radius.xl, overflow: 'hidden', height: 200, marginBottom: 12 }}>
           {event.cover_image_url ? (
             <Image source={event.cover_image_url} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" transition={400} />
           ) : null}
@@ -134,6 +142,16 @@ export default function HomeScreen() {
           </LinearGradient>
         </Pressable>
       </FadeIn>
+      ) : null}
+
+      {/* Treino do dia: a ação principal, logo abaixo da corrida */}
+      {next ? (
+        <>
+          <SectionHeader title={today ? 'Treino de hoje' : 'Próximo treino'} action="Ver plano" onAction={() => router.push('/training')} />
+          <FadeIn delay={150}>
+            <SessionCard s={next} onToggleCheck={training.toggleCheck} />
+          </FadeIn>
+        </>
       ) : null}
 
       {/* corrida livre: fora do plano, com GPS e voz */}
@@ -177,16 +195,6 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       </Card>
-
-      {/* Treino do dia */}
-      {next ? (
-        <>
-          <SectionHeader title={today ? 'Treino de hoje' : 'Próximo treino'} action="Ver plano" onAction={() => router.push('/training')} />
-          <FadeIn delay={150}>
-            <SessionCard s={next} onToggleCheck={training.toggleCheck} />
-          </FadeIn>
-        </>
-      ) : null}
 
       {/* Dicas dos treinadores */}
       {content.data?.tips.length ? (

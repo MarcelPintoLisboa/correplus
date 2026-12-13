@@ -1,4 +1,3 @@
-import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { useEffect, useState } from 'react';
 
 import { BackHeader } from '@/components/Header';
@@ -38,4 +37,5 @@ function UpdatesScreen() {
 }
 
 // só depois da anamnese respondida (obrigatória para o corredor)
-export default exigeAnamnese(UpdatesScreen);
+// livre mesmo sem a anamnese: só o plano de treino depende dela
+export default UpdatesScreen;

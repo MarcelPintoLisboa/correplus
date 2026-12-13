@@ -68,8 +68,6 @@ function RootNavigator() {
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
       <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
       <Stack.Screen name="corridas" />
-      <Stack.Screen name="events/index" />
-      <Stack.Screen name="events/[id]" />
       <Stack.Screen name="workout/new" options={modal} />
       <Stack.Screen name="workout/[id]" />
       <Stack.Screen name="tips" />

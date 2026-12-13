@@ -41,7 +41,8 @@ export default function WorkoutShare() {
 
   const q = useAsync(async () => {
     const workout = await api.workout(id);
-    const all = await api.workouts(session!.user.id, workout.event_id);
+    // histórico completo do corredor (igual à Evolução), não só da corrida deste treino
+    const all = await api.workouts(session!.user.id);
     // histórico até este treino (o gráfico vai "incrementando" a cada post)
     const history = all.filter((w) => new Date(w.performed_at) <= new Date(workout.performed_at));
     // patrocinadores da corrida, das cotas maiores para as menores (sem patrocinadores o post sai sem a faixa)

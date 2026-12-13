@@ -1,4 +1,3 @@
-import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { router } from 'expo-router';
 import { Text } from 'react-native';
 
@@ -56,4 +55,5 @@ function SponsorsScreen() {
 }
 
 // só depois da anamnese respondida (obrigatória para o corredor)
-export default exigeAnamnese(SponsorsScreen);
+// livre mesmo sem a anamnese: só o plano de treino depende dela
+export default SponsorsScreen;

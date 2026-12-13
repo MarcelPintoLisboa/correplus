@@ -1,4 +1,3 @@
-import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -142,4 +141,5 @@ function ResultsScreen() {
 }
 
 // só depois da anamnese respondida (obrigatória para o corredor)
-export default exigeAnamnese(ResultsScreen);
+// livre mesmo sem a anamnese: só o plano de treino depende dela
+export default ResultsScreen;

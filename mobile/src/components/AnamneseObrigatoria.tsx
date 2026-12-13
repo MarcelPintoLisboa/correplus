@@ -10,19 +10,18 @@ import { brand, colors, font, onColor, radius } from '@/theme';
 
 import { Screen, type IconName } from './ui';
 
-/** o que a anamnese libera (mostrado no destaque do Início) */
+/** o que a anamnese libera (mostrado no destaque do Início): só o plano depende dela */
 const LIBERA: { icon: IconName; text: string }[] = [
   { icon: 'barbell', text: 'Seu plano de treino até o dia da prova' },
-  { icon: 'stats-chart', text: 'Registro de treinos e sua evolução' },
-  { icon: 'people', text: 'Stories e ranking da corrida' },
-  { icon: 'flag', text: 'Informações, dicas e ofertas dos patrocinadores' },
+  { icon: 'volume-high', text: 'Treinos guiados por voz, etapa por etapa' },
+  { icon: 'speedometer', text: 'Ritmos de treino calculados para você' },
 ];
 
 const abrir = () => router.push('/anamnese');
 
 /**
  * Anamnese obrigatória em destaque (Início): enquanto o corredor não responde,
- * as funcionalidades do corredor ficam travadas.
+ * o plano de treino fica travado (o resto do app já funciona).
  */
 export function AnamneseDestaque() {
   const { event } = useActiveEvent();
@@ -36,8 +35,8 @@ export function AnamneseDestaque() {
         <Text style={[font.h1, { color: '#fff', marginTop: 14 }]}>{t('Responda a anamnese para começar')}</Text>
         <Text style={{ color: 'rgba(255,255,255,0.88)', marginTop: 6, fontSize: 15, lineHeight: 21 }}>
           {event
-            ? t('São 5 minutos sobre seu objetivo, sua saúde, sua rotina e sua corrida hoje. Com as respostas, a {name} libera tudo para você:', { name: event.name })
-            : t('São 5 minutos sobre seu objetivo, sua saúde, sua rotina e sua corrida hoje. Com as respostas, o app libera tudo para você:')}
+            ? t('São 5 minutos sobre seu objetivo, sua saúde, sua rotina e sua corrida hoje. Com as respostas, a {name} monta o seu plano:', { name: event.name })
+            : t('São 5 minutos sobre seu objetivo, sua saúde, sua rotina e sua corrida hoje. Com as respostas, o app monta o seu plano:')}
         </Text>
         <View style={{ gap: 10, marginTop: 14 }}>
           {LIBERA.map((l) => (

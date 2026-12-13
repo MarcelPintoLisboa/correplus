@@ -1,4 +1,3 @@
-import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
@@ -51,7 +50,7 @@ function CommunityScreen() {
   if (!event) {
     return (
       <Screen>
-        <Title>Stories</Title>
+        <Title>Mural</Title>
         <EmptyState icon="people" title="Nenhuma corrida ainda" message="Escolha a sua corrida para ver o mural dos corredores dela aqui." action="Escolher corrida" onAction={() => router.push('/corridas')} />
       </Screen>
     );
@@ -75,7 +74,7 @@ function CommunityScreen() {
 
   return (
     <Screen refreshing={q.refreshing} onRefresh={q.refresh}>
-      <Title>Stories</Title>
+      <Title>Mural</Title>
       <Muted style={{ marginBottom: 12 }}>{t('Mural dos corredores da {name}. Só quem está nesta corrida vê.', { name: event.name })}</Muted>
       <RaceSwitcher />
 
@@ -312,4 +311,5 @@ function Comments({ post, comments, accent, uid, canModerate, onChanged, likeBut
 }
 
 // só depois da anamnese respondida (obrigatória para o corredor)
-export default exigeAnamnese(CommunityScreen);
+// livre mesmo sem a anamnese: só o plano de treino depende dela
+export default CommunityScreen;

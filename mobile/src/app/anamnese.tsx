@@ -7,13 +7,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton, type IconName } from '@/components/ui';
 import { t } from '@/i18n';
 import {
-  DAYS,
   DEPENDENT,
+  EXPERIENCIA,
   OPT,
+  PARQ,
   STEPS,
   MOSTRAR_IA,
+  TERMO_ITENS,
+  TERMO_VERSAO,
+  VERSAO_COMPACTA,
   YN,
-  YNU,
+  completarParaPlano,
   distanceOption,
   list,
   safetyState,
@@ -21,8 +25,8 @@ import {
   validate,
   type Answers,
 } from '@/lib/anamnese';
-import { maskDateBR, parseDateTimeBR, toDateInputBR } from '@/lib/format';
-import { generatePlan } from '@/lib/planGenerator';
+import { formatDate, sessionTypeMeta } from '@/lib/format';
+import { generatePlan, type GeneratedPlan } from '@/lib/planGenerator';
 import { carregarCatalogo } from '@/lib/treinosCatalogo';
 import { checkRaceAccess, type RaceAccess } from '@/lib/raceAccess';
 import { supabase } from '@/lib/supabase';
@@ -31,8 +35,11 @@ import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, onColor, radius, themed } from '@/theme';
 
 /**
- * Anamnese do corredor (5 etapas, numeradas de 1 a 5) → plano de treino pessoal gerado
- * automaticamente. O histórico de corrida é informado pelo corredor (sem relógio/Strava).
+ * Anamnese COMPACTA do corredor (3 etapas) → plano de treino pessoal gerado automaticamente:
+ *   1 Objetivo: distância, meta, dias por semana e como corre hoje
+ *   2 Saúde: triagem PAR-Q (7 perguntas) + liberação médica quando há algum "Sim"
+ *   3 Termo de responsabilidade (aceite obrigatório, guardado com data/hora e versão) e revisão
+ * Ao gerar, mostra o plano: semanas, treinos e a primeira semana de treinos.
  */
 export default function AnamneseScreen() {
   const insets = useSafeAreaInsets();
@@ -42,6 +49,8 @@ export default function AnamneseScreen() {
   const [data, setData] = useState<Answers>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<'save' | null>(null);
+  /** plano recém-gerado: mostrado na tela de resultado (em vez de um alerta) */
+  const [gerado, setGerado] = useState<GeneratedPlan | null>(null);
   /** como montar o plano: pela IA (Edge Function corre-plano-ia) ou pelo gerador automático do app */
   const [modo, setModo] = useState<'ia' | 'auto'>(MOSTRAR_IA ? 'ia' : 'auto');
   /** a IA está ligada no servidor? (null = verificando; false = "em breve") */
@@ -80,16 +89,17 @@ export default function AnamneseScreen() {
       .eq('user_id', session.user.id)
       .maybeSingle()
       .then(({ data: row }) => {
-        if (row?.answers) {
-          setData(row.answers as Answers);
-        } else {
-          setData({
-            ...distanceOption(active?.distance?.distance_km),
-            race: 'Sim',
-            date: event.event_date.slice(0, 10),
-            goal: 'Completar uma prova',
-          });
-        }
+        // refazendo: aproveita distância, meta e dias da anamnese anterior; a triagem e o termo são respondidos de novo
+        const antes = (row?.answers ?? {}) as Answers;
+        const reaproveita: Answers = {};
+        for (const k of ['distance', 'customDistance', 'outcome', 'targetTime', 'frequency', 'experiencia', 'weeklyKm', 'notes']) if (antes[k]) reaproveita[k] = antes[k];
+        if (antes.versao === VERSAO_COMPACTA) for (const q of PARQ) if (antes[q.k]) reaproveita[q.k] = antes[q.k];
+        if (antes.versao === VERSAO_COMPACTA && antes.liberacaoMedica) reaproveita.liberacaoMedica = antes.liberacaoMedica;
+        setData({
+          ...distanceOption(active?.distance?.distance_km),
+          ...reaproveita,
+          versao: VERSAO_COMPACTA,
+        });
         setLoaded(true);
       });
   }, [event, session, active]);
@@ -104,32 +114,42 @@ export default function AnamneseScreen() {
     setData((prev) => {
       const next: Answers = { ...prev, [key]: value };
       if (DEPENDENT[key] && prev[key] !== value) delete next[DEPENDENT[key]];
-      if (key === 'days') {
-        const chosen = value as string[];
-        for (const d of DAYS) if (!chosen.includes(d)) delete next['minutes' + d];
-        if (typeof next.longDay === 'string' && !chosen.includes(next.longDay)) delete next.longDay;
-      }
-      if (key === 'recent' && !['Sim', 'Estou retomando'].includes(value as string)) for (const k of ['sessions', 'weeklyKm', 'longest', 'lastRun']) delete next[k];
+      // quem nunca correu não tem km por semana
+      if (key === 'experiencia' && value === 'Nunca corri') delete next.weeklyKm;
+      // dor no peito respondida "Não": some a pergunta de agora
+      if (key === 'parq2' && value !== 'Sim') delete next.dorAgora;
+      // sem nenhum "Sim" no PAR-Q, a liberação médica não se aplica
+      if (key.startsWith('parq') && !PARQ.some((q) => next[q.k] === 'Sim')) delete next.liberacaoMedica;
+      // mudou qualquer resposta: o termo precisa ser aceito de novo
+      if (key !== 'termoAceite') delete next.termoAceite;
       return next;
     });
     // urgência: interrompe o fluxo e vai direto para a orientação
-    if (key === 'warningWhen' && value === 'Agora') go(5);
+    if (key === 'dorAgora' && value === 'Sim') go(3);
   }
 
   function next() {
     const msg = validate(stage, data);
     if (msg) return setError(t(msg));
-    if (stage === 2 && safetyState(data) === 'urgency') return go(5);
     go(stage + 1);
+  }
+
+  /** respostas gravadas: as compactas + os campos que o gerador entende + o aceite do termo (data/hora e versão) */
+  function respostasFinais(): Answers {
+    const base = completarParaPlano(data, event?.event_date.slice(0, 10));
+    return data.termoAceite === 'Sim' ? { ...base, termoAceitoEm: new Date().toISOString(), termoVersao: TERMO_VERSAO } : base;
   }
 
   async function finish() {
     if (!event || !session) return;
     const state = safetyState(data);
+    // respaldo: o plano só é gerado com o termo de responsabilidade aceito
+    if (state === 'eligible' && data.termoAceite !== 'Sim') return setError(t('Para gerar o plano, leia e aceite o termo de responsabilidade.'));
+    const respostas = respostasFinais();
     setBusy('save');
     try {
       const { error: e1 } = await supabase.from('corre_anamneses').upsert(
-        { user_id: session.user.id, event_id: event.id, answers: data, route: 'manual', health: null, safety_state: state },
+        { user_id: session.user.id, event_id: event.id, answers: respostas, route: 'manual', health: null, safety_state: state },
         { onConflict: 'user_id,event_id' },
       );
       if (e1) throw new Error(friendlyError(e1.message));
@@ -137,7 +157,7 @@ export default function AnamneseScreen() {
       reload();
       if (state !== 'eligible') {
         setBusy(null);
-        return Alert.alert(t('Anamnese salva'), t('Seu plano fica bloqueado até a triagem de saúde ser liberada. A organização da corrida pode ver suas respostas.'), [{ text: 'OK', onPress: () => router.back() }]);
+        return Alert.alert(t('Anamnese salva'), t('O plano fica bloqueado até você ter a liberação médica. Com ela, responda a anamnese de novo e marque que tem liberação.'), [{ text: 'OK', onPress: () => router.back() }]);
       }
       if (modo === 'ia' && iaAtiva) {
         const r = await planoPelaIa(event.id, session.user.id, setIaMsg);
@@ -182,13 +202,13 @@ export default function AnamneseScreen() {
   async function salvarAutomatico() {
     if (!event) return;
     // treinos possíveis vêm do catálogo do banco (corre_treinos_catalogo)
-    const gen = generatePlan(data, event.event_date, new Date(), await carregarCatalogo());
+    const gen = generatePlan(respostasFinais(), event.event_date, new Date(), await carregarCatalogo());
     const { error: e2 } = await supabase.rpc('corre_salvar_plano_pessoal', { p_event_id: event.id, p_plan: gen.plan, p_sessions: gen.sessions });
     if (e2) throw new Error(friendlyError(e2.message));
     setBusy(null);
-    Alert.alert(t('Plano gerado! 🏃'), t('Seu plano de {w} semanas com {n} treinos está pronto, ajustado à sua rotina e ao seu histórico.', { w: gen.plan.weeks, n: gen.sessions.length }), [
-      { text: t('Ver meu plano'), onPress: () => router.replace('/training') },
-    ]);
+    // em vez de um alerta: a tela do plano pronto, com a primeira semana de treinos
+    setGerado(gen);
+    scroll.current?.scrollTo({ y: 0, animated: false });
   }
 
   /** plano automático pedido depois que a IA falhou (a anamnese já está salva) */
@@ -242,80 +262,62 @@ export default function AnamneseScreen() {
 
   // ------------------------------------------------ etapas
   let content: ReactNode;
-  if (stage === 1) {
+  if (gerado) {
+    content = <PlanoPronto gen={gerado} prova={event.event_date} accent={accent} />;
+  } else if (stage === 1) {
     content = (
       <>
-        <Title h="Qual é seu objetivo?" p="Conte o que você quer alcançar com o plano." />
-        <Options k="goal" label="01 · Qual é seu principal objetivo?" values={OPT.goal} />
-        <Options k="distance" label="02 · Qual distância deseja alcançar?" values={OPT.distance} />
+        <Title h="Seu objetivo" p="Quatro perguntas rápidas para montar o seu plano até o dia da prova." />
+        <Options k="distance" label="1 · Qual distância você vai correr?" values={OPT.distance} />
         {data.distance === 'Outra' ? <Sub><Field k="customDistance" label="Distância em km" numeric /></Sub> : null}
-        <Options k="race" label="03 · Já possui uma prova marcada?" values={YN} />
-        {data.race ? <DateField k="date" label={data.race === 'Sim' ? '04 · Qual é a data da prova?' : '04 · Qual é seu prazo desejado? (opcional)'} /> : null}
-        <Options k="outcome" label="05 · Qual é sua meta?" values={OPT.outcome} />
+        <Options k="outcome" label="2 · Qual é a sua meta na prova?" values={OPT.outcome} />
         {data.outcome === 'Atingir um tempo específico' ? (
           <Sub>
             <Field k="targetTime" label="Tempo desejado (hh:mm:ss)" placeholder="00:55:00" mask={(v) => { const n = v.replace(/\D/g, '').slice(0, 6); return [n.slice(0, 2), n.slice(2, 4), n.slice(4, 6)].filter(Boolean).join(':'); }} />
           </Sub>
         ) : null}
+        <Options k="frequency" label="3 · Quantos dias por semana você pode correr?" values={OPT.frequency} />
+        <Options k="experiencia" label="4 · Como está a sua corrida hoje?" values={EXPERIENCIA} />
+        {data.experiencia && data.experiencia !== 'Nunca corri' ? (
+          <Sub><Field k="weeklyKm" label="Quantos km por semana você corre hoje? (opcional)" numeric /></Sub>
+        ) : null}
       </>
     );
   } else if (stage === 2) {
+    const algumSim = PARQ.some((q) => data[q.k] === 'Sim');
     content = (
       <>
-        <Title h="Antes de começar" p="Triagem de saúde: responda com sinceridade. Ela protege você e define se o plano pode ser liberado." />
-        <Options k="condition" label="06 · Possui alguma condição de saúde diagnosticada?" values={YNU} />
-        <Options k="restriction" label="07 · Possui alguma restrição médica ou usa medicamentos contínuos?" values={YNU} />
-        {data.restriction === 'Sim' ? <Sub><Options k="restrictionType" label="Qual é a situação?" values={OPT.restrictionType} /></Sub> : null}
-        <Options k="warning" label="08 · Já teve dor no peito, desmaio, tontura ou falta de ar incomum durante atividade ou em repouso?" values={YNU} />
-        {data.warning === 'Sim' ? <Sub><Options k="warningWhen" label="Quando aconteceu?" values={OPT.warningWhen} /></Sub> : null}
-        <Options k="injury" label="09 · Já sofreu alguma lesão que pode interferir na corrida?" values={YNU} />
-        {data.injury === 'Sim' ? <Sub><Options k="injuryState" label="Como está essa lesão?" values={OPT.injuryState} /></Sub> : null}
-        <Options k="pain" label="10 · Atualmente sente dor ou limitação física?" values={YNU} />
-        {data.pain === 'Sim' ? <Sub><Options k="painLimit" label="A dor interfere no movimento ou piora com esforço?" values={YNU} /></Sub> : null}
-      </>
-    );
-  } else if (stage === 3) {
-    content = (
-      <>
-        <Title h="Quando você pode treinar?" p="Escolha os dias e o tempo que cabe na sua rotina." />
-        <Options k="frequency" label="11 · Quantos dias por semana deseja correr?" values={OPT.frequency} />
-        <Options k="surface" label="12 · Onde costuma correr? (opcional)" values={OPT.surface} />
-        <Options k="cross" label="13 · Pratica musculação ou outra atividade? (opcional)" values={YN} />
-        {data.cross === 'Sim' ? <Sub><Field k="crossType" label="Qual atividade? (opcional)" /></Sub> : null}
-      </>
-    );
-  } else if (stage === 4) {
-    content = (
-      <>
-        <Title h="Como está sua corrida hoje?" />
-        <Options k="recent" label="Você tem corrido recentemente?" values={OPT.recent} />
-        {['Sim', 'Estou retomando'].includes(data.recent as string) ? (
-          <Sub>
-            <Field k="sessions" label="Corridas por semana (opcional)" numeric />
-            <Field k="weeklyKm" label="Quilômetros por semana (opcional)" numeric />
-            <Field k="longest" label="Maior distância nos últimos 30 dias em km (opcional)" numeric />
-            <DateField k="lastRun" label="Data da última corrida (opcional)" />
-          </Sub>
+        <Title h="Sua saúde" p="Triagem PAR-Q, o questionário padrão para começar a praticar atividade física. Responda com sinceridade: ela protege você." />
+        {PARQ.map((q, i) => (
+          <View key={q.k}>
+            <Options k={q.k} label={`${i + 1} · ${t(q.label)}`} values={YN} />
+            {q.k === 'parq2' && data.parq2 === 'Sim' ? (
+              <Sub><Options k="dorAgora" label="A dor no peito está acontecendo agora?" values={YN} /></Sub>
+            ) : null}
+          </View>
+        ))}
+        {algumSim ? (
+          <View style={{ borderRadius: 14, padding: 14, marginBottom: 14, backgroundColor: alpha(colors.warning, 0.1), borderWidth: 1, borderColor: alpha(colors.warning, 0.45) }}>
+            <Text style={{ color: colors.text, lineHeight: 20, marginBottom: 10 }}>
+              {t('Você respondeu "Sim" a pelo menos uma pergunta. Antes de começar a correr, é preciso ter a liberação de um médico.')}
+            </Text>
+            <Options k="liberacaoMedica" label="Você tem liberação médica para correr?" values={YN} />
+          </View>
         ) : null}
-        <Options k="level" label="14 · Como considera seu condicionamento? (opcional)" values={OPT.level} />
-        <Options k="continuous" label="15 · Quanto tempo consegue correr sem caminhar? (opcional)" values={OPT.continuous} />
-        <Options k="unit" label="16 · Prefere treino por tempo ou distância? (opcional)" values={OPT.unit} />
-        <Options k="progression" label="17 · Como prefere evoluir? (opcional)" values={OPT.progression} />
-        <Field k="notes" label="18 · Algo mais que seu treinador deve saber? (opcional)" placeholder="Ex.: faço musculação às terças, viajo em março, quero correr com meu filho…" multiline />
       </>
     );
   } else {
     const msg = {
-      urgency: 'Procure atendimento médico imediatamente. Se os sintomas estão acontecendo agora, ligue para o SAMU (192). Não comece a treinar.',
-      review: 'Pela triagem, você precisa de uma avaliação médica antes de começar. O plano fica bloqueado até a liberação.',
-      pending: 'Algumas respostas da triagem ficaram como "Não sei". Esclareça com um profissional de saúde e refaça a triagem para liberar o plano.',
-      eligible: 'Tudo certo! Seu plano personalizado será gerado agora, até o dia da prova.',
+      urgency: 'Procure atendimento médico imediatamente. Se a dor está acontecendo agora, ligue para o SAMU (192). Não comece a treinar.',
+      review: 'Pela triagem, você precisa de uma avaliação médica antes de começar. Quando tiver a liberação do médico, volte aqui, toque em "Rever saúde" e marque que tem liberação.',
+      pending: 'Responda a todas as perguntas de saúde para liberar o plano.',
+      eligible: 'Tudo certo! Leia e aceite o termo abaixo para gerar o seu plano até o dia da prova.',
     }[state];
     content = (
       <>
-        <Title h="Revise seu cadastro" />
+        <Title h="Termo e revisão" />
         <View style={{ borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, backgroundColor: state === 'eligible' ? alpha(colors.success, 0.1) : alpha(colors.danger, 0.1), borderColor: state === 'eligible' ? alpha(colors.success, 0.5) : alpha(colors.danger, 0.5) }}>
-          <Text style={[font.h2, { color: colors.text }]}>{t(state === 'eligible' ? 'Cadastro pronto' : state === 'urgency' ? 'Atenção: procure ajuda' : 'Plano bloqueado')}</Text>
+          <Text style={[font.h2, { color: colors.text }]}>{t(state === 'eligible' ? 'Triagem liberada' : state === 'urgency' ? 'Atenção: procure ajuda' : 'Plano bloqueado')}</Text>
           <Text style={{ color: colors.text, marginTop: 6, lineHeight: 21 }}>{t(msg)}</Text>
           {state === 'urgency' ? (
             <Pressable onPress={() => Linking.openURL('tel:192')} style={{ marginTop: 12, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.danger, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 99 }}>
@@ -324,6 +326,10 @@ export default function AnamneseScreen() {
             </Pressable>
           ) : null}
         </View>
+
+        {/* termo de responsabilidade: aceite obrigatório para gerar o plano (respaldo do app e da organização) */}
+        {state === 'eligible' ? <Termo /> : null}
+
         {state === 'eligible' && MOSTRAR_IA ? (
           <View style={{ marginBottom: 16 }}>
             <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 8 }}>{t('Como montar seu plano?')}</Text>
@@ -346,12 +352,16 @@ export default function AnamneseScreen() {
             </View>
           </View>
         ) : null}
-        {summaryRows(data).map((r) => (
-          <View key={r.label} style={{ flexDirection: 'row', gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-            <Text style={{ color: colors.textMuted, width: 140, fontSize: 13 }}>{t(r.label)}</Text>
-            <Text style={{ color: colors.text, flex: 1, fontSize: 13, fontWeight: '600' }}>{r.value.split(', ').map((v) => t(v)).join(', ')}</Text>
-          </View>
-        ))}
+
+        <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5, marginTop: 4, marginBottom: 4 }}>{t('SUAS RESPOSTAS')}</Text>
+        {summaryRows(completarParaPlano(data, event.event_date.slice(0, 10)))
+          .filter((r) => !['Objetivo', 'Prova marcada'].includes(r.label))
+          .map((r) => (
+            <View key={r.label} style={{ flexDirection: 'row', gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+              <Text style={{ color: colors.textMuted, width: 140, fontSize: 13 }}>{t(r.label)}</Text>
+              <Text style={{ color: colors.text, flex: 1, fontSize: 13, fontWeight: '600' }}>{r.value.split(', ').map((v) => t(v)).join(', ')}</Text>
+            </View>
+          ))}
         {iaMsg ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: alpha(accent, 0.12) }}>
             <ActivityIndicator color={accent} />
@@ -360,8 +370,8 @@ export default function AnamneseScreen() {
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
           {state === 'eligible' ? <Btn label="Gerar meu plano" primary onPress={finish} loading={busy === 'save'} /> : <Btn label="Salvar respostas" primary onPress={finish} loading={busy === 'save'} />}
-          <Btn label="Rever triagem" onPress={() => go(2)} />
-          <Btn label="Voltar" onPress={() => go(state === 'urgency' ? 2 : 4)} />
+          <Btn label="Rever saúde" onPress={() => go(2)} />
+          <Btn label="Voltar ao objetivo" onPress={() => go(1)} />
         </View>
       </>
     );
@@ -375,7 +385,7 @@ export default function AnamneseScreen() {
           <IconButton icon="close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/training'))} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '800' }}>
-              {t('Etapa {n} de {total}', { n: stage, total: STEPS.length })} · {t(STEPS[stage - 1])}
+              {gerado ? t('Plano pronto') : `${t('Etapa {n} de {total}', { n: stage, total: STEPS.length })} · ${t(STEPS[stage - 1])}`}
             </Text>
             <Text style={{ color: colors.text, fontWeight: '900' }}>{t('Anamnese de corrida')}</Text>
             {/* a anamnese e o plano gerado são desta corrida */}
@@ -383,7 +393,7 @@ export default function AnamneseScreen() {
           </View>
         </View>
         <View style={{ height: 8, borderRadius: 8, backgroundColor: colors.surface, overflow: 'hidden', marginTop: 12 }}>
-          <View style={{ width: `${(stage / STEPS.length) * 100}%`, height: '100%', backgroundColor: accent }} />
+          <View style={{ width: gerado ? '100%' : `${(stage / STEPS.length) * 100}%`, height: '100%', backgroundColor: accent }} />
         </View>
       </View>
 
@@ -392,7 +402,7 @@ export default function AnamneseScreen() {
         {error ? <Text style={{ color: colors.danger, fontWeight: '800', marginTop: 4 }} accessibilityRole="alert">{error}</Text> : null}
       </ScrollView>
 
-      {stage < 5 ? (
+      {stage < STEPS.length && !gerado ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border }}>
           {/* na 1ª etapa, "Voltar" fecha a anamnese */}
           <Pressable onPress={() => (stage > 1 ? go(stage - 1) : router.canGoBack() ? router.back() : router.replace('/training'))} style={{ flex: 1, alignItems: 'center', paddingVertical: 15, borderRadius: 14, borderWidth: 1.5, borderColor: colors.border }}>
@@ -493,28 +503,124 @@ function Field({ k, label, placeholder, numeric, mask, multiline }: { k: string;
   );
 }
 
-/** data guardada como AAAA-MM-DD, digitada como DD/MM/AAAA (ou MM/DD/YYYY em inglês) */
-function DateField({ k, label }: { k: string; label: string }) {
-  const { data, setData } = useAnam();
-  const iso = typeof data[k] === 'string' ? (data[k] as string) : '';
-  const [value, setValue] = useState(iso ? toDateInputBR(`${iso}T12:00:00`) : '');
+/** Termo de responsabilidade: precisa ser aceito para gerar o plano (o aceite é gravado com data/hora e versão) */
+function Termo() {
+  const { data, set, accent } = useAnam();
+  const aceito = data.termoAceite === 'Sim';
   return (
-    <View style={{ marginBottom: 14 }}>
-      <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 6 }}>{t(label)}</Text>
-      <TextInput
-        value={value}
-        onChangeText={(v) => {
-          const masked = maskDateBR(v);
-          setValue(masked);
-          const parsed = masked.length === 10 ? parseDateTimeBR(masked, '12:00') : null;
-          setData((p) => ({ ...p, [k]: parsed ? parsed.slice(0, 10) : '' }));
-        }}
-        placeholder={t('DD/MM/AAAA')}
-        placeholderTextColor={colors.textDim}
-        keyboardType="number-pad"
-        maxLength={10}
-        style={[inputStyle, { maxWidth: 220 }]}
-      />
+    <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 16, marginBottom: 18 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <Ionicons name="document-text" size={20} color={accent} />
+        <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16 }}>{t('Termo de responsabilidade')}</Text>
+      </View>
+      <Text style={{ color: colors.textMuted, marginBottom: 10 }}>{t('Ao gerar o plano, eu declaro que:')}</Text>
+      {TERMO_ITENS.map((item, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+          <Text style={{ color: accent, fontWeight: '900' }}>•</Text>
+          <Text style={{ color: colors.text, flex: 1, lineHeight: 20, fontSize: 14 }}>{t(item)}</Text>
+        </View>
+      ))}
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: aceito }}
+        onPress={() => set('termoAceite', aceito ? '' : 'Sim')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 12, borderRadius: 12, borderWidth: 1.5, borderColor: aceito ? accent : colors.border, backgroundColor: aceito ? alpha(accent, 0.14) : colors.bg }}>
+        <Ionicons name={aceito ? 'checkbox' : 'square-outline'} size={24} color={aceito ? accent : colors.textMuted} />
+        <Text style={{ color: colors.text, fontWeight: '800', flex: 1 }}>{t('Li e aceito o termo de responsabilidade')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** quantos de cada tipo de treino o plano tem (para mostrar a variedade) */
+const DESTAQUES = ['interval', 'fartlek', 'tempo', 'long', 'strength', 'recovery'] as const;
+/** ordem da semana começando na segunda (day_of_week do JS: 0 = domingo) */
+const ordemSemana = (d: number) => (d === 0 ? 7 : d);
+
+/** Saída da anamnese: o plano pronto, com os números, a variedade e a primeira semana de treinos */
+function PlanoPronto({ gen, prova, accent }: { gen: GeneratedPlan; prova: string; accent: string }) {
+  const treinos = gen.sessions.filter((s) => s.type !== 'rest');
+  const primeiraSemana = Math.min(...treinos.map((s) => s.week));
+  const semana1 = treinos.filter((s) => s.week === primeiraSemana).sort((a, b) => ordemSemana(a.day_of_week) - ordemSemana(b.day_of_week));
+  const porSemana = Math.round((treinos.length / Math.max(1, gen.plan.weeks)) * 10) / 10;
+  const tipos = DESTAQUES.map((tp) => ({ tp, n: treinos.filter((s) => s.type === tp).length })).filter((x) => x.n > 0);
+  const DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+  return (
+    <>
+      <View style={{ alignItems: 'center', paddingVertical: 10 }}>
+        <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: alpha(colors.success, 0.18), alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="trophy" size={42} color={colors.success} />
+        </View>
+        <Text style={[font.h1, { color: colors.text, marginTop: 12, textAlign: 'center' }]}>{t('Seu plano está pronto! 🏃')}</Text>
+        <Text style={{ color: colors.textMuted, marginTop: 6, textAlign: 'center' }}>{t('Montado com as suas respostas, até a prova em {d}.', { d: formatDate(prova) })}</Text>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+        <Numero valor={String(gen.plan.weeks)} rotulo={t('semanas')} cor={accent} />
+        <Numero valor={String(treinos.length)} rotulo={t('treinos')} cor={accent} />
+        <Numero valor={String(porSemana).replace('.', ',')} rotulo={t('por semana')} cor={accent} />
+      </View>
+
+      {/* variedade: os tipos de treino que vêm pela frente */}
+      {tipos.length ? (
+        <>
+          <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5, marginTop: 20, marginBottom: 8 }}>{t('O QUE VEM PELA FRENTE')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {tipos.map(({ tp, n }) => {
+              const m = sessionTypeMeta[tp];
+              return (
+                <View key={tp} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99, backgroundColor: alpha(m.color, 0.15), borderWidth: 1, borderColor: alpha(m.color, 0.5) }}>
+                  <Ionicons name={m.icon as IconName} size={14} color={m.color} />
+                  <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>{`${n}× ${m.label}`}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
+
+      {/* a primeira semana, treino a treino */}
+      <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5, marginTop: 22, marginBottom: 8 }}>{t('SUA PRIMEIRA SEMANA')}</Text>
+      {semana1.map((s, i) => {
+        const m = sessionTypeMeta[s.type] ?? sessionTypeMeta.easy;
+        const quanto = s.distance_km ? `${String(s.distance_km).replace('.', ',')} km` : s.duration_min ? `${s.duration_min} min` : '';
+        const etapas = s.steps.filter((st) => st.kind !== 'warmup' && st.kind !== 'cooldown').map((st) => st.title).slice(0, 3).join(' → ');
+        return (
+          <View key={i} style={{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 4, borderLeftColor: m.color, marginBottom: 8 }}>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: alpha(m.color, 0.18), alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={m.icon as IconName} size={20} color={m.color} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800' }}>
+                {t(DIA[s.day_of_week] ?? '').toUpperCase()} · {m.label.toUpperCase()}{quanto ? ` · ${quanto}` : ''}
+              </Text>
+              <Text style={{ color: colors.text, fontWeight: '900', marginTop: 2 }}>{s.title}</Text>
+              {s.description ? <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 2 }}>{s.description}</Text> : null}
+              {etapas ? <Text style={{ color: colors.text, fontSize: 12, marginTop: 6 }} numberOfLines={2}>{etapas}</Text> : null}
+            </View>
+          </View>
+        );
+      })}
+      <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 4, marginBottom: 18 }}>
+        {t('Cada treino tem voz no fone, etapa por etapa, e o GPS registra tudo sozinho.')}
+      </Text>
+
+      <Pressable onPress={() => router.replace('/training')} style={{ alignItems: 'center', paddingVertical: 15, borderRadius: 14, backgroundColor: accent }}>
+        <Text style={{ color: onColor(accent), fontWeight: '900' }}>{t('Ver meu plano completo')}</Text>
+      </Pressable>
+      <Pressable onPress={() => router.replace('/')} style={{ alignItems: 'center', paddingVertical: 14, marginTop: 8 }}>
+        <Text style={{ color: colors.textMuted, fontWeight: '800' }}>{t('Ir para o Início')}</Text>
+      </Pressable>
+    </>
+  );
+}
+
+function Numero({ valor, rotulo, cor }: { valor: string; rotulo: string; cor: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 14, backgroundColor: alpha(cor, 0.12), borderWidth: 1, borderColor: alpha(cor, 0.4) }}>
+      <Text style={{ color: colors.text, fontSize: 26, fontWeight: '900' }}>{valor}</Text>
+      <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '700' }}>{rotulo}</Text>
     </View>
   );
 }
