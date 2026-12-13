@@ -21,6 +21,7 @@ import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
 import { supabase } from '@/lib/supabase';
 import { compactar, decimar, parciaisKm } from '@/lib/trajeto';
 import type { ScheduledSession } from '@/lib/plan';
+import type { Workout } from '@/lib/types';
 import { STEP_META } from '@/lib/steps';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -48,6 +49,19 @@ interface Corrida {
   /** corrida livre: quantos avisos de distância já foram dados (a cada N metros) */
   marco: number;
 }
+/** de onde veio a distância do treino */
+type OrigemKm = 'gps' | 'plano' | 'estimado';
+
+/** mediana do pace dos últimos treinos (≥ 1 km, entre 3:00 e 15:00/km); sem histórico: 7:00/km */
+function calcularPaceHabitual(workouts: readonly Workout[]) {
+  const paces = workouts
+    .filter((w) => Number(w.distance_km) >= 1 && w.avg_pace_seconds && w.avg_pace_seconds >= 180 && w.avg_pace_seconds <= 900)
+    .slice(-10)
+    .map((w) => w.avg_pace_seconds!)
+    .sort((a, b) => a - b);
+  return paces.length ? paces[Math.floor(paces.length / 2)] : 420;
+}
+
 const novaCorrida = (): Corrida => ({ base: 0, desde: Date.now(), idx: 0, inicioBloco: 0, inicioMetros: 0, avisos: new Set(), cinco: 0, km: 0, kmEm: 0, fim: 0, metrosFim: 0, marco: 0 });
 
 /** corrida livre: de quantos em quantos metros a voz avisa a distância (0 = só a cada km) */
@@ -75,7 +89,11 @@ function TreinoGuiado() {
   const { session } = useAuth();
   /** corrida livre: lançada sozinha na Evolução ao terminar (id do treino salvo) */
   const [salvo, setSalvo] = useState<{ estado: 'salvando' | 'ok' | 'erro'; id?: string } | null>(null);
-  const { scheduled, loading, toggleCheck } = useTraining();
+  /** distância do fim do treino (GPS, planejada ou estimada) e de onde veio */
+  const [fimKm, setFimKm] = useState<{ km: number | null; origem: OrigemKm } | null>(null);
+  const { scheduled, loading, toggleCheck, workouts } = useTraining();
+  // pace habitual do corredor: estima a distância quando não há GPS
+  const paceHabitual = useMemo(() => calcularPaceHabitual(workouts), [workouts]);
   // corrida livre (fora do plano): sem etapas, corre até encerrar; mede tudo igual ao treino do plano
   const livre = id === LIVRE;
   const sessaoLivre = useMemo(() => (livre ? criarSessaoLivre() : null), [livre]);
@@ -178,6 +196,7 @@ function TreinoGuiado() {
     else falar((antes ?t('Treino encerrado. Tempo total: {t}.', { t: falaTempo(e) }) : t('Treino concluído! Parabéns. Tempo total: {t}.', { t: falaTempo(e) })) + dist, true);
     atualizar();
     // guarda o resultado: o registro do treino abre preenchido por qualquer caminho
+    setFimKm(distanciaFim());
     salvarResultado(s!.id, resultado());
     // com distância do GPS (corrida livre ou treino do plano): vira um treino registrado (km, tempo e pace na Evolução)
     salvarTreino();
@@ -327,6 +346,7 @@ function TreinoGuiado() {
     zerarGps();
     limparResultado(s!.id);
     setSalvo(null);
+    setFimKm(null);
     r.current = novaCorrida();
     setV({ e: 0, idx: 0, inicioBloco: 0, inicioMetros: 0, gps: lerGps() });
     mudarFase('iniciando');
@@ -432,6 +452,7 @@ function TreinoGuiado() {
     deactivateKeepAwake(TAG).catch(() => {});
     limparResultado(s!.id);
     setSalvo(null);
+    setFimKm(null);
     r.current = novaCorrida();
     mudarFase('pronto');
     setV({ e: 0, idx: 0, inicioBloco: 0, inicioMetros: 0, gps: lerGps() });
@@ -462,26 +483,45 @@ function TreinoGuiado() {
     setVoz(!voz);
   }
 
-  /** resultado do treino para o registro: distância do GPS (ou a planejada) e o tempo cronometrado */
-  function resultado() {
+  /**
+   * Distância do treino, sempre preenchida sozinha (o corredor não digita):
+   * GPS medido → distância planejada do treino do plano → estimada pelo tempo e pelo pace habitual dele.
+   */
+  function distanciaFim(): { km: number | null; origem: OrigemKm } {
     const st = r.current;
     const g = lerGps();
-    const gpsOk = !!g.modo && !g.simulado && st.metrosFim > 0;
-    const km = gpsOk ? Math.round(st.metrosFim / 10) / 100 : livre ? null : s?.distance_km ?? null;
-    return { km, segundos: Math.max(1, Math.round(st.fim)), gps: gpsOk, trajeto: gpsOk ? compactar(lerTrajeto()) : null };
+    if (g.modo && !g.simulado && st.metrosFim > 50) return { km: Math.round(st.metrosFim / 10) / 100, origem: 'gps' };
+    if (!livre && s?.distance_km) return { km: s.distance_km, origem: 'plano' };
+    // menos de 1 minuto: não dá para estimar nada com sentido
+    if (st.fim < 60) return { km: null, origem: 'estimado' };
+    return { km: Math.round((st.fim / paceHabitual) * 100) / 100, origem: 'estimado' };
+  }
+
+  /** resultado do treino para o registro: distância (GPS, planejada ou estimada) e o tempo cronometrado */
+  function resultado() {
+    const st = r.current;
+    const { km, origem } = distanciaFim();
+    const gpsOk = origem === 'gps';
+    return { km, origem, segundos: Math.max(1, Math.round(st.fim)), gps: gpsOk, trajeto: gpsOk ? compactar(lerTrajeto()) : null };
   }
 
   /**
-   * Treino terminado com distância do GPS (corrida livre ou do plano): grava sozinho (corre_workouts) para entrar
-   * na Evolução e marcar o plano. Sem GPS não há km: o corredor registra pelo botão.
+   * Treino terminado (corrida livre ou do plano): grava sozinho (corre_workouts) com a distância do GPS,
+   * a planejada ou a estimada, para entrar na Evolução e marcar o plano. O corredor não precisa digitar os km.
    */
   async function salvarTreino() {
     const res = resultado();
     const uid = session?.user.id;
     // treino do plano já registrado antes (feito de novo): não grava outro
-    if (!uid || !res.gps || !res.km || res.km < 0.1 || (!livre && s!.workout)) return;
+    if (!uid || !res.km || res.km < 0.1 || (!livre && s!.workout)) return;
     setSalvo({ estado: 'salvando' });
-    const inserir = (extra: { source?: 'gps'; trajeto?: unknown }) =>
+    const nota =
+      res.origem === 'estimado'
+        ? t('Distância estimada pelo tempo e pelo seu pace habitual ({p}/km), sem GPS.', { p: formatPace(paceHabitual) })
+        : res.origem === 'plano'
+          ? t('Distância planejada do treino (sem GPS).')
+          : null;
+    const inserir = (extra: { source?: 'gps'; trajeto?: unknown; notes?: string }) =>
       supabase
         .from('corre_workouts')
         .insert({
@@ -496,9 +536,9 @@ function TreinoGuiado() {
         })
         .select('id')
         .single();
-    let { data, error } = await inserir({ source: 'gps', ...(res.trajeto ? { trajeto: res.trajeto } : {}) });
+    let { data, error } = await inserir(res.gps ? { source: 'gps', ...(res.trajeto ? { trajeto: res.trajeto } : {}) } : { notes: nota ?? undefined });
     // banco sem as migrations do GPS/trajeto: salva mesmo assim, sem o que ele ainda não aceita
-    if (error && (error.code === 'PGRST204' || error.code === '42703' || error.code === '23514')) ({ data, error } = await inserir({}));
+    if (error && (error.code === 'PGRST204' || error.code === '42703' || error.code === '23514')) ({ data, error } = await inserir(nota ? { notes: nota } : {}));
     if (error || !data) return setSalvo({ estado: 'erro' });
     limparResultado(s!.id);
     setSalvo({ estado: 'ok', id: (data as { id: string }).id });
@@ -633,7 +673,15 @@ function TreinoGuiado() {
               <Total label={t('Tempo')} value={relogio(e)} />
               {medidoFim ? <Total label={t('Distância (GPS)')} value={`${formatKm(kmTotal, 2)} km`} /> : null}
               {medidoFim ? <Total label={t('Pace médio')} value={formatPace(e / kmTotal)} /> : null}
+              {/* sem GPS: a distância vem do plano ou é estimada pelo pace habitual (o corredor não digita) */}
+              {!medidoFim && fimKm?.km ? (
+                <Total label={t(fimKm.origem === 'plano' ? 'Distância (plano)' : 'Distância (estimada)')} value={`${formatKm(fimKm.km, 2)} km`} />
+              ) : null}
+              {!medidoFim && fimKm?.km ? <Total label={t('Pace médio')} value={formatPace(e / fimKm.km)} /> : null}
             </View>
+            {!medidoFim && fimKm?.km && fimKm.origem === 'estimado' ? (
+              <AvisoGps cor={colors.warning} icon="information-circle" texto={t('Sem GPS: a distância foi estimada pelo tempo e pelo seu pace habitual ({p}/km).', { p: formatPace(paceHabitual) })} />
+            ) : null}
             {/* corrida livre: velocidade média e máxima (melhor km) */}
             {livre && medidoFim ? (
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, alignSelf: 'stretch' }}>
@@ -652,7 +700,7 @@ function TreinoGuiado() {
                 <AvisoGps cor={colors.danger} icon="refresh" texto={t('Não foi possível salvar a corrida. Toque para tentar de novo.')} />
               </Pressable>
             ) : null}
-            {livre && !medidoFim && !gps.simulado ? <AvisoGps cor={colors.warning} icon="create" texto={t('Sem a distância do GPS. Para lançar na Evolução, registre a corrida com os km.')} /> : null}
+            {livre && !medidoFim && !fimKm?.km ? <AvisoGps cor={colors.warning} icon="create" texto={t('Corrida muito curta para medir a distância. Para lançar na Evolução, registre a corrida com os km.')} /> : null}
             {medidoFim && percurso.length > 1 ? (
               <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 10 }}>
                 <Muted style={{ fontSize: 12, fontWeight: '800' }}>{t('SEU PERCURSO')}</Muted>
