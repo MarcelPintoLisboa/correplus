@@ -47,6 +47,7 @@ export function Screen({
   style,
   bottomInset = true,
   pullToRefresh = true,
+  scrollEnabled = true,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -58,6 +59,8 @@ export function Screen({
   bottomInset?: boolean;
   /** false em formulários (puxar para baixo não recarrega nada) */
   pullToRefresh?: boolean;
+  /** false enquanto um gesto da tela (ex.: ajustar a foto) não pode rolar a página */
+  scrollEnabled?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const isDesktop = useIsDesktop();
@@ -86,6 +89,7 @@ export function Screen({
       style={styles.screen}
       contentContainerStyle={[{ paddingTop: isDesktop ? 28 : insets.top + 8 }, content]}
       showsVerticalScrollIndicator={false}
+      scrollEnabled={scrollEnabled}
       alwaysBounceVertical={pullToRefresh}
       refreshControl={
         pullToRefresh ? (

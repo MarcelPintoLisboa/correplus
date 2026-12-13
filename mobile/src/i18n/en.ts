@@ -1973,4 +1973,13 @@ export const en: Record<string, string> = {
   'Estabilizando o GPS. Fique parado em local aberto. Quando a precisão chegar a 10 metros, a corrida começa sozinha.': 'Stabilizing GPS. Stand still in an open area. When the accuracy reaches 10 meters, the run starts on its own.',
   'Sem a permissão de localização a corrida não começa sozinha. Toque em começar para correr só pelo tempo, sem medir a distância.': 'Without location permission the run does not start on its own. Tap start to run by time only, without measuring distance.',
   'Fique parado em local aberto, com o céu à vista. A corrida começa a ser registrada sozinha quando a precisão chegar a ±10 m, sem tocar em nada.': 'Stand still in an open area with a clear view of the sky. The run starts recording on its own when the accuracy reaches ±10 m, no need to tap anything.',
+  'Arraste a foto para posicionar e pince com dois dedos para dar zoom.': 'Drag the photo to position it and pinch with two fingers to zoom.',
+  'Menos zoom': 'Zoom out',
+  'Mais zoom': 'Zoom in',
+  'Clarear': 'Lighten',
+  'Escurecer': 'Darken',
+  'Centralizar': 'Reset',
+  'Pronto': 'Done',
+  'Colocar foto': 'Add photo',
+  'Ajustar foto': 'Adjust photo',
 };

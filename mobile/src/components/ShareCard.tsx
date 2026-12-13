@@ -41,13 +41,40 @@ interface Props {
   chartMode: 'pace' | 'km';
   /** patrocinadores ativos da corrida, já na ordem de destaque */
   sponsors?: Sponsor[];
+  /** enquadramento da foto de fundo (zoom, posição e escurecimento) */
+  ajuste?: AjusteFoto;
+  /** tamanho original da foto (vem do onLoad): define até onde dá para arrastar */
+  fotoTamanho?: TamanhoFoto | null;
+  onFotoTamanho?: (t: TamanhoFoto) => void;
 }
+
+/** zoom (1 = preenche a arte), deslocamento em fração da arte (x, y) e escurecimento (0 a 0,7) */
+export interface AjusteFoto {
+  escala: number;
+  x: number;
+  y: number;
+  escuro: number;
+}
+export type TamanhoFoto = { w: number; h: number };
+export const AJUSTE_PADRAO: AjusteFoto = { escala: 1, x: 0, y: 0, escuro: 0 };
+
+/** quanto a foto pode andar para cada lado (fração da arte) sem mostrar borda vazia */
+export function limitesFoto(tam: TamanhoFoto | null | undefined, largura: number, altura: number, escala: number) {
+  if (!tam || !tam.w || !tam.h) return { mx: 0, my: 0 };
+  const cobre = Math.max(largura / tam.w, altura / tam.h);
+  return {
+    mx: Math.max(0, (tam.w * cobre * escala - largura) / 2 / largura),
+    my: Math.max(0, (tam.h * cobre * escala - altura) / 2 / altura),
+  };
+}
+
+const limitar = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 
 /**
  * Arte 9:16 (formato Stories) capturada pelo react-native-view-shot.
  * Foto de fundo + métricas + gráfico da evolução até a prova.
  */
-export function ShareCard({ ref, workout, event, history, photoUri, width, athleteName, daysToRace, show, chartMode, sponsors = [] }: Props) {
+export function ShareCard({ ref, workout, event, history, photoUri, width, athleteName, daysToRace, show, chartMode, sponsors = [], ajuste = AJUSTE_PADRAO, fotoTamanho, onFotoTamanho }: Props) {
   const marcas = show.sponsors ? sponsors.slice(0, MAX_SPONSORS_NO_POST) : [];
   const height = width * (16 / 9);
   const c1 = event?.primary_color ?? '#C7F753';
@@ -73,7 +100,7 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
   return (
     <View ref={ref} collapsable={false} style={{ width, height, backgroundColor: '#000', overflow: 'hidden', borderRadius: 18 * s }}>
       {photoUri ? (
-        <Image source={photoUri} style={{ position: 'absolute', width, height }} contentFit="cover" />
+        <FotoAjustada uri={photoUri} largura={width} altura={height} ajuste={ajuste} tamanho={fotoTamanho} onTamanho={onFotoTamanho} />
       ) : (
         <LinearGradient colors={[c2, '#0C1511', c1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', width, height }} />
       )}
@@ -185,6 +212,37 @@ export function ShareCard({ ref, workout, event, history, photoUri, width, athle
         </View>
       </View>
     </View>
+  );
+}
+
+/**
+ * Foto de fundo enquadrada: no tamanho que cobre a arte (como "cover"), com zoom e deslocamento
+ * limitados para nunca mostrar borda vazia, e uma camada escura opcional.
+ */
+function FotoAjustada({ uri, largura, altura, ajuste, tamanho, onTamanho }: {
+  uri: string; largura: number; altura: number; ajuste: AjusteFoto; tamanho?: TamanhoFoto | null; onTamanho?: (t: TamanhoFoto) => void;
+}) {
+  const cobre = tamanho ? Math.max(largura / tamanho.w, altura / tamanho.h) : 1;
+  const w = tamanho ? tamanho.w * cobre : largura;
+  const h = tamanho ? tamanho.h * cobre : altura;
+  const { mx, my } = limitesFoto(tamanho, largura, altura, ajuste.escala);
+  return (
+    <>
+      <Image
+        source={uri}
+        onLoad={(e) => onTamanho?.({ w: e.source.width, h: e.source.height })}
+        style={{
+          position: 'absolute',
+          left: (largura - w) / 2,
+          top: (altura - h) / 2,
+          width: w,
+          height: h,
+          transform: [{ translateX: limitar(ajuste.x, mx) * largura }, { translateY: limitar(ajuste.y, my) * altura }, { scale: ajuste.escala }],
+        }}
+        contentFit={tamanho ? 'fill' : 'cover'}
+      />
+      {ajuste.escuro > 0 ? <View style={{ position: 'absolute', width: largura, height: altura, backgroundColor: `rgba(0,0,0,${ajuste.escuro})` }} /> : null}
+    </>
   );
 }
 

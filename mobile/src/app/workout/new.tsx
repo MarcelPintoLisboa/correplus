@@ -129,7 +129,8 @@ export default function NewWorkout() {
 
         <Pressable
           onPress={async () => {
-            const a = await pickImage([9, 16]);
+            // sem recorte fixo: o enquadramento é ajustado depois, na arte do post
+            const a = await pickImage();
             if (a) setPhoto({ uri: a.uri, mime: a.mimeType ?? 'image/jpeg' });
           }}
           style={{ height: 170, borderRadius: radius.lg, borderWidth: 2, borderStyle: 'dashed', borderColor: alpha(accent, 0.6), backgroundColor: alpha(accent, 0.06), alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 16 }}>

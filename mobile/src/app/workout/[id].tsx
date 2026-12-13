@@ -7,7 +7,8 @@ import { Alert, Linking, Platform, Switch, Text, useWindowDimensions, View } fro
 import { captureRef } from 'react-native-view-shot';
 
 import { BackHeader } from '@/components/Header';
-import { instagramHandle, MAX_SPONSORS_NO_POST, ShareCard, type ShareCardRef, type ShareMetric } from '@/components/ShareCard';
+import { AjusteFotoArea } from '@/components/AjusteFoto';
+import { AJUSTE_PADRAO, instagramHandle, MAX_SPONSORS_NO_POST, ShareCard, type AjusteFoto, type ShareCardRef, type ShareMetric, type TamanhoFoto } from '@/components/ShareCard';
 import { PercursoSalvo } from '@/components/Trajeto';
 import { Card, Chip, FadeIn, GradientButton, IconButton, Loading, Muted, Screen, SectionHeader } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
@@ -32,6 +33,10 @@ export default function WorkoutShare() {
   const [escolha, setShow] = useState<Partial<Record<ShareMetric, boolean>>>({});
   const [chartMode, setChartMode] = useState<'pace' | 'km'>('pace');
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
+  // enquadramento da foto de fundo (arrastar, pinçar, zoom e escurecer) e o tamanho original dela
+  const [ajuste, setAjuste] = useState<AjusteFoto>(AJUSTE_PADRAO);
+  const [fotoTam, setFotoTam] = useState<TamanhoFoto | null>(null);
+  const [ajustando, setAjustando] = useState(false);
   const [busy, setBusy] = useState<'stories' | 'share' | 'save' | 'feed' | null>(null);
   const [postedToFeed, setPostedToFeed] = useState(false);
   /** Instagram instalado + Facebook App ID configurado: abre direto no editor de Stories */
@@ -194,6 +199,17 @@ export default function WorkoutShare() {
     ]);
   }
 
+  const foto = localPhoto ?? workout.photo_url;
+  // foto nova: sem recorte fixo na galeria; o enquadramento é feito na própria arte
+  async function trocarFoto() {
+    const a = await pickImage();
+    if (!a) return;
+    setLocalPhoto(a.uri);
+    setFotoTam(a.width && a.height ? { w: a.width, h: a.height } : null);
+    setAjuste(AJUSTE_PADRAO);
+    setAjustando(true);
+  }
+
   const toggles: { key: ShareMetric; label: string }[] = [
     { key: 'distance', label: 'Distância' },
     { key: 'time', label: 'Tempo' },
@@ -206,26 +222,45 @@ export default function WorkoutShare() {
   ];
 
   return (
-    <Screen bottomInset={false}>
+    <Screen bottomInset={false} scrollEnabled={!ajustando}>
       <BackHeader title="Post do treino" right={<IconButton icon="trash-outline" color={colors.textMuted} onPress={onDelete} />} />
 
       <FadeIn>
-        <View style={{ alignItems: 'center' }}>
+        <AjusteFotoArea
+          ativo={ajustando && !!foto}
+          ajuste={ajuste}
+          onAjuste={setAjuste}
+          tamanho={fotoTam}
+          largura={cardWidth}
+          altura={cardWidth * (16 / 9)}
+          cor={accent}
+          onPronto={() => setAjustando(false)}>
           <ShareCard
             ref={cardRef}
             workout={workout}
             event={event}
             history={buildHistory(history, chartMode)}
-            photoUri={localPhoto ?? workout.photo_url}
+            photoUri={foto}
             width={cardWidth}
             athleteName={profile?.instagram ?? profile?.full_name}
             daysToRace={event ? daysUntil(event.event_date) : null}
             show={show}
             chartMode={chartMode}
             sponsors={sponsors}
+            ajuste={ajuste}
+            fotoTamanho={fotoTam}
+            onFotoTamanho={setFotoTam}
           />
-        </View>
+        </AjusteFotoArea>
       </FadeIn>
+
+      {/* foto de fundo: escolher (sem recorte fixo) e ajustar na própria arte */}
+      {!ajustando ? (
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <GradientButton small title={foto ? 'Trocar foto' : 'Colocar foto'} icon="image" variant="ghost" colorsPair={[accent, accent2]} onPress={trocarFoto} style={{ flex: 1 }} />
+          {foto ? <GradientButton small title="Ajustar foto" icon="crop" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setAjustando(true)} style={{ flex: 1 }} /> : null}
+        </View>
+      ) : null}
 
       {storiesOk ? (
         <>
@@ -265,18 +300,6 @@ export default function WorkoutShare() {
             <Chip label="Km acumulados" active={chartMode === 'km'} color={accent} onPress={() => setChartMode('km')} />
           </View>
         ) : null}
-        <GradientButton
-          small
-          title="Trocar foto de fundo"
-          icon="image"
-          variant="ghost"
-          colorsPair={[accent, accent2]}
-          style={{ marginTop: 14 }}
-          onPress={async () => {
-            const a = await pickImage([9, 16]);
-            if (a) setLocalPhoto(a.uri);
-          }}
-        />
       </Card>
 
       <Card animated={false}>
