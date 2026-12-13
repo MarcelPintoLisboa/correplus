@@ -9,6 +9,7 @@ import { Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen, Section
 import { ComecarCorrida } from '@/components/ComecarCorrida';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useTraining } from '@/hooks/useTraining';
+import { confirmarExcluirTreino } from '@/lib/excluirTreino';
 import { formatDateTime, formatDuration, formatKm, formatPace } from '@/lib/format';
 import { buildHistory, type HistoryMode as Mode } from '@/lib/plan';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -136,6 +137,10 @@ function ResultsScreen() {
               {w.avg_hr ? <Text style={{ color: colors.primary }}>{`  ♥ ${w.avg_hr}`}</Text> : null}
             </Text>
           </View>
+          {/* apagar a corrida do histórico (com confirmação) */}
+          <Pressable onPress={() => confirmarExcluirTreino(w, refresh)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Apagar corrida')}>
+            <Ionicons name="trash-outline" size={21} color={colors.textMuted} />
+          </Pressable>
           <Pressable onPress={() => router.push(`/workout/${w.id}`)} hitSlop={10}>
             <Ionicons name={w.shared_instagram ? 'checkmark-circle' : 'logo-instagram'} size={24} color={w.shared_instagram ? colors.success : '#E1306C'} />
           </Pressable>

@@ -198,8 +198,6 @@ function TreinoGuiado() {
     // guarda o resultado: o registro do treino abre preenchido por qualquer caminho
     setFimKm(distanciaFim());
     salvarResultado(s!.id, resultado());
-    // com distância do GPS (corrida livre ou treino do plano): vira um treino registrado (km, tempo e pace na Evolução)
-    salvarTreino();
   }
 
   // laço do cronômetro
@@ -498,10 +496,22 @@ function TreinoGuiado() {
     ]);
   }
 
-  function sair() {
-    if (fase === 'rodando' || fase === 'pausado') return encerrar();
+  function voltar() {
     if (router.canGoBack()) router.back();
     else router.replace(livre ? '/' : `/session/${s!.id}`);
+  }
+
+  function sair() {
+    if (fase === 'rodando' || fase === 'pausado') return encerrar();
+    // terminou e ainda não salvou: a pessoa decide se guarda a corrida antes de sair
+    if (fase === 'fim' && podeSalvar) {
+      return Alert.alert(t('Sair sem salvar?'), t('A corrida ainda não foi salva. Se sair agora, ela não entra no histórico nem na Evolução.'), [
+        { text: t('Cancelar'), style: 'cancel' },
+        { text: t('Sair sem salvar'), style: 'destructive', onPress: voltar },
+        { text: t('Salvar corrida'), onPress: () => void salvarTreino() },
+      ]);
+    }
+    voltar();
   }
 
   function alternarVoz() {
@@ -533,8 +543,9 @@ function TreinoGuiado() {
   }
 
   /**
-   * Treino terminado (corrida livre ou do plano): grava sozinho (corre_workouts) com a distância do GPS,
-   * a planejada ou a estimada, para entrar na Evolução e marcar o plano. O corredor não precisa digitar os km.
+   * Treino terminado (corrida livre ou do plano): no botão "Salvar corrida", grava (corre_workouts) com a distância
+   * do GPS, a planejada ou a estimada, para entrar na Evolução e marcar o plano. O corredor não precisa digitar os km.
+   * Depois pergunta se quer publicar (o post nunca é obrigatório).
    */
   async function salvarTreino() {
     const res = resultado();
@@ -568,7 +579,12 @@ function TreinoGuiado() {
     if (error && (error.code === 'PGRST204' || error.code === '42703' || error.code === '23514')) ({ data, error } = await inserir(nota ? { notes: nota } : {}));
     if (error || !data) return setSalvo({ estado: 'erro' });
     limparResultado(s!.id);
-    setSalvo({ estado: 'ok', id: (data as { id: string }).id });
+    const id = (data as { id: string }).id;
+    setSalvo({ estado: 'ok', id });
+    Alert.alert(t('Corrida salva! ✓'), t('Já está no seu histórico e na Evolução. Quer publicar no mural agora?'), [
+      { text: t('Agora não'), style: 'cancel' },
+      { text: t('Publicar'), onPress: () => router.replace(`/workout/${id}?fresh=1`) },
+    ]);
   }
 
   function registrar() {
@@ -582,6 +598,8 @@ function TreinoGuiado() {
   }
 
   const { e, gps } = v;
+  // terminou com distância e ainda não salvou (treino do plano já registrado antes não grava outro)
+  const podeSalvar = fase === 'fim' && !salvo && !!fimKm?.km && fimKm.km >= 0.1 && (livre || !s.workout);
   const idx = Math.min(v.idx, blocos.length - 1);
   const atual = blocos[idx];
   const meta = STEP_META[atual.kind] ?? STEP_META.run;
@@ -717,10 +735,11 @@ function TreinoGuiado() {
               </View>
             ) : null}
             {gps.simulado ? <AvisoGps cor={colors.danger} icon="warning" texto={t('Localização simulada detectada: a distância do GPS não foi considerada.')} /> : null}
-            {/* com GPS: o treino (livre ou do plano) é lançado sozinho na Evolução (km, tempo e pace) */}
+            {/* a corrida só entra no histórico e na Evolução quando a pessoa toca em "Salvar corrida" */}
+            {podeSalvar ? <AvisoGps cor={colors.cyan} icon="save" texto={t('Toque em "Salvar corrida" para guardar no histórico e na Evolução. Depois você decide se publica.')} /> : null}
             {salvo?.estado === 'salvando' ? <AvisoGps cor={colors.cyan} icon="cloud-upload" texto={t(livre ? 'Salvando a corrida na sua Evolução…' : 'Registrando o treino…')} /> : null}
             {salvo?.estado === 'ok' ? (
-              <AvisoGps cor={colors.success} icon="stats-chart" texto={t(livre ? 'Corrida lançada na sua Evolução: km e pace já aparecem no gráfico.' : 'Treino registrado e marcado no plano: km e pace já aparecem na Evolução.')} />
+              <AvisoGps cor={colors.success} icon="stats-chart" texto={t(livre ? 'Corrida salva no histórico: km e pace já aparecem na Evolução.' : 'Treino salvo e marcado no plano: km e pace já aparecem na Evolução.')} />
             ) : null}
             {salvo?.estado === 'erro' ? (
               <Pressable onPress={salvarTreino} style={{ alignSelf: 'stretch' }}>
@@ -879,18 +898,20 @@ function TreinoGuiado() {
         ) : fase === 'fim' ? (
           <>
             <BotaoRedondo icon="refresh" cor={colors.text} onPress={reiniciar} rotulo={t('Fazer de novo')} />
-            {/* treino já salvo sozinho: a pessoa decide se posta ou só conclui (o post nunca é obrigatório) */}
+            {/* treino salvo: a pessoa decide se posta ou só conclui (o post nunca é obrigatório) */}
             {salvo?.estado === 'ok' && salvo.id ? (
               <>
                 <BotaoContorno icon="checkmark" label={t('Concluir')} cor={accent} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
                 <BotaoGrande icon="share-social" label={t('Postar')} cores={[accent, accent2]} onPress={() => router.replace(`/workout/${salvo.id}?fresh=1`)} />
               </>
+            ) : salvo?.estado === 'salvando' ? (
+              <BotaoGrande icon="cloud-upload" label={t('Salvando…')} cores={[accent, accent2]} onPress={() => {}} />
+            ) : podeSalvar ? (
+              <BotaoGrande icon="save" label={t('Salvar corrida')} cores={[accent, accent2]} onPress={() => void salvarTreino()} />
             ) : livre && !salvo ? (
               <BotaoGrande icon="add-circle" label={t('Registrar corrida')} cores={[accent, accent2]} onPress={registrar} />
             ) : livre ? (
               <BotaoGrande icon="checkmark-circle" label={t('Concluir')} cores={[accent, accent2]} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-            ) : salvo?.estado === 'salvando' ? (
-              <BotaoGrande icon="cloud-upload" label={t('Registrando…')} cores={[accent, accent2]} onPress={() => {}} />
             ) : (
               <BotaoGrande icon="add-circle" label={t('Registrar este treino')} cores={[accent, accent2]} onPress={registrar} />
             )}

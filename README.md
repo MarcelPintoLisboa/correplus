@@ -9,7 +9,7 @@ Passo a passo de como o corredor usa o app, tela por tela: [docs/JORNADA-DO-CORR
 | Cria a conta e **entra sozinho na corrida que quiser** (o organizador também pode associar) | **Controle de acesso** (`corre_usuarios`): cadastra administradores pelo e-mail, ativa e desativa acessos |
 | Início com o **acumulado de km no app** (filtro por período e tipo), a corrida e a contagem regressiva | **Corridas de rua**: adicionar, editar (nome, logo, capa, cores, local, data) e excluir |
 | **Anamnese compacta** (objetivo, PAR-Q e termo) que gera o plano pessoal até a prova | **Gerar treinos**: planos por distância × nível até o dia da prova, editáveis |
-| **Treino guiado e corrida livre** com voz e GPS: a distância, o tempo e o pace entram sozinhos | **Anamnese e plano pessoal** (respostas, triagem e termo aceito) |
+| **Treino guiado e corrida livre** com voz e GPS: a distância, o tempo e o pace vêm preenchidos; é só salvar | **Anamnese e plano pessoal** (respostas, triagem e termo aceito) |
 | Evolução (pace, km acumulado, km por semana) e **histórico das corridas livres** com horário | **Patrocinadores**: banners, cotas, cupons, material (link) e métricas |
 | **Post para o Instagram** com o mapa do percurso, km, tempo, pace e melhor km | Publicações (avisos, notícias, promoções), dicas e nutrição |
 | **Mural** interno da corrida (texto, foto, treino, curtidas) e ranking | Inscritos e nº de peito · CRM de leads |
@@ -35,8 +35,8 @@ flowchart TD
   N --> O
   O --> P[Encerrar]
   P --> Q[Distância automática<br/>GPS · planejada · estimada]
-  Q --> R[Treino salvo sozinho<br/>Evolução · acumulado · ranking · plano]
-  R --> S[Criar post do treino<br/>mapa do percurso + indicadores]
+  Q --> R[Salvar corrida<br/>Evolução · acumulado · ranking · plano]
+  R --> S[Publicar? opcional<br/>mapa do percurso + indicadores]
   S --> T[Stories · Feed · galeria · mural da corrida]
 ```
 
@@ -89,7 +89,7 @@ De cima para baixo:
 - **Corrida livre** e o link **Histórico das corridas livres**.
 - Progresso do plano ("Ver meu plano"), atualizações da corrida, dicas e patrocinadores.
 
-O Início não tem atalho de registrar treino: o treino entra sozinho ao terminar.
+O Início não tem atalho de registrar treino: no fim da corrida, um toque em **Salvar corrida** já lança tudo.
 
 ### 5. Treino guiado e corrida livre
 - Ao abrir a tela, o GPS já liga e o app **espera a precisão chegar a ±10 m** (3 leituras seguidas). Aí a corrida **começa a ser registrada sozinha**, sem tocar em nada, e a voz avisa "GPS pronto!". Dá para começar antes ("Começar mesmo assim") ou cancelar. Sem a permissão de localização, nada começa sozinho: vale o botão, só pelo tempo.
@@ -102,10 +102,10 @@ O corredor não digita os km. A distância vem, nesta ordem:
 2. sem GPS, no treino do plano: a **distância planejada**;
 3. sem GPS, na corrida livre: **estimada** pelo tempo e pelo pace habitual (mediana dos últimos 10 treinos com pelo menos 1 km; sem histórico, 7:00/km).
 
-O treino é **salvo sozinho** em `corre_workouts` (a nota diz de onde veio a distância) e já entra na Evolução, no acumulado, no ranking e marca o treino do plano. Só uma corrida de menos de 1 minuto sem GPS pede o registro manual. O registro à mão continua no botão **+ Treino** da Evolução, para quem correu sem o app.
+No fim, a distância já aparece preenchida e a pessoa toca em **Salvar corrida**. O treino vai para `corre_workouts` (a nota diz de onde veio a distância) e entra na Evolução, no acumulado, no ranking e marca o treino do plano. Só uma corrida de menos de 1 minuto sem GPS pede o registro manual. O registro à mão continua no botão **+ Treino** da Evolução, para quem correu sem o app.
 
 ### 7. Post do treino
-O post é **opcional**: no fim do treino a pessoa escolhe **Concluir** (o treino já está salvo) ou **Postar**; no registro manual, o app pergunta se quer criar o post agora. O post abre a arte (formato Stories), com:
+O post é **opcional**: depois de salvar, o app pergunta se quer publicar agora (**Publicar** ou **Agora não**), e os botões **Concluir** e **Postar** continuam na tela. Sair sem salvar pede confirmação; no registro manual, o app pergunta se quer criar o post agora. O post abre a arte (formato Stories), com:
 - o **mapa do percurso** do GPS (parque, trechos pelo ritmo, largada e chegada);
 - distância, tempo, pace e o **melhor km**;
 - gráfico de evolução e patrocinadores (opcionais; com o mapa, o gráfico começa desligado).
@@ -115,6 +115,7 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida.
 ### 8. Evolução e histórico
 - **Evolução**: começar a correr dali (o **treino de hoje** da corrida, ou o próximo, e a **corrida livre**; no fim, Concluir ou Postar), totais, gráficos (pace, km acumulado, distância), km por semana e o histórico com dia e horário.
 - **Corridas livres** (`/livres`): cada corrida com dia, horário de início e fim, km, tempo e pace, agrupadas por mês, com resumo e selos de melhor pace e corrida mais longa.
+- **Apagar corrida**: a lixeira no histórico da Evolução e nas Corridas livres apaga a corrida (com confirmação). Ela sai do histórico, da Evolução, do acumulado e do ranking.
 - **Acumulado** (`/acumulado`): totais por período com arte para publicar.
 
 ### 9. Mural, corrida e perfil

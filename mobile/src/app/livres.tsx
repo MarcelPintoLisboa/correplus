@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
 import { Card, EmptyState, GradientButton, Loading, Muted, Screen, Stat } from '@/components/ui';
 import { useTraining } from '@/hooks/useTraining';
 import { isEn, t } from '@/i18n';
+import { confirmarExcluirTreino } from '@/lib/excluirTreino';
 import { formatDate, formatDuration, formatKm, formatPace, formatTime } from '@/lib/format';
 import type { Workout } from '@/lib/types';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -88,7 +89,7 @@ function LivresScreen() {
             <Muted style={{ fontSize: 13 }}>{t('{n} corridas · {km} km', { n: m.itens.length, km: formatKm(m.km) })}</Muted>
           </View>
           {m.itens.map((w) => (
-            <LinhaCorrida key={w.id} w={w} accent={accent} rapida={w.id === dados.maisRapida?.id} longa={w.id === dados.maisLonga?.id && dados.livres.length > 1} />
+            <LinhaCorrida key={w.id} w={w} accent={accent} onApagar={() => confirmarExcluirTreino(w, refresh)} rapida={w.id === dados.maisRapida?.id} longa={w.id === dados.maisLonga?.id && dados.livres.length > 1} />
           ))}
         </View>
       ))}
@@ -96,7 +97,7 @@ function LivresScreen() {
   );
 }
 
-function LinhaCorrida({ w, accent, rapida, longa }: { w: Workout; accent: string; rapida: boolean; longa: boolean }) {
+function LinhaCorrida({ w, accent, rapida, longa, onApagar }: { w: Workout; accent: string; rapida: boolean; longa: boolean; onApagar: () => void }) {
   const inicio = new Date(w.performed_at);
   const fim = new Date(inicio.getTime() + w.duration_seconds * 1000);
   return (
@@ -112,6 +113,10 @@ function LinhaCorrida({ w, accent, rapida, longa }: { w: Workout; accent: string
             {w.source === 'gps' ? ` · GPS` : ''}
           </Muted>
         </View>
+        {/* apagar a corrida do histórico (com confirmação) */}
+        <Pressable onPress={onApagar} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Apagar corrida')} style={{ padding: 4 }}>
+          <Ionicons name="trash-outline" size={19} color={colors.textMuted} />
+        </Pressable>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </View>
       <View style={{ flexDirection: 'row' }}>
