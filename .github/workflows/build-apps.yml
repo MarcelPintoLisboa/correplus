@@ -317,7 +317,13 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm pkg set version="${{ steps.versao.outputs.v }}"
-          npx electron-builder --win nsis --publish never
+          # o electron-builder baixa o NSIS do GitHub na hora; se a conexão cair, tenta de novo (até 3 vezes)
+          for i in 1 2 3; do
+            npx electron-builder --win nsis --publish never && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            echo "Falhou (tentativa $i); tentando de novo em 20 s..."
+            sleep 20
+          done
           mkdir -p ../dist
           cp dist/*.exe ../dist/
 
