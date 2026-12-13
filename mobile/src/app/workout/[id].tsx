@@ -221,7 +221,8 @@ export default function WorkoutShare() {
     setLocalPhoto(a.uri);
     setFotoTam(a.width && a.height ? { w: a.width, h: a.height } : null);
     setAjuste(AJUSTE_PADRAO);
-    setAjustando(true);
+    // não entra sozinho no ajuste: lá a rolagem trava (o arrasto move a foto) e a pessoa ficava presa.
+    // O enquadramento fica no botão "Ajustar foto".
     // grava no registro da corrida (antes a foto ficava só na tela e sumia ao reabrir)
     const envio = (async () => {
       setFotoEstado('enviando');
