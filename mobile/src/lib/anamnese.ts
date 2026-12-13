@@ -93,8 +93,15 @@ export function completarParaPlano(a: Answers, dataProvaIso?: string): Answers {
     'Corro toda semana': { recent: 'Sim', continuous: 'Mais de 30 até 60 min', level: 'Intermediário' },
     'Corro há anos / faço provas': { recent: 'Sim', continuous: 'Mais de 60 min', level: 'Avançado' },
   };
+  // objetivo pelo foco escolhido (anamneses sem a pergunta do foco: pela meta)
   const goal =
-    exp === 'Nunca corri' ? 'Começar a correr' : a.outcome === 'Atingir um tempo específico' ? 'Melhorar meu tempo' : 'Completar uma prova';
+    exp === 'Nunca corri'
+      ? 'Começar a correr'
+      : a.foco === 'Baixar meu pace' || (!a.foco && a.outcome === 'Atingir um tempo específico')
+        ? 'Melhorar meu tempo'
+        : a.foco === 'Correr mais km'
+          ? 'Aumentar distância'
+          : 'Completar uma prova';
   return {
     ...a,
     ...porExp[exp],
@@ -142,7 +149,7 @@ export function safetyState(a: Answers): SafetyState {
 /** Validação de cada etapa da anamnese compacta; devolve a mensagem (em português, traduzida na tela) ou '' */
 export function validate(stage: number, a: Answers): string {
   if (stage === 1) {
-    if (!a.distance || !a.outcome || !a.frequency || !a.experiencia) return 'Responda às quatro perguntas para continuar.';
+    if (!a.distance || !a.outcome || !a.frequency || !a.experiencia || !a.foco) return 'Responda às cinco perguntas para continuar.';
     if (a.distance === 'Outra' && !(Number(str(a.customDistance).replace(',', '.')) > 0)) return 'Informe uma distância maior que zero.';
     if (a.outcome === 'Atingir um tempo específico' && (!/^\d{2,}:[0-5]\d:[0-5]\d$/.test(str(a.targetTime)) || !/[1-9]/.test(str(a.targetTime))))
       return 'Informe um tempo maior que zero no formato hh:mm:ss.';
@@ -188,6 +195,7 @@ export function summaryRows(a: Answers, route: Route = 'manual', health?: Health
   // anamnese compacta: experiência, PAR-Q, liberação médica e o aceite do termo
   if (a.versao === VERSAO_COMPACTA) {
     add('Dias por semana', str(a.frequency));
+    add('Foco do plano', str(a.foco));
     add('Como corre hoje', str(a.experiencia));
     add('Km por semana', str(a.weeklyKm));
     const sims = PARQ.filter((q) => a[q.k] === 'Sim');

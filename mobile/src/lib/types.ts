@@ -95,6 +95,9 @@ export interface TrainingPlan {
   weeks: number;
   /** preenchido = plano pessoal (anamnese) deste corredor */
   user_id?: string | null;
+  /** último reajuste do plano pessoal (foco ou ajuste semanal) e o motivo */
+  ajustado_em?: string | null;
+  ajuste_motivo?: string | null;
 }
 
 export interface TrainingSession {

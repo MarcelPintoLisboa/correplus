@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn as RFadeIn, FadeOut } from 'react-native-reanimated';
 
+import { AjustePlanoCard } from '@/components/AjustePlanoCard';
 import { AnamneseCard } from '@/components/AnamneseCard';
 import { ClosedRaces } from '@/components/ClosedRaces';
 import { SessionCard } from '@/components/SessionCard';
@@ -20,7 +21,7 @@ import { t, tn } from '@/i18n';
 
 function TrainingScreen() {
   const { event, active, accent, accent2 } = useActiveEvent();
-  const { plan, scheduled, loading, refreshing, refresh, toggleCheck } = useTraining();
+  const { plan, scheduled, workouts, loading, refreshing, refresh, toggleCheck } = useTraining();
   const [week, setWeek] = useState<number | null>(null);
 
   const nowWeek = plan ? currentWeek(scheduled, plan.weeks) : 1;
@@ -64,6 +65,8 @@ function TrainingScreen() {
       <Muted style={{ marginBottom: 16 }}>{t('Personalizado para {name}', { name: event.name })}</Muted>
       <RaceSwitcher />
       <AnamneseCard compact={!!plan.user_id} />
+      {/* foco do plano (pace, km ou completar) e o ajuste semanal pelos treinos */}
+      {plan.user_id ? <AjustePlanoCard plan={plan} scheduled={scheduled} workouts={workouts} onAjustado={refresh} /> : null}
 
       <Card animated={false} style={{ padding: 0, overflow: 'hidden' }}>
         <LinearGradient colors={[alpha(accent, 0.35), alpha(accent2, 0.25)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 16 }}>

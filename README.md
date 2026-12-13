@@ -51,13 +51,38 @@ flowchart TD
 
 ### 3. Anamnese compacta
 Três etapas, para garantir o respaldo do app antes de liberar o plano:
-1. **Objetivo**: distância, resultado esperado, dias por semana, experiência e km por semana (opcional).
+1. **Objetivo**: distância, resultado esperado, dias por semana, experiência, km por semana (opcional) e o **foco** do plano (baixar o pace, correr mais km ou completar bem).
 2. **Saúde**: as 7 perguntas do **PAR-Q**, dor no momento e liberação médica.
 3. **Termo e revisão**: o corredor lê e aceita o termo de responsabilidade (versão e data do aceite ficam gravadas: `termoAceitoEm`, `termoVersao`).
 
 Com a triagem liberada, sai a tela **Plano pronto**: números do plano, tipos de treino e a primeira semana. Com a triagem apontando risco, o plano fica bloqueado até a liberação médica. Só a aba **Treino** exige a anamnese; o resto do app funciona sem ela. A opção de plano pela IA fica escondida (`MOSTRAR_IA = false` em `mobile/src/lib/anamnese.ts`).
 
+### 3a. Foco do plano e ajuste semanal
+A 5ª pergunta da anamnese é o **foco**: **Baixar meu pace**, **Correr mais km** ou **Completar bem**. O foco muda os números do gerador ([planGenerator.ts](mobile/src/lib/planGenerator.ts)) e quais treinos do catálogo entram (coluna `objetivos`: `tempo`, `distancia`, `completar`):
+
+| Parâmetro (tabela `corre_plano_focos`) | Baixar o pace | Aumentar os km | Completar bem |
+|---|---|---|---|
+| Aumento do volume por semana (`crescimento`) | 7% | 11% | 9% |
+| Volume no pico (`pico_fator`) | × 0,9 | × 1,25 | × 1 |
+| Treinos de qualidade por semana (`qualidade_max`) | até 2 | 1 | 1 |
+| Volume de cada treino de qualidade (`qualidade_frac`) | 20% | 15% | 18% |
+| Longão na semana (`longao_frac_poucos` / `longao_frac`) | 36% / 28% | 45% / 38% | 42% / 33% |
+| Teto do longão (`longao_teto_fator`) | × 0,95 | × 1,15 | × 1 |
+| Melhora do ritmo por bloco de 4 semanas / no ciclo (`melhora_bloco` / `melhora_max`) | 2% / 8% | 1% / 3% | 1% / 4% |
+
+A preferência de progressão multiplica o crescimento (Conservadora × 0,75, Desafiadora × 1,25) e lesão anterior reduz mais 20%. Para mudar os números, edite a linha do foco em `corre_plano_focos`: o app relê a tabela a cada 10 minutos, sem versão nova (valores fora de limites seguros são cortados no app). Sem conexão, vale a cópia em [focoPlano.ts](mobile/src/lib/focoPlano.ts).
+
+**Ritmos pelos treinos reais** ([condicionamento.ts](mobile/src/lib/condicionamento.ts)): com treinos de pelo menos 3 km nas últimas 6 semanas, o ritmo de prova atual sai do melhor deles pela fórmula de Riegel (T2 = T1 × (D2/D1)^1,06). O plano parte desse ritmo e evolui a cada bloco de 4 semanas até o ritmo final, sem passar da melhora segura do foco. Se a meta de tempo pedir mais do que isso, o plano mira uma meta intermediária e avisa. Com 3+ treinos nas últimas 3 semanas, o volume de partida é o real (média de km por semana). Treinos com distância estimada (sem GPS) não contam para o ritmo.
+
+**Ajuste semanal** (cartão **Foco do plano**, na aba Treino, só para o plano pessoal montado pelo app):
+- uma vez por semana (7 dias desde o último ajuste ou desde a anamnese), com treinos nas últimas 2 semanas, o plano se refaz sozinho de hoje em diante;
+- fez menos de 70% dos km planejados nas últimas 2 semanas → volume −10%; mais de 115% sem cansaço → +5%; sensação 1–2 de 5 nos últimos treinos → −10%;
+- os treinos já feitos (registro ou check) e os dias que passaram ficam; o motivo do ajuste aparece no cartão (`corre_training_plans.ajustado_em` e `ajuste_motivo`);
+- trocar o foco no cartão refaz as próximas semanas na hora; o app também **sugere o foco** (longão abaixo de 70% da prova → aumentar os km; volume constante e pace parado → baixar o pace);
+- "Ajustar agora pelos meus treinos" faz o ajuste na hora.
+
 ### 4. Início
+
 De cima para baixo:
 - **Acumulado de km no app**: tudo o que o corredor já correu com o Corre+, com treinos, tempo e pace médio. Filtros de período (7 dias, Mês, Ano, Tudo) e de tipo (Todos, Corridas livres, Treinos do plano).
 - A corrida (capa, contagem regressiva) e o **Treino de hoje** (ou o próximo).
@@ -167,8 +192,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 32. Cole `supabase/migrations/20261212000037_corre_treinos_catalogo_mais.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Amplia o catálogo de 39 para **116 treinos** e cria três filtros novos ligados à anamnese: `unidades` (quem prefere treinar por **tempo** ou por **distância**), `progressoes` (evolução **conservadora**, **equilibrada** ou **desafiadora**) e `frequencia_min` (treino só para quem corre pelo menos N dias por semana). Entram também pirâmides, escadas, tiros por tempo (1 a 5 min), tiros na pista (400, 800 e 1.600 m), km alternado, longão em dois ritmos, longões com caminhada (2+1 a 7+1) e novos fortalecimentos (glúteo e quadril, posterior, pés e tornozelos, mobilidade, pliometria, core avançado). Numa simulação com 34.992 combinações de respostas da anamnese, nenhuma ficou sem treino e saíram 1.392 conjuntos diferentes de opções.
 33. Cole `supabase/migrations/20261213000038_corre_entrar_corrida.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). O corredor **entra sozinho** na corrida que quiser, pela tela **Escolher corrida**: `corre_corridas_abertas` lista as corridas publicadas e abertas, e `corre_entrar_corrida` inscreve o corredor na distância escolhida, sem precisar do organizador.
 34. Cole `supabase/migrations/20261213000039_corre_excluir_conta.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_excluir_minha_conta`, usada em **Perfil → Excluir minha conta** (exigência das lojas): apaga os dados `corre_*` da pessoa e o login, **menos** quando o login também é usado pelo app Estoque (aí só os dados do Corre+ saem). Administradores gerais não podem se excluir.
+35. Cole `supabase/migrations/20261213000040_corre_plano_foco.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_plano_focos` (os números do plano para cada foco: pace, km ou completar), as colunas `ajustado_em` e `ajuste_motivo` em `corre_training_plans` e a função `corre_reajustar_plano_pessoal`, que refaz só as próximas semanas do plano pessoal (troca de foco e ajuste semanal), mantendo os treinos já feitos. Veja a seção "Foco do plano e ajuste semanal".
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0039 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0040 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 

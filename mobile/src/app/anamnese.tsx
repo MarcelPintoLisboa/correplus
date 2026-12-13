@@ -25,9 +25,11 @@ import {
   validate,
   type Answers,
 } from '@/lib/anamnese';
-import { formatDate, sessionTypeMeta } from '@/lib/format';
+import { formatDate, formatKm, formatPace, sessionTypeMeta } from '@/lib/format';
 import { generatePlan, type GeneratedPlan } from '@/lib/planGenerator';
 import { carregarCatalogo } from '@/lib/treinosCatalogo';
+import { api } from '@/lib/api';
+import { carregarFocos, FOCO_OPCOES, NOME_FOCO } from '@/lib/focoPlano';
 import { checkRaceAccess, type RaceAccess } from '@/lib/raceAccess';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
@@ -202,7 +204,13 @@ export default function AnamneseScreen() {
   async function salvarAutomatico() {
     if (!event) return;
     // treinos possíveis vêm do catálogo do banco (corre_treinos_catalogo)
-    const gen = generatePlan(respostasFinais(), event.event_date, new Date(), await carregarCatalogo());
+    // foco do corredor (tabela corre_plano_focos) e os treinos dele: ritmos e volume pelo que ele já corre
+    const [catalogo, focos, historico] = await Promise.all([
+      carregarCatalogo(),
+      carregarFocos(),
+      session ? api.workouts(session.user.id).catch(() => []) : Promise.resolve([]),
+    ]);
+    const gen = generatePlan(respostasFinais(), event.event_date, new Date(), catalogo, { focos, historico });
     const { error: e2 } = await supabase.rpc('corre_salvar_plano_pessoal', { p_event_id: event.id, p_plan: gen.plan, p_sessions: gen.sessions });
     if (e2) throw new Error(friendlyError(e2.message));
     setBusy(null);
@@ -267,7 +275,7 @@ export default function AnamneseScreen() {
   } else if (stage === 1) {
     content = (
       <>
-        <Title h="Seu objetivo" p="Quatro perguntas rápidas para montar o seu plano até o dia da prova." />
+        <Title h="Seu objetivo" p="Cinco perguntas rápidas para montar o seu plano até o dia da prova." />
         <Options k="distance" label="1 · Qual distância você vai correr?" values={OPT.distance} />
         {data.distance === 'Outra' ? <Sub><Field k="customDistance" label="Distância em km" numeric /></Sub> : null}
         <Options k="outcome" label="2 · Qual é a sua meta na prova?" values={OPT.outcome} />
@@ -281,6 +289,9 @@ export default function AnamneseScreen() {
         {data.experiencia && data.experiencia !== 'Nunca corri' ? (
           <Sub><Field k="weeklyKm" label="Quantos km por semana você corre hoje? (opcional)" numeric /></Sub>
         ) : null}
+        {/* foco do plano: muda o volume, os treinos de qualidade e como os ritmos evoluem */}
+        <Options k="foco" label="5 · O que você quer melhorar agora?" values={FOCO_OPCOES.map((o) => o.valor)} />
+        {data.foco ? <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: -10, marginBottom: 16 }}>{t(FOCO_OPCOES.find((o) => o.valor === data.foco)?.dica ?? '')}</Text> : null}
       </>
     );
   } else if (stage === 2) {
@@ -560,6 +571,24 @@ function PlanoPronto({ gen, prova, accent }: { gen: GeneratedPlan; prova: string
         <Numero valor={String(gen.plan.weeks)} rotulo={t('semanas')} cor={accent} />
         <Numero valor={String(treinos.length)} rotulo={t('treinos')} cor={accent} />
         <Numero valor={String(porSemana).replace('.', ',')} rotulo={t('por semana')} cor={accent} />
+      </View>
+
+      {/* foco do plano e os ritmos: o que muda o plano e de onde vieram os números */}
+      <View style={{ marginTop: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(accent, 0.45), backgroundColor: alpha(accent, 0.08), padding: 14, gap: 6 }}>
+        <Text style={{ color: colors.text, fontWeight: '900' }}>{t('Foco: {f}', { f: t(NOME_FOCO[gen.resumo.foco]) })}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 13 }}>
+          {t('Volume de {a} km por semana no começo, chegando a {b} km no pico.', { a: formatKm(gen.resumo.kmSemanaInicio, 0), b: formatKm(gen.resumo.kmSemanaPico, 0) })}
+        </Text>
+        {gen.resumo.comHistorico ? (
+          <Text style={{ color: colors.textMuted, fontSize: 13 }}>
+            {t('Ritmo de prova calculado pelos seus treinos: {a}/km agora, mirando {b}/km no dia da prova.', { a: formatPace(gen.resumo.paceInicio), b: formatPace(gen.resumo.paceFim) })}
+          </Text>
+        ) : null}
+        {gen.resumo.metaAjustada ? (
+          <Text style={{ color: colors.warning, fontSize: 13, fontWeight: '700' }}>
+            {t('Sua meta de tempo pede mais do que é seguro até a prova. O plano mira uma meta intermediária; a cada semana ele se ajusta pelo que você correr.')}
+          </Text>
+        ) : null}
       </View>
 
       {/* variedade: os tipos de treino que vêm pela frente */}

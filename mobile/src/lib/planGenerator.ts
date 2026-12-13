@@ -12,9 +12,11 @@
 import { t } from '@/i18n';
 
 import { DAY_JS, diasDoCorredor, list, targetKm, type Answers } from './anamnese';
+import { ritmoAtual, volumeRecente } from './condicionamento';
+import { focoDe, NOME_FOCO, parametrosDoFoco, type Foco, type ParametrosFoco } from './focoPlano';
 import { formatKm, formatPace } from './format';
 import { CATALOGO_PADRAO, num as parametro, opcoes, type PerfilTreino, type TreinoCatalogo } from './treinosCatalogo';
-import type { RunnerLevel, SessionStep, SessionType } from './types';
+import type { RunnerLevel, SessionStep, SessionType, Workout } from './types';
 
 export interface GeneratedSession {
   week: number;
@@ -34,6 +36,31 @@ export interface GeneratedSession {
 export interface GeneratedPlan {
   plan: { name: string; description: string; level: RunnerLevel; weeks: number };
   sessions: GeneratedSession[];
+  /** o que decidiu o plano (para mostrar ao corredor) */
+  resumo: ResumoPlano;
+}
+
+export interface ResumoPlano {
+  foco: Foco;
+  /** ritmo de prova no começo e no fim do plano (s/km) */
+  paceInicio: number;
+  paceFim: number;
+  /** os ritmos vieram dos treinos registrados (e não só da anamnese) */
+  comHistorico: boolean;
+  /** a meta de tempo pedia mais do que é seguro no prazo: o plano mira uma meta intermediária */
+  metaAjustada: boolean;
+  kmSemanaInicio: number;
+  kmSemanaPico: number;
+}
+
+/** o que, além da anamnese, ajusta o plano */
+export interface OpcoesPlano {
+  /** parâmetros de cada foco (tabela corre_plano_focos) */
+  focos?: ParametrosFoco[];
+  /** treinos do corredor: ritmo atual, volume recente e maior treino */
+  historico?: readonly Workout[];
+  /** multiplica o volume de partida (ajuste semanal: cumprimento e cansaço) */
+  fatorVolume?: number;
 }
 
 /** fase do ciclo de treino */
@@ -54,8 +81,13 @@ function parseHms(v: string) {
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
 }
 
-export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), catalogo: TreinoCatalogo[] = CATALOGO_PADRAO): GeneratedPlan {
+export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), catalogo: TreinoCatalogo[] = CATALOGO_PADRAO, extra: OpcoesPlano = {}): GeneratedPlan {
   const dist = targetKm(a);
+  // foco do corredor (baixar o pace, aumentar os km ou completar bem) e os números dele
+  const foco = focoDe(a);
+  const pf = parametrosDoFoco(foco, extra.focos);
+  const historico = extra.historico ?? [];
+  const recente = volumeRecente(historico, now.getTime());
   const freq = clamp(Number(s(a.frequency)) || 3, 1, 7);
   // dias: os informados (anamneses antigas) ou os padrão para a frequência (a anamnese só pergunta quantas vezes)
   const semDias = !list(a.days).some((d) => d in DAY_JS);
@@ -64,11 +96,14 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), 
   const minutesOf = (d: string) => num(a['minutes' + d]) || (d === longDay ? 240 : 90);
   const byTime = a.unit === 'Tempo';
   const treadmill = a.surface === 'Esteira' || a.surface === 'Misto';
-  const growth = (a.progression === 'Conservadora' ? 0.07 : a.progression === 'Desafiadora' ? 0.13 : 0.1) * (a.injury === 'Sim' ? 0.8 : 1);
+  // crescimento do volume: o do foco, ajustado pela preferência de progressão e por lesão anterior
+  const growth = pf.crescimento * (a.progression === 'Conservadora' ? 0.75 : a.progression === 'Desafiadora' ? 1.25 : 1) * (a.injury === 'Sim' ? 0.8 : 1);
 
   // ------------------------------------------------ ponto de partida
   let baseWeeklyKm: number;
-  if (num(a.weeklyKm) > 0) baseWeeklyKm = num(a.weeklyKm);
+  // com treinos registrados nas últimas semanas: parte do volume real (mais fiel que a anamnese)
+  if (recente.confiavel) baseWeeklyKm = recente.kmSemana;
+  else if (num(a.weeklyKm) > 0) baseWeeklyKm = num(a.weeklyKm);
   else if (num(a.sessions) > 0) baseWeeklyKm = num(a.sessions) * 4;
   else {
     const byCont: Record<string, number> = { 'Ainda não consigo': 0, 'Até 10 min': 3, 'Mais de 10 até 30 min': 9, 'Mais de 30 até 60 min': 18, 'Mais de 60 min': 28 };
@@ -76,7 +111,9 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), 
     const byLevel: Record<string, number> = { Iniciante: 6, Intermediário: 18, Avançado: 32 };
     baseWeeklyKm = byCont[s(a.continuous)] ?? byRecent[s(a.recent)] ?? byLevel[s(a.level)] ?? 6;
   }
-  const longestKnown = num(a.longest);
+  // ajuste semanal: menos volume se a pessoa não deu conta ou está cansada, um pouco mais se sobrou
+  baseWeeklyKm *= Math.min(1.1, Math.max(0.7, extra.fatorVolume ?? 1));
+  const longestKnown = Math.max(num(a.longest), recente.maisLongo);
 
   const level: RunnerLevel =
     a.level === 'Avançado' ? 'advanced' : a.level === 'Intermediário' ? 'intermediate' : a.level === 'Iniciante' ? 'beginner'
@@ -88,13 +125,42 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), 
 
   // ------------------------------------------------ ritmos (s/km)
   const target = a.outcome === 'Atingir um tempo específico' ? parseHms(s(a.targetTime)) : 0;
-  let easy: number;
-  if (target > 0) easy = (target / dist) * 1.22;
-  else easy = level === 'advanced' ? 330 : level === 'intermediate' ? 380 : 450;
-  easy = clamp(easy, 270, 600);
-  const racePace = target > 0 ? target / dist : easy / 1.12;
-  const tempoPace = Math.min(racePace + 12, easy * 0.92);
-  const intervalPace = Math.min(racePace - 8, easy * 0.85);
+  // sem treinos registrados: ritmos pela meta de tempo ou pelo nível (como sempre foi)
+  const easy0 = clamp(target > 0 ? (target / dist) * 1.22 : level === 'advanced' ? 330 : level === 'intermediate' ? 380 : 450, 270, 600);
+  const race0 = target > 0 ? target / dist : easy0 / 1.12;
+  /** leve ÷ ritmo de prova */
+  const kLeve = target > 0 ? 1.22 : 1.12;
+  // com treinos registrados: parte do ritmo real e evolui até o ritmo final, sem passar do que é seguro no prazo
+  const atual = ritmoAtual(historico, dist, now.getTime());
+  const semanasAteProva = clamp(Math.floor((new Date(raceDateIso).getTime() - now.getTime()) / 86_400_000 / 7), 1, 24);
+  const melhoraPossivel = Math.min(pf.melhora_max, pf.melhora_bloco * Math.max(1, semanasAteProva / 4));
+  let paceInicio = race0;
+  let paceFim = race0;
+  let metaAjustada = false;
+  if (atual) {
+    const possivel = atual.pace * (1 - melhoraPossivel);
+    const meta = target > 0 ? target / dist : 0;
+    if (meta > 0 && meta < possivel) {
+      // meta mais rápida do que dá para alcançar com segurança: mira uma meta intermediária
+      paceFim = possivel;
+      metaAjustada = true;
+    } else paceFim = meta > 0 ? meta : possivel;
+    paceInicio = Math.max(atual.pace, paceFim);
+  }
+  // ritmos da semana (mudam a cada bloco de 4 semanas, do ritmo atual até o final)
+  let easy = easy0;
+  let racePace = race0;
+  let tempoPace = Math.min(race0 + 12, easy0 * 0.92);
+  let intervalPace = Math.min(race0 - 8, easy0 * 0.85);
+  function ritmosDaSemana(w: number, total: number) {
+    const blocos = Math.max(1, Math.ceil(total / 4) - 1);
+    const frac = w >= total ? 1 : Math.min(1, Math.floor((w - 1) / 4) / blocos);
+    racePace = paceInicio + (paceFim - paceInicio) * frac;
+    easy = atual ? clamp(racePace * 1.2, 270, 600) : clamp(racePace * kLeve, 270, 600);
+    tempoPace = Math.min(racePace + 12, easy * 0.92);
+    intervalPace = Math.min(racePace - 8, easy * 0.85);
+  }
+  ritmosDaSemana(1, semanasAteProva);
 
   // ------------------------------------------------ semanas e dias
   const race = new Date(raceDateIso);
@@ -113,12 +179,10 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), 
   };
   const trainDays = longDay ? [longDay, ...pickN(others, freq - 1)] : pickN(chosenDays, freq);
   // ------------------------------------------------ perfil (o que muda a ESCOLHA dos treinos)
-  const goal = s(a.goal);
-  const target0 = a.outcome === 'Atingir um tempo específico';
-  /** quer baixar o tempo */
-  const speedGoal = goal === 'Melhorar meu tempo' || target0;
+  /** quer baixar o pace (foco escolhido; anamneses antigas: objetivo ou meta de tempo) */
+  const speedGoal = foco === 'tempo';
   /** quer ir mais longe */
-  const distGoal = goal === 'Aumentar distância';
+  const distGoal = foco === 'distancia';
   /** quer completar / começar: qualidade leve, sem tiros duros */
   const finishGoal = !speedGoal && !distGoal;
   const surface = s(a.surface);
@@ -130,7 +194,11 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), 
     ? 0
     : freq === 2
       ? (finishGoal ? 0 : 1)
-      : speedGoal && level !== 'beginner' && freq >= 5 && !injuryHistory ? 2 : level === 'advanced' && freq >= 5 && !injuryHistory ? 2 : 1;
+      : Math.min(
+          pf.qualidade_max,
+          // foco em pace: 2 treinos de qualidade já a partir de 4 corridas por semana
+          speedGoal && level !== 'beginner' && freq >= 4 && !injuryHistory ? 2 : level === 'advanced' && freq >= 5 && !injuryHistory ? 2 : 1,
+        );
 
   // ------------------------------------------------ volume alvo no pico
   const peakTable: Record<number, number> = { 5: 20, 10: 30, 15: 36, 21.1: 44, 42.2: 60 };
@@ -139,8 +207,8 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), 
   const levelF = level === 'advanced' ? 1.3 : level === 'intermediate' ? 1 : 0.72;
   const weeklyMinutes = trainDays.reduce((acc, d) => acc + minutesOf(d), 0);
   const capByTime = (weeklyMinutes * 60 * 0.92) / easy;
-  const peak = Math.max(baseWeeklyKm, Math.min(peakTable[nearest] * levelF * (dist / nearest) ** 0.5, capByTime));
-  const longCap = dist <= 10 ? dist * 1.25 + 2 : dist <= 21.1 ? 19 : 32;
+  const peak = Math.max(baseWeeklyKm, Math.min(peakTable[nearest] * levelF * (dist / nearest) ** 0.5 * pf.pico_fator, capByTime));
+  const longCap = (dist <= 10 ? dist * 1.25 + 2 : dist <= 21.1 ? 19 : 32) * pf.longao_teto_fator;
 
   const warmupTxt = t('10 min de trote bem leve + mobilidade dinâmica + 3 acelerações progressivas de 80 m.');
   const treadmillTxt = treadmill ? t('Na esteira, use 1% de inclinação. As velocidades em km/h aparecem na aba Esteira.') : null;
@@ -150,6 +218,8 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), 
   const startVol = vol;
 
   for (let w = 1; w <= weeks; w++) {
+    // ritmos desta semana (evoluem por bloco de 4 semanas até o ritmo final)
+    ritmosDaSemana(w, weeks);
     const fromEnd = weeks - w; // 0 = semana da prova
     const isRaceWeek = fromEnd === 0;
     const isTaper = fromEnd === 1 && weeks >= 6;
@@ -206,11 +276,11 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), 
       ? trainDays.filter((d) => dowOf(d) <= 5).sort((x, y) => dowOf(x) - dowOf(y)).slice(0, 2)
       : trainDays;
     // longão: parte do maior treino que a pessoa já faz (sem passar de metade do volume da semana)
-    let longKm = raceDay ? 0 : Math.min(longCap, Math.max(weekVol * (freq <= 3 ? 0.42 : 0.33), longestKnown * 0.85 * (weekVol / startVol)), weekVol * 0.5 + 2);
+    let longKm = raceDay ? 0 : Math.min(longCap, Math.max(weekVol * (freq <= 3 ? pf.longao_frac_poucos : pf.longao_frac), longestKnown * 0.85 * (weekVol / startVol)), weekVol * 0.5 + 2);
     longKm = Math.min(longKm, (minutesOf(longDay) * 60) / (easy + 15));
     const qualityDays = raceDay ? [] : dayList.filter((d) => d !== longDay).slice(0, qualityCount);
     const easyDays = dayList.filter((d) => d !== longDay && !qualityDays.includes(d));
-    const qualityKm = qualityDays.length ? Math.max(3, weekVol * 0.2) : 0;
+    const qualityKm = qualityDays.length ? Math.max(3, weekVol * pf.qualidade_frac) : 0;
     const restKm = Math.max(0, weekVol - longKm - qualityKm * qualityDays.length);
     const easyKmEach = easyDays.length ? Math.max(2, restKm / easyDays.length) : 0;
 
@@ -616,13 +686,26 @@ export function generatePlan(a: Answers, raceDateIso: string, now = new Date(), 
   });
 
   const goalTxt = target > 0 ? t('meta de {t}', { t: s(a.targetTime) }) : t(s(a.outcome) || 'Completar').toLowerCase();
+  const focoTxt = t('Foco: {f}.', { f: t(NOME_FOCO[foco]).toLowerCase() });
+  const ritmoTxt = atual
+    ? ' ' + t('Ritmos calculados pelos seus treinos: prova a {a}/km agora, mirando {b}/km.', { a: pace(paceInicio), b: pace(paceFim) })
+    : '';
   return {
     plan: {
       name: t('Meu plano · {km}', { km: kmLabel(dist) }),
-      description: t('Plano pessoal de {w} semanas, {f}x por semana, montado a partir da sua anamnese ({goal}).', { w: weeks, f: trainDays.length, goal: goalTxt }),
+      description: t('Plano pessoal de {w} semanas, {f}x por semana, montado a partir da sua anamnese ({goal}).', { w: weeks, f: trainDays.length, goal: goalTxt }) + ' ' + focoTxt + ritmoTxt,
       level,
       weeks,
     },
     sessions: unique.sort((x, y) => x.week - y.week || x.day_of_week - y.day_of_week),
+    resumo: {
+      foco,
+      paceInicio,
+      paceFim,
+      comHistorico: !!atual,
+      metaAjustada,
+      kmSemanaInicio: r1(startVol),
+      kmSemanaPico: r1(peak),
+    },
   };
 }
