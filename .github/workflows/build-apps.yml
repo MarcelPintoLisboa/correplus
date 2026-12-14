@@ -158,8 +158,9 @@ jobs:
     name: iOS (IPA)
     needs: versao
     if: needs.versao.outputs.gerar == 'true'
-    # macos-15 fixo: em 12/2026 o GitHub deixou de entregar a macos-latest ("job was not acquired by Runner") duas vezes seguidas
-    runs-on: macos-15
+    # macos-26 (Xcode 26.6): o Expo 58 nao compila no Xcode <= 26.3 da macos-15 (erro Swift "sending ... risks causing data races").
+    # Nome fixo em vez de macos-latest, que em 12/2026 o GitHub nao entregou duas vezes ("job was not acquired by Runner")
+    runs-on: macos-26
     timeout-minutes: 120
     env:
       P12_B64: ${{ secrets.IOS_P12_BASE64 }}
