@@ -320,6 +320,20 @@ Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`
 - **Remover** (lixeira em **Controle de acesso**, com a confirmação "…não volta sozinho") tira a pessoa do Corre+ de vez. Se o login é só do Corre+, ele é apagado junto e a pessoa só volta fazendo o **cadastro completo** de novo. Se o login é usado por outro sistema do projeto e precisa ficar, a pessoa vai para `corre_usuarios_removidos`: ao tentar entrar, a tela de login mostra "Seu acesso ao Corre+ foi removido. Para voltar, peça para a organização da corrida cadastrar você de novo." e nada é recriado. Um administrador cadastrar o e-mail de novo (Controle de acesso ou planilha) libera a entrada. O mesmo vale para **Perfil → Excluir minha conta**.
 - Só administradores organizam corridas. Corredores veem apenas a área do corredor e o mural da corrida em que estão inscritos.
 
+### Teste de carga (muitos corredores ao mesmo tempo)
+O script [supabase/teste-carga/carga.mjs](supabase/teste-carga/carga.mjs) simula o pico do pós-prova: cada corredor de teste abre o app (Início e Treino), salva a corrida da prova, abre o Ranking da prova e o Mural, curte e posta, com pausas como as de uma pessoa. No fim mostra, por operação, quantos pedidos, o tempo de resposta (p50, p95, p99) e os erros, e salva o resultado num JSON.
+
+**Rode só num projeto de teste** (cópia do banco); no de produção, que é dividido com outros apps, o script se recusa. As chaves vêm do token pessoal (`~/.supabase-pat`) e não aparecem na tela.
+
+```bash
+node supabase/teste-carga/carga.mjs instalar --projeto <ref de teste>          # migrations 0001–0015 e 0019 em diante
+node supabase/teste-carga/carga.mjs preparar --projeto <ref de teste> --usuarios 700
+node supabase/teste-carga/carga.mjs rodar    --projeto <ref de teste> --usuarios 700 --minutos 10 --subida 2
+node supabase/teste-carga/carga.mjs limpar   --projeto <ref de teste>
+```
+
+Use no projeto de teste o mesmo tamanho de servidor (compute) da produção, para o resultado valer. Como referência, uma tela abre bem com p95 abaixo de 1 s e erros perto de 0%.
+
 ## 2. Rodar o app
 
 ```bash
