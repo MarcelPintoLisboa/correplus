@@ -50,7 +50,16 @@ interface Corrida {
   metrosFim: number;
   /** corrida livre: quantos avisos de distância já foram dados (a cada N metros) */
   marco: number;
+  /** treino do plano: quantas mensagens de incentivo (metade, 3/4, reta final) já foram faladas */
+  motivacao: number;
 }
+
+/** incentivo pela voz conforme o treino planejado chega perto do fim (fração do treino inteiro) */
+const MOTIVACAO: { em: number; frases: () => string[] }[] = [
+  { em: 0.5, frases: () => [t('Metade do treino feita! Segue firme.'), t('Já passou da metade do treino. Muito bem, continua assim!')] },
+  { em: 0.75, frases: () => [t('Vamos mais um pouco, que já está chegando!'), t('Três quartos do treino feitos. Mantém o ritmo, falta pouco!')] },
+  { em: 0.9, frases: () => [t('Reta final! Você consegue, já está chegando!'), t('Falta muito pouco. Capricha, que o fim está logo ali!')] },
+];
 /** de onde veio a distância do treino */
 type OrigemKm = 'gps' | 'plano' | 'estimado';
 
@@ -64,7 +73,7 @@ function calcularPaceHabitual(workouts: readonly Workout[]) {
   return paces.length ? paces[Math.floor(paces.length / 2)] : 420;
 }
 
-const novaCorrida = (): Corrida => ({ base: 0, desde: Date.now(), idx: 0, inicioBloco: 0, inicioMetros: 0, avisos: new Set(), cinco: 0, km: 0, kmEm: 0, fim: 0, metrosFim: 0, marco: 0 });
+const novaCorrida = (): Corrida => ({ base: 0, desde: Date.now(), idx: 0, inicioBloco: 0, inicioMetros: 0, avisos: new Set(), cinco: 0, km: 0, kmEm: 0, fim: 0, metrosFim: 0, marco: 0, motivacao: 0 });
 
 /** corrida livre: de quantos em quantos metros a voz avisa a distância (0 = só a cada km) */
 const AVISO_OPCOES = [100, 200, 500, 0] as const;
@@ -287,6 +296,19 @@ function TreinoGuiado() {
           aviso('metade', b.segundos >= 360 && dentro >= b.segundos / 2 && dentro < b.segundos / 2 + 5, () => t('Metade da etapa. Faltam {t}.', { t: falaTempo(resta) }));
           aviso('1min', b.segundos >= 180 && resta <= 60 && resta > 55, () => t('Falta 1 minuto.'));
           aviso('10s', b.segundos >= 40 && resta <= 10 && resta > 7, () => (prox ? t('Em 10 segundos: {p}.', { p: falaProximo(prox, comGps()) }) : t('Últimos 10 segundos!')));
+        }
+        // treino do plano (10 min ou mais): incentivo na metade, nos 3/4 e na reta final do treino inteiro
+        if (!livre && total >= 600) {
+          const fracao = porDistancia(b, g, dentro) ? (g.metros - st.inicioMetros) / (b.distancia_km! * 1000) : dentro / b.segundos;
+          const feitoGeral = blocos.slice(0, st.idx).reduce((a, x) => a + x.segundos, 0) + b.segundos * Math.min(1, Math.max(0, fracao));
+          let marco = 0;
+          while (marco < MOTIVACAO.length && feitoGeral / total >= MOTIVACAO[marco].em) marco++;
+          if (marco > st.motivacao) {
+            // passou de mais de um marco de uma vez (ex.: voltou da pausa): fala só o mais recente
+            st.motivacao = marco;
+            const frases = MOTIVACAO[marco - 1].frases();
+            falar(frases[Math.floor(Math.random() * frases.length)]);
+          }
         }
         // a cada quilômetro do GPS: tempo do último km
         const km = Math.floor(g.metros / 1000);
@@ -682,7 +704,7 @@ function TreinoGuiado() {
             <View style={{ flexDirection: 'row', gap: 10, backgroundColor: alpha(colors.cyan, 0.08), borderRadius: radius.md, padding: 12, marginBottom: 12 }}>
               <Ionicons name="headset" size={20} color={colors.cyan} />
               <Muted style={{ flex: 1, fontSize: 11 }}>
-                {t('Coloque o fone e aumente o volume. A voz avisa cada etapa, o ritmo, a metade, o fim da etapa e o que vem depois.')}
+                {t('Coloque o fone e aumente o volume. A voz avisa cada etapa, o ritmo, a metade, o fim da etapa e o que vem depois, e te incentiva na reta final.')}
               </Muted>
             </View>
             {Platform.OS !== 'web' ? (

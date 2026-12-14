@@ -1462,8 +1462,14 @@ export const en: Record<string, string> = {
   'Treino concluído! Parabéns. Tempo total: {t}.': 'Workout complete! Well done. Total time: {t}.',
   'Treino encerrado. Tempo total: {t}.': 'Workout finished. Total time: {t}.',
   // treino guiado: GPS
-  'Coloque o fone e aumente o volume. A voz avisa cada etapa, o ritmo, a metade, o fim da etapa e o que vem depois.':
-    'Put on your earphones and turn up the volume. The voice announces each step, the pace, the halfway point, the end of the step and what comes next.',
+  'Coloque o fone e aumente o volume. A voz avisa cada etapa, o ritmo, a metade, o fim da etapa e o que vem depois, e te incentiva na reta final.':
+    'Put on your earphones and turn up the volume. The voice announces each step, the pace, the halfway point, the end of the step and what comes next, and cheers you on in the final stretch.',
+  'Metade do treino feita! Segue firme.': 'Halfway through the workout! Keep it up.',
+  'Já passou da metade do treino. Muito bem, continua assim!': "You're past halfway. Great job, keep going!",
+  'Vamos mais um pouco, que já está chegando!': "Just a little more, you're almost there!",
+  'Três quartos do treino feitos. Mantém o ritmo, falta pouco!': 'Three quarters done. Hold the pace, not much left!',
+  'Reta final! Você consegue, já está chegando!': "Final stretch! You've got this, almost there!",
+  'Falta muito pouco. Capricha, que o fim está logo ali!': 'Very little left. Give it your best, the finish is right there!',
   'Medir a distância pelo GPS': 'Measure distance with GPS',
   'As etapas por distância terminam quando você completar a distância. Funciona com o celular bloqueado no bolso.':
     'Distance steps end when you complete the distance. Works with your phone locked in your pocket.',
