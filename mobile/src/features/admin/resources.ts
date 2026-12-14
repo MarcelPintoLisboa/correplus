@@ -59,6 +59,36 @@ export const resources: Record<string, Resource> = {
     display: (r) => ({ title: r.title, subtitle: `${r.published ? '' : `🔒 ${t('Rascunho')} · `}${formatDateTime(r.published_at)}`, image: r.image_url, badge: r.pinned ? '📌' : undefined }),
   },
 
+  // aviso geral da corrida: aparece no topo do Início de todos os corredores associados
+  informacoes: {
+    key: 'informacoes',
+    table: 'corre_informacoes',
+    title: 'Informações para os corredores',
+    icon: 'information-circle',
+    description: 'Aviso geral que aparece no Início de todos os corredores da corrida',
+    parentKey: 'event_id',
+    order: [{ column: 'criado_em', ascending: false }],
+    fields: [
+      { key: 'titulo', label: 'Título', type: 'text', required: true, placeholder: 'Ex.: Retirada do kit no sábado' },
+      { key: 'mensagem', label: 'Mensagem', type: 'multiline' },
+      { key: 'imagem_url', label: 'Imagem', type: 'image', aspect: [16, 9] },
+      { key: 'link_rotulo', label: 'Texto do botão', type: 'text', placeholder: 'Saiba mais' },
+      { key: 'link_url', label: 'Link do botão', type: 'url' },
+      { key: 'importante', label: 'Importante (destaque em amarelo, sempre no topo)', type: 'bool' },
+      { key: 'mostrar_ate', label: 'Mostrar até', timeLabel: 'Hora', type: 'datetime', help: 'Depois dessa data o aviso some do Início. Vazio = até você desativar.' },
+      { key: 'ativo', label: 'Aparecendo no Início', type: 'bool', default: true },
+    ],
+    display: (r) => ({
+      title: r.titulo,
+      subtitle: [
+        r.ativo && (!r.mostrar_ate || new Date(r.mostrar_ate) > new Date()) ? t('No Início dos corredores') : t('Fora do Início'),
+        r.mostrar_ate ? `${t('até')} ${formatDateTime(r.mostrar_ate)}` : '',
+      ].filter(Boolean).join(' · '),
+      image: r.imagem_url,
+      badge: r.importante ? '⚠️' : undefined,
+    }),
+  },
+
   sponsors: {
     key: 'sponsors',
     table: 'corre_sponsors',

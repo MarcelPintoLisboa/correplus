@@ -66,7 +66,7 @@ flowchart LR
 
 | Onde | O que o corredor faz |
 |---|---|
-| **Início** | vê o acumulado de km, a contagem até a prova, o treino de hoje e começa a corrida livre |
+| **Início** | lê as **informações da corrida** no topo, vê o acumulado de km, a contagem até a prova, o treino de hoje e começa a corrida livre |
 | **Treino** | vê o plano semana a semana, marca os treinos feitos (✓) e troca o foco do plano |
 | **Evolução** | começa uma corrida, vê gráficos, histórico, melhores marcas, e apaga ou publica uma corrida |
 | **Mural** | posta, curte e comenta só entre os corredores da mesma corrida |
@@ -118,6 +118,7 @@ A preferência de progressão multiplica o crescimento (Conservadora × 0,75, De
 ### 4. Início
 
 De cima para baixo:
+- **Informações da corrida**: os avisos gerais que o organizador mandou (passo 10) aparecem em destaque no topo, para todos os corredores associados àquela corrida. Os **importantes** vêm em amarelo e primeiro. Cada aviso tem título, mensagem (texto longo abre em **Ver mais**), imagem e botão de link opcionais, e some sozinho na data **Mostrar até**. Quem está em mais de uma corrida vê o nome da corrida em cada aviso.
 - **Acumulado de km no app**: tudo o que o corredor já correu com o Corre+, com treinos, tempo e pace médio. Filtros de período (7 dias, Mês, Ano, Tudo) e de tipo (Todos, Corridas livres, Treinos do plano).
 - A corrida (capa, contagem regressiva) e o **Treino de hoje** (ou o próximo).
 - **Corrida livre** e o link **Histórico das corridas livres**.
@@ -174,6 +175,8 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do
 
 ### 10. Administrador
 Aba **Admin** (só administradores): corridas, distâncias, planos, corredores e anamneses, patrocinadores, publicações, dicas, verificação da corrida e controle de acesso. A **foto do perfil** aparece no topo da Administração (toque para abrir o Perfil), no menu lateral do computador e na lista **Corredores da corrida**.
+
+**Informações para os corredores** (Admin → corrida → **Informações para os corredores**): toque em **+**, escreva o **Título** e a **Mensagem** e, se quiser, uma **Imagem**, o **Texto do botão** e o **Link do botão**. Marque **Importante** para o destaque em amarelo e escolha **Mostrar até** (vazio = até desativar). Ao salvar, o aviso aparece no topo do Início de todos os corredores associados àquela corrida. Para tirar antes, desligue **Aparecendo no Início** ou apague. A lista mostra se cada aviso está **No Início dos corredores** ou **Fora do Início**.
 
 **Importar corredores** (Admin → **Importar corredores**, ou o link **Importar corredores de uma planilha** em **Corredores da corrida**):
 1. Monte a planilha com as colunas **Nome, E-mail, Telefone, Instagram, Corrida** e, se quiser, **Distância** (a 1ª linha é o cabeçalho; **Copiar modelo da planilha** dá o modelo).
@@ -255,8 +258,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 36. Cole `supabase/migrations/20261213000041_corre_km_tres_casas.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). A distância do treino (`corre_workouts.distance_km`) e a do post do mural (`corre_community_posts.workout_km`) passam a guardar 3 casas (metros). O `avg_pace_seconds`, que é calculado, sai e volta com a mesma fórmula.
 37. Cole `supabase/migrations/20261213000042_corre_post_layout.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_workouts.post_layout` (jsonb), que guarda o enquadramento da foto e a posição e o tamanho do mapa na arte do post. Assim o post abre do jeito que a pessoa deixou.
 38. Cole `supabase/migrations/20261214000043_corre_importar_corredores.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Prepara a **importação de corredores por planilha** e a **desativação automática** dos importados: `corre_events.dias_desativar_importados` (dias depois da corrida; vazio = nunca), `corre_usuarios.importado_em` e `desativado_auto_em`, `corre_registrations.importado_em`; a função `corre_desativar_importados_vencidos`, chamada pelo job de hora em hora (`corre_fechar_corridas_vencidas`); e `corre_associar_corredor` passa a reativar quem foi desativado automaticamente. Depois, publique de novo a função `st-boas-vindas` (agora com `index.ts`, `template.ts` e `xlsx.ts`).
+39. Cole `supabase/migrations/20261214000044_corre_informacoes.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_informacoes`, os avisos gerais da corrida (**Informações para os corredores**) que aparecem no topo do Início. Quem lê: os corredores inscritos na corrida (só os avisos ativos e dentro do **Mostrar até**) e quem gerencia a corrida; quem escreve: só quem gerencia.
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0043 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0044 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 

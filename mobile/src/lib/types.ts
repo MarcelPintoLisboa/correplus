@@ -225,6 +225,21 @@ export interface Post {
   published_at: string;
 }
 
+/** aviso geral da corrida (corre_informacoes): aparece no topo do Início dos corredores associados */
+export interface Informacao {
+  id: string;
+  event_id: string;
+  titulo: string;
+  mensagem: string | null;
+  imagem_url: string | null;
+  link_rotulo: string | null;
+  link_url: string | null;
+  importante: boolean;
+  ativo: boolean;
+  mostrar_ate: string | null;
+  criado_em: string;
+}
+
 export interface Lead {
   id: string;
   event_id: string | null;

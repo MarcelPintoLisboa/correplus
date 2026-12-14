@@ -6,6 +6,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { AnamneseDestaque } from '@/components/AnamneseObrigatoria';
 import { ProgressRing } from '@/components/charts';
+import { InformacoesCorrida } from '@/components/InformacoesCorrida';
 import { KmNoApp } from '@/components/KmNoApp';
 import { NovaVersao } from '@/components/NovaVersao';
 import { RaceOnboarding } from '@/components/RaceOnboarding';
@@ -80,6 +81,7 @@ export default function HomeScreen() {
     return (
       <Screen refreshing={false} onRefresh={() => reload()}>
         {header}
+        <InformacoesCorrida registrations={registrations} />
         <NovaVersao />
         <KmNoApp workouts={training.workouts} accent={accent} accent2={accent2} />
         {registrations.length > 1 ? <MyRaces registrations={registrations} activeId={active.event_id} /> : null}
@@ -107,6 +109,8 @@ export default function HomeScreen() {
         updates.refresh();
       }}>
       {header}
+      {/* informações gerais que o gestor mandou para os corredores da corrida */}
+      <InformacoesCorrida registrations={registrations} />
       <NovaVersao />
       <KmNoApp workouts={training.workouts} accent={accent} accent2={accent2} />
 
