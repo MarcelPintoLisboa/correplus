@@ -2,7 +2,7 @@
 
 App para organizadores de corrida e participantes, feito com **Expo (React Native)** e **Supabase**.
 
-Passo a passo de como o corredor usa o app, tela por tela: [docs/JORNADA-DO-CORREDOR.md](docs/JORNADA-DO-CORREDOR.md).
+O [fluxo de uso do app](#fluxo-de-uso-do-app) está logo abaixo. O passo a passo técnico, tela por tela e com os arquivos de cada uma, fica em [docs/JORNADA-DO-CORREDOR.md](docs/JORNADA-DO-CORREDOR.md). Para mudar o app e gerar versões, veja o [fluxo de trabalho](#fluxo-de-trabalho-mudança--versão-nova).
 
 | Corredor | Administrador (organiza as corridas) |
 |---|---|
@@ -14,59 +14,61 @@ Passo a passo de como o corredor usa o app, tela por tela: [docs/JORNADA-DO-CORR
 | **Post para o Instagram** com o mapa do percurso, km, tempo, pace e melhor km | Publicações (avisos, notícias, promoções), dicas e nutrição |
 | **Mural** interno da corrida (texto, foto, treino, curtidas) e ranking | Inscritos e nº de peito · CRM de leads |
 
-## Fluxo de trabalho (mudança → versão nova)
+## Fluxo de uso do app
 
-Como uma mudança sai do código e chega no celular dos corredores:
-
-```mermaid
-flowchart LR
-  A[Mudança no app<br/>mobile/src] --> C[tsc e lint<br/>em mobile/]
-  M[Mudança no banco<br/>migration corre_*] --> N[Rodar o SQL<br/>no Supabase] --> C
-  C --> D[Commit no main]
-  D --> E{Gerar versão?}
-  E -- não --> F[Fica no main<br/>entra na próxima versão]
-  E -- sim --> G[Subir a versão<br/>app.json + desktop/package.json]
-  G --> H[Push no main]
-  H --> I[Gerar instaladores<br/>Android · iOS · Windows]
-  I --> J[Release vX.Y.Z<br/>APK · IPA · .exe]
-  J --> K[Aviso de nova versão<br/>no Início do app]
-```
-
-1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
-2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0042). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
-3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
-4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
-5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**
-6. **Build em andamento**: um push com versão nova **cancela** o build que ainda estiver rodando (só o mais novo conta). A versão nova já leva tudo, então não se perde nada, mas a anterior fica sem Release.
-7. **Acompanhar**: a página *Actions → Gerar instaladores* mostra o andamento; os arquivos saem em *Releases → vX.Y.Z*. Um build leva uns 25 a 30 minutos (Android ~13, iOS ~17, Windows ~3, em paralelo).
-8. **Chegar ao corredor**: o Início avisa da versão nova (componente `NovaVersao`). No Android, o APK novo instala por cima do anterior.
-9. **README**: recurso novo ou mudança de comportamento entra no "Fluxo do app" abaixo e, se mudar a jornada, em [docs/JORNADA-DO-CORREDOR.md](docs/JORNADA-DO-CORREDOR.md).
-
-## Fluxo do app
+O caminho do corredor, da instalação ao post do treino. O detalhe de cada etapa vem logo abaixo (1 a 10).
 
 ```mermaid
 flowchart TD
-  A[Abrir o app] --> B{Tem conta?}
-  B -- não --> C[Cadastro] --> D
-  B -- sim --> D[Login]
-  D --> E[Início]
+  A[Instalar e abrir o app] --> B{Tem conta?}
+  B -- não --> C[Cadastro<br/>e-mail e senha] --> E
+  B -- sim --> D[Login] --> E[Início]
   E --> F{Está em alguma corrida?}
-  F -- não --> G[Escolher corrida<br/>/corridas] --> H
+  F -- não --> G[Escolher corrida<br/>e a distância] --> H
   F -- sim --> H{Anamnese respondida?}
-  H -- não --> I[Anamnese compacta<br/>Objetivo → Saúde PAR-Q → Termo] --> J{Triagem liberada?}
-  J -- sim --> K[Plano pronto<br/>1ª semana de treinos]
+  H -- não --> I[Anamnese<br/>Objetivo e foco → Saúde PAR-Q → Termo]
+  I --> J{Triagem liberada?}
   J -- não --> L[Plano bloqueado<br/>até a liberação médica]
+  J -- sim --> K[Plano pessoal pronto<br/>até o dia da prova]
   H -- sim --> M[Treino de hoje]
   K --> M
-  E --> N[Corrida livre]
-  M --> O[Treino guiado<br/>espera o GPS estabilizar · voz a cada etapa e km]
+  E --> N[Corrida livre<br/>fora do plano]
+  M --> O[Tela da corrida]
   N --> O
-  O --> P[Encerrar]
-  P --> Q[Distância automática<br/>GPS · planejada · estimada]
-  Q --> R[Salvar corrida<br/>Evolução · acumulado · ranking · plano]
-  R --> S[Publicar? opcional<br/>mapa do percurso + indicadores]
-  S --> T[Stories · Feed · galeria · mural da corrida]
+  O --> R[Fim: Salvar corrida]
+  R --> S[Evolução · acumulado · melhores marcas · plano marcado]
+  R --> T{Publicar?}
+  T -- agora não --> S
+  T -- sim --> U[Arte do post<br/>foto · mapa · km · tempo · pace]
+  U --> V[Stories · Feed · galeria · mural da corrida]
 ```
+
+**Durante a corrida** (treino do plano ou corrida livre):
+
+```mermaid
+flowchart LR
+  A[Abrir a corrida] --> B[GPS liga sozinho<br/>espera ±10 m]
+  B -- sinal bom --> C[Corrida começa<br/>voz: GPS pronto!]
+  B -- Começar mesmo assim --> C
+  C --> D[Correndo<br/>voz a cada etapa e km<br/>incentivo na reta final]
+  D -- Pausar<br/>no app ou na tela bloqueada --> P[Pausado]
+  P -- Continuar --> D
+  D -- fim do plano ou Encerrar --> F[Resumo<br/>tempo · km · pace · percurso · parciais]
+  P -- Encerrar --> F
+  F --> G[Salvar corrida]
+  F -- Sair sem salvar --> X[Descarta, com confirmação]
+```
+
+**No dia a dia:**
+
+| Onde | O que o corredor faz |
+|---|---|
+| **Início** | vê o acumulado de km, a contagem até a prova, o treino de hoje e começa a corrida livre |
+| **Treino** | vê o plano semana a semana, marca os treinos feitos (✓) e troca o foco do plano |
+| **Evolução** | começa uma corrida, vê gráficos, histórico, melhores marcas, e apaga ou publica uma corrida |
+| **Mural** | posta, curte e comenta só entre os corredores da mesma corrida |
+| **Corrida** | dados da prova, percurso, dicas e patrocinadores |
+| **Perfil** | dados, idioma, tema, outra corrida e excluir a conta |
 
 ### 1. Entrada
 - **Login ou cadastro** com e-mail e senha. Quem cria a conta pelo app entra como corredor.
@@ -262,6 +264,34 @@ npm install               # o Supabase de testes já vem configurado em src/lib/
                           # (.env só se quiser apontar para outro projeto — veja .env.example)
 npx expo start            # leia o QR code com o app Expo Go
 ```
+
+## Fluxo de trabalho (mudança → versão nova)
+
+Como uma mudança sai do código e chega no celular dos corredores:
+
+```mermaid
+flowchart LR
+  A[Mudança no app<br/>mobile/src] --> C[tsc e lint<br/>em mobile/]
+  M[Mudança no banco<br/>migration corre_*] --> N[Rodar o SQL<br/>no Supabase] --> C
+  C --> D[Commit no main]
+  D --> E{Gerar versão?}
+  E -- não --> F[Fica no main<br/>entra na próxima versão]
+  E -- sim --> G[Subir a versão<br/>app.json + desktop/package.json]
+  G --> H[Push no main]
+  H --> I[Gerar instaladores<br/>Android · iOS · Windows]
+  I --> J[Release vX.Y.Z<br/>APK · IPA · .exe]
+  J --> K[Aviso de nova versão<br/>no Início do app]
+```
+
+1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
+2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0042). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
+3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
+4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
+5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**
+6. **Build em andamento**: um push com versão nova **cancela** o build que ainda estiver rodando (só o mais novo conta). A versão nova já leva tudo, então não se perde nada, mas a anterior fica sem Release.
+7. **Acompanhar**: a página *Actions → Gerar instaladores* mostra o andamento; os arquivos saem em *Releases → vX.Y.Z*. Um build leva uns 25 a 30 minutos (Android ~13, iOS ~17, Windows ~3, em paralelo).
+8. **Chegar ao corredor**: o Início avisa da versão nova (componente `NovaVersao`). No Android, o APK novo instala por cima do anterior.
+9. **README**: recurso novo ou mudança de comportamento entra no "Fluxo do app" abaixo e, se mudar a jornada, em [docs/JORNADA-DO-CORREDOR.md](docs/JORNADA-DO-CORREDOR.md).
 
 ## 3. Gerar instaladores pelo GitHub Actions
 
