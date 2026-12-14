@@ -154,7 +154,10 @@ jobs:
           if-no-files-found: error
 
   # ====================================================================== iOS
-  # Os passos ficam em ios.yml. Se o GitHub não entregar o Mac (ou outra falha), tenta de novo uma vez.
+  # Os passos ficam em ios.yml. Se o GitHub não entregar o Mac (ou outra falha), tenta de novo até 2 vezes.
+  # "Mac não entregue" ("job was not acquired by Runner") termina como CANCELADO, não como falha:
+  # por isso as novas tentativas olham "não deu certo" (!= 'success'), e não só 'failure'.
+  # Se mesmo assim faltar o IPA: Actions → "iOS: completar a Release" → Run workflow (só o iPhone, sem versão nova).
   ios:
     name: iOS (IPA)
     needs: versao
@@ -165,11 +168,21 @@ jobs:
   ios_nova_tentativa:
     name: iOS (IPA) - nova tentativa
     needs: [versao, ios]
-    if: ${{ !cancelled() && needs.versao.outputs.gerar == 'true' && needs.ios.result == 'failure' }}
+    if: ${{ !cancelled() && needs.versao.outputs.gerar == 'true' && needs.ios.result != 'success' }}
     uses: ./.github/workflows/ios.yml
     with:
       # outra fila de Macs (Intel, mesmo Xcode 26.6): se faltou Mac ARM na 1ª, esta não depende dele
       runner: macos-26-intel
+    secrets: inherit
+
+  ios_terceira_tentativa:
+    name: iOS (IPA) - terceira tentativa
+    needs: [versao, ios, ios_nova_tentativa]
+    if: ${{ !cancelled() && needs.versao.outputs.gerar == 'true' && needs.ios.result != 'success' && needs.ios_nova_tentativa.result != 'success' }}
+    uses: ./.github/workflows/ios.yml
+    with:
+      # de volta à fila ARM: alguns minutos depois costuma ter Mac livre
+      runner: macos-26
     secrets: inherit
 
   # ================================================================== DESKTOP
@@ -238,9 +251,9 @@ jobs:
   #   Run workflow        → Release de teste "build-<número>" (marcada como pré-lançamento)
   release:
     name: Publicar Release
-    needs: [versao, android, ios, ios_nova_tentativa, desktop]
+    needs: [versao, android, ios, ios_nova_tentativa, ios_terceira_tentativa, desktop]
     # publica com o que deu certo: uma falha do GitHub no macOS (iOS) não segura o APK e o .exe
-    if: ${{ !cancelled() && (needs.android.result == 'success' || needs.ios.result == 'success' || needs.ios_nova_tentativa.result == 'success' || needs.desktop.result == 'success') }}
+    if: ${{ !cancelled() && (needs.android.result == 'success' || needs.ios.result == 'success' || needs.ios_nova_tentativa.result == 'success' || needs.ios_terceira_tentativa.result == 'success' || needs.desktop.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
