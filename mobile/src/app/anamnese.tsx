@@ -9,9 +9,9 @@ import { t } from '@/i18n';
 import { TERMO_ITENS, TERMO_VERSAO, list, type Answers } from '@/lib/anamnese';
 import {
   DESAFIOS,
-  DISTANCIAS,
   DIST_RECENTES,
   FREQUENCIAS,
+  INTENSIDADES_TREINO,
   LIMITES,
   METAS_PROVA,
   NIVEIS,
@@ -40,6 +40,7 @@ import { api } from '@/lib/api';
 import { gravarPlanoEstrategia } from '@/lib/gravarEstrategia';
 import { checkRaceAccess, type RaceAccess } from '@/lib/raceAccess';
 import { supabase } from '@/lib/supabase';
+import { carregarCatalogo } from '@/lib/treinosCatalogo';
 import type { EventDistance } from '@/lib/types';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
@@ -87,15 +88,15 @@ export default function AnamneseScreen() {
       const reaproveita: Answers = antes.versao === VERSAO_ESTRATEGIA ? { ...antes } : {};
       for (const k of ['termoAceite', 'termoAceitoEm', 'termoVersao']) delete reaproveita[k];
       if (antes.versao !== VERSAO_ESTRATEGIA && antes.frequency) reaproveita.frequency = antes.frequency;
-      // corrida com distâncias cadastradas: só valem elas (a da inscrição já vem marcada; se houver uma só, ela)
+      // só valem os km cadastrados nesta corrida (a da inscrição já vem marcada; se houver uma só, ela)
+      delete reaproveita.customDistance;
+      delete reaproveita.distance;
+      delete reaproveita.distanceKm;
       if (dists.length) {
         const daInscricao = dists.find((d) => d.id === active?.distance?.id);
-        const anterior = dists.find((d) => d.label === reaproveita.distance);
+        const anterior = dists.find((d) => kmDaDistancia(d) === reaproveita.distance || d.label === reaproveita.distance);
         const escolhida = anterior ?? daInscricao ?? (dists.length === 1 ? dists[0] : undefined);
-        delete reaproveita.customDistance;
-        delete reaproveita.distance;
-        delete reaproveita.distanceKm;
-        if (escolhida) Object.assign(reaproveita, { distance: escolhida.label, distanceKm: String(escolhida.distance_km) });
+        if (escolhida) Object.assign(reaproveita, { distance: kmDaDistancia(escolhida), distanceKm: String(escolhida.distance_km) });
       }
       setData({ ...reaproveita, versao: VERSAO_ESTRATEGIA });
       setLoaded(true);
@@ -116,7 +117,7 @@ export default function AnamneseScreen() {
       const next = aplicarResposta(prev, key, value);
       // distância da corrida: guarda os km cadastrados (é o que o plano usa)
       if (key === 'distance') {
-        const d = distEvento.find((x) => x.label === value);
+        const d = distEvento.find((x) => kmDaDistancia(x) === value);
         if (d) next.distanceKm = String(d.distance_km);
         else delete next.distanceKm;
       }
@@ -163,7 +164,8 @@ export default function AnamneseScreen() {
         setSalvoSemPlano(true);
         return;
       }
-      const gen = gerarPlanoEstrategia(respostas, event.event_date);
+      const catalogo = await carregarCatalogo();
+      const gen = gerarPlanoEstrategia(respostas, event.event_date, new Date(), catalogo);
       try {
         await gravarPlanoEstrategia(event.id, event.event_date, session.user.id, gen);
       } catch (e) {
@@ -218,11 +220,26 @@ export default function AnamneseScreen() {
     );
   }
   if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}><ActivityIndicator color={accent} /></View>;
+  // sem distância cadastrada na corrida não dá para montar o plano: avisa antes de começar
+  if (!distEvento.length) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
+        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '900', textAlign: 'center' }}>{t('Cadastre a distância da corrida')}</Text>
+        <Text style={{ color: colors.textMuted, textAlign: 'center' }}>
+          {t('A {corrida} ainda não tem nenhuma distância (km) cadastrada. A organização precisa cadastrar as distâncias da corrida antes de você começar a anamnese, porque o plano é montado para a distância da sua prova.', { corrida: event.name })}
+        </Text>
+        <Pressable onPress={() => router.replace('/')} style={({ pressed }) => ({ marginTop: 8, paddingHorizontal: 22, paddingVertical: 13, borderRadius: 12, backgroundColor: accent, opacity: pressed ? 0.7 : 1 })}>
+          <Text style={{ color: onColor(accent), fontWeight: '800' }}>{t('Voltar ao Início')}</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   const seguranca = avaliarSeguranca(data);
   const semanas = semanasAteProva(event.event_date);
   const faixa = faixaDeSemanas(data);
-  const distancias = distEvento.length ? distEvento.map((d) => d.label) : DISTANCIAS;
+  // só os km cadastrados nesta corrida (sem repetir: duas distâncias com os mesmos km viram uma opção)
+  const distancias = [...new Set([...distEvento].sort((x, y) => Number(x.distance_km) - Number(y.distance_km)).map(kmDaDistancia))];
   const mascaraTempo = (v: string) => {
     const n = v.replace(/\D/g, '').slice(0, 6);
     return [n.slice(0, 2), n.slice(2, 4), n.slice(4, 6)].filter(Boolean).join(':');
@@ -244,8 +261,7 @@ export default function AnamneseScreen() {
       <>
         <Title h="Qual é o seu próximo passo?" p="Escolha o objetivo que combina com você hoje." />
         <Cards k="track" itens={TRILHAS.map((x) => ({ valor: x.id, titulo: x.nome, texto: x.descricao }))} />
-        {data.track ? <Options k="distance" label="Qual é a distância do seu objetivo?" values={distancias} /> : null}
-        {data.distance === 'Outra' ? <Sub><Field k="customDistance" label="Distância em km" numeric /></Sub> : null}
+        {data.track && distancias.length ? <Options k="distance" label="Qual é a distância do seu objetivo?" values={distancias} /> : null}
         {data.track === 'race' ? <Options k="raceGoal" label="Qual é sua meta para a prova?" values={METAS_PROVA} /> : null}
         {metaDeTempo(data) && data.distance ? (
           <Sub><Field k="targetTime" label="Qual tempo você quer bater? (hh:mm:ss)" placeholder="00:55:00" mask={mascaraTempo} /></Sub>
@@ -281,6 +297,8 @@ export default function AnamneseScreen() {
         <Title h="Quanto tempo você tem para treinar?" p="O plano encaixa os treinos na sua semana, só de corrida." />
         <Options k="frequency" label="Quantos treinos cabem na sua semana?" values={FREQUENCIAS} />
         <Options k="sessionLimit" label="Quanto tempo você terá disponível por treino?" values={LIMITES} />
+        <Text style={{ color: colors.text, fontWeight: '800', marginTop: 18, marginBottom: 8 }}>{t('Como você quer que os treinos sejam?')}</Text>
+        <Cards k="intensity" itens={INTENSIDADES_TREINO.map((x) => ({ valor: x.nome, titulo: x.nome, texto: x.descricao }))} />
       </>
     );
   } else if (etapa === 'prazo') {
@@ -589,6 +607,9 @@ function Termo() {
 }
 
 /** ordem da semana começando na segunda (day_of_week do JS: 0 = domingo) */
+/** "10 km", "21,1 km": os km cadastrados na distância da corrida */
+const kmDaDistancia = (d: EventDistance) => `${String(Number(d.distance_km)).replace('.', ',')} km`;
+
 const ordemSemana = (d: number) => (d === 0 ? 7 : d);
 const DIA_MS = 86_400_000;
 
@@ -623,6 +644,13 @@ function PlanoPronto({ gen, prova, accent }: { gen: PlanoEstrategia; prova: stri
       <View style={{ marginTop: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(accent, 0.45), backgroundColor: alpha(accent, 0.08), padding: 14, gap: 6 }}>
         <Text style={{ color: colors.text, fontWeight: '900' }}>{`${t(r.trilha)} · ${r.objetivo}`}</Text>
         <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('{n} sessões no plano, incluindo a corrida final no dia da prova. Só treinos de corrida.', { n: r.treinos + 1 })}</Text>
+        <Text style={{ color: colors.text, fontSize: 11, fontWeight: '700' }}>
+          {r.fortes + r.longoes > 0
+            ? t('Treinos {i}: {f} treinos fortes (fartlek, tiros, subidas, ritmo) e {l} longões com variação.', { i: t(r.intensidade).toLowerCase(), f: r.fortes, l: r.longoes })
+            : r.intensidade === 'Leves'
+              ? t('Treinos leves: só corridas no ritmo de conversa.')
+              : t('Os treinos fortes entram quando você já correr uns 12 minutos sem parar. Até lá, corridas leves.')}
+        </Text>
         {r.preparacaoCurta ? (
           <Text style={{ color: colors.warning, fontSize: 11, fontWeight: '700' }}>
             {t('Com a duração e o tempo por treino escolhidos, a preparação chega a {m} contínuos. Revise o tempo disponível por treino para uma preparação mais longa.', { m: `${String(r.picoMetros / 1000).replace('.', ',')} km` })}

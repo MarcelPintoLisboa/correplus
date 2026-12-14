@@ -11,12 +11,19 @@
  *  - quem está começando faz primeiro a adaptação com trote e caminhada;
  *  - depois vem a corrida leve por distância, que cresce pela tabela de progressão do protótipo
  *    (base de 5 km, escalada para a distância da prova) até a corrida final;
- *  - nenhum treino passa do tempo disponível por treino (sem resposta: 30 min).
+ *  - nenhum treino passa do tempo disponível por treino (sem resposta: 30 min);
+ *  - conforme "Como você quer que os treinos sejam?" (Leves, Equilibrados ou Desafiadores), algumas
+ *    sessões viram treinos do catálogo (corre_treinos_catalogo): fartlek, tiros, subidas, pirâmides,
+ *    escadas, ritmo, ritmo de prova e longões com variações (lib/treinosEstrategia.ts). Eles só entram
+ *    quando o corredor já corre uns 12 min sem parar, nunca nos 4 dias antes da prova, e a cada
+ *    4 semanas vem uma semana mais leve.
  * As respostas ficam em português (como no protótipo) e são traduzidas só na exibição.
  */
 import { t } from '@/i18n';
 
-import type { RunnerLevel, SessionStep } from './types';
+import type { FaseTreino, NivelTreino, TreinoCatalogo } from './treinosCatalogo';
+import { escolher, montarLongao, montarQualidade, opcoesEstrategia, type PerfilEstrategia, type Ritmos, type TreinoMontado } from './treinosEstrategia';
+import type { RunnerLevel, SessionStep, SessionType } from './types';
 
 type Answers = Record<string, string | string[] | undefined>;
 
@@ -46,7 +53,6 @@ export const TRILHAS = [
 
 export const PERFIS = ['Ainda não corro sem parar', 'Até 10 min', '11 a 20 min', '21 a 40 min', 'Mais de 40 min', 'Não sei'];
 /** distâncias do protótipo (quando a corrida não tem distâncias cadastradas) */
-export const DISTANCIAS = ['1 km', '2 km', '3 km', '5 km', '10 km', '15 km', '21 km', '42 km', 'Outra'];
 export const RECENTES = ['Nenhuma', '1 vez', '2 vezes', '3 vezes', '4 vezes ou mais', 'Não sei'];
 export const DIST_RECENTES = ['Menos de 3 km', '3 a 5 km', 'Mais de 5 até 10 km', 'Mais de 10 até 21 km', 'Mais de 21 km', 'Não sei'];
 export const NIVEIS = [
@@ -67,6 +73,12 @@ export const DESAFIOS = [
   SEM_DESAFIO,
 ];
 export const LIMITES = ['20 min', '30 min', '45 min', '60 min', '90 min', 'Ainda não sei'];
+/** como o corredor quer os treinos: muda quantos treinos fortes entram e quais */
+export const INTENSIDADES_TREINO = [
+  { nome: 'Leves', descricao: 'Só corridas leves, no ritmo de conversa, crescendo aos poucos até a prova.' },
+  { nome: 'Equilibrados', descricao: 'Corridas leves e, quando você já corre sem parar, 1 treino mais forte por semana (fartlek, subidas, ritmo) e longões com variação.' },
+  { nome: 'Desafiadores', descricao: 'Treinos mais puxados: até 2 treinos fortes por semana (tiros, pirâmides, escadas, ritmo de prova) e longões com final forte, sempre com uma semana mais leve a cada 4.' },
+];
 export const FREQUENCIAS = ['1', '2', '3', '4', '5', '6', '7'];
 export const TRIAGEM = ['Não', 'Sim', 'Não sei'];
 export const METAS_PROVA = ['Completar a prova', 'Bater um tempo'];
@@ -227,6 +239,7 @@ export function validarEtapa(etapa: Etapa, a: Answers): string {
   if (etapa === 'rotina') {
     if (!FREQUENCIAS.includes(str(a.frequency))) return 'Escolha quantos treinos cabem na semana.';
     if (!LIMITES.includes(str(a.sessionLimit))) return 'Informe o tempo disponível ou escolha Ainda não sei.';
+    if (!INTENSIDADES_TREINO.some((x) => x.nome === a.intensity)) return 'Escolha como você quer que os treinos sejam.';
   }
   if (etapa === 'seguranca') {
     const s = avaliarSeguranca(a).state;
@@ -280,6 +293,7 @@ export function linhasEstrategia(a: Answers): { label: string; value: string }[]
   add('Maior dificuldade', str(a.challenge));
   add('Treinos por semana', str(a.frequency));
   add('Tempo por treino', str(a.sessionLimit));
+  add('Como quer os treinos', str(a.intensity));
   add('Algo que limite a corrida', str(a.health));
   for (const k of lista(a.healthTopics)) {
     const tp = TOPICOS_SAUDE[k];
@@ -335,13 +349,18 @@ export interface ResumoEstrategia {
   /** prazo menor que o mínimo que o protótipo considera para o perfil */
   prazoCurto: boolean;
   faixa: [number, number, number];
+  /** Leves, Equilibrados ou Desafiadores */
+  intensidade: string;
+  /** treinos do catálogo no plano: fortes (qualidade) e longões com variação */
+  fortes: number;
+  longoes: number;
 }
 
 export interface SessaoGerada {
   week: number;
   day_of_week: number;
   title: string;
-  type: 'easy' | 'race';
+  type: SessionType;
   distance_km: number | null;
   duration_min: number | null;
   duration_max_min: number | null;
@@ -375,7 +394,7 @@ const formatarMetros = (m: number) => (m < 1000 ? `${m} m` : `${String(Math.roun
  * Gera o plano da estratégia, de hoje até o dia da prova.
  * As datas seguem o esquema dos planos do app: semana N, dia 7 = dia da prova.
  */
-export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new Date()): PlanoEstrategia {
+export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new Date(), catalogo: TreinoCatalogo[] = []): PlanoEstrategia {
   const prova = meiaNoite(new Date(provaIso));
   const hoje = meiaNoite(agora);
   const semanas = semanasAteProva(provaIso, agora);
@@ -498,12 +517,96 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
   });
 
   const treinos = vagas.map((v, i) => ({ v, b: treino(i) }));
-  const sessions = [...treinos.map(({ v, b }) => paraSessao(b, v.semana, v.dow)), paraSessao(final, semanas, 7)];
+
+  // ------------------------------------------------ treinos do catálogo (Equilibrados e Desafiadores)
+  const intensidade = INTENSIDADES_TREINO.some((x) => x.nome === a.intensity) ? str(a.intensity) : 'Leves';
+  const ritmos = ritmosDe(a);
+  const perfil: PerfilEstrategia = {
+    objetivo: metaDeTempo(a) ? 'tempo' : a.track === 'distance' ? 'distancia' : 'completar',
+    nivel: nivelDe(a),
+    distancia: distanciaKm(a),
+    lesao: lista(a.healthTopics).includes('injury'),
+    progressao: intensidade === 'Desafiadores' ? 'Desafiadora' : intensidade === 'Equilibrados' ? 'Equilibrada' : 'Conservadora',
+    frequencia: freq,
+  };
+  const desafio = intensidade === 'Desafiadores';
+  const dowLongo = dowDe(0);
+  // maior treino que a pessoa já faz (km), pela resposta "treino mais longo"
+  const kmHabitual = primeirosPassos ? 0 : ({ 'Menos de 3 km': 2, '3 a 5 km': 4, 'Mais de 5 até 10 km': 7, 'Mais de 10 até 21 km': 12, 'Mais de 21 km': 18 } as Record<string, number>)[str(a.recentDistance)] ?? 0;
+  const montados = new Map<number, TreinoMontado>();
+  let fortes = 0;
+  let longoes = 0;
+  if (intensidade !== 'Leves' && catalogo.length) {
+    const usadosQ: TreinoCatalogo[] = [];
+    const usadosL: TreinoCatalogo[] = [];
+    let rodadaQ = 0;
+    let rodadaL = 0;
+    for (let semana = 1; semana <= semanas; semana++) {
+      const daSemana = treinos.map((x, i) => ({ ...x, i })).filter((x) => x.v.semana === semana);
+      if (!daSemana.length) continue;
+      const semanaLeve = semana % 4 === 0;
+      // pode virar treino do catálogo: fora da adaptação, já corre uns 12 min sem parar e longe da prova
+      const pronto = (i: number, minimo: number) => {
+        const dias = (prova.getTime() - dataDe(treinos[i].v.semana, treinos[i].v.dow).getTime()) / DIA;
+        // quem já corre sem parar (fora dos primeiros passos) está pronto desde o começo
+        return !treinos[i].b.titulo.startsWith('Adaptação') && (!primeirosPassos || alvos(i)[1] >= minimo) && dias > 4;
+      };
+      const fase: FaseTreino = (daSemana[0].i + 1) / Math.max(1, preparacao) <= 0.35 ? 'base' : (daSemana[0].i + 1) / Math.max(1, preparacao) <= 0.75 ? 'build' : 'specific';
+      // longão do catálogo no dia mais longo da semana
+      const longo = freq >= 2 ? daSemana.find((x) => x.v.dow === dowLongo) : undefined;
+      const querLongao = longo && (desafio ? freq >= 2 : freq >= 3 && semana % 2 === 1);
+      if (longo && querLongao && pronto(longo.i, 2000)) {
+        // o longão parte do maior treino que a pessoa já faz e cresce até a prova
+        const kmBase = Math.max(alvos(longo.i)[0] / 1000, kmHabitual * (0.8 + 0.5 * ((longo.i + 1) / Math.max(1, preparacao))));
+        const km = Math.round(Math.min(kmBase * (desafio ? 1.1 : 1), (limite * 60) / (ritmos.easy + 20)) * 10) / 10;
+        const r = km >= 3 ? escolher(opcoesEstrategia(catalogo, 'longao', perfil, fase).filter((x) => km >= Number(x.parametros?.km_min ?? 0) && x.modelo !== 'longao'), rodadaL++, semanaLeve, usadosL) : undefined;
+        if (r) {
+          montados.set(longo.i, montarLongao(r, ritmos, km));
+          usadosL.push(r);
+          longoes++;
+        }
+      }
+      // treinos fortes nos outros dias, bem espaçados
+      const outros = daSemana.filter((x) => x !== longo);
+      let q = desafio ? (freq >= 4 ? 2 : freq >= 2 ? 1 : semana % 2) : freq >= 3 ? 1 : freq === 2 ? semana % 2 : 0;
+      if (semanaLeve) q = Math.min(q, 1);
+      const escolhidos = q >= 2 && outros.length >= 3 ? [outros[0], outros[2]] : q >= 2 ? outros.slice(0, 2) : q === 1 && outros.length ? [outros[Math.floor((outros.length - 1) / 2)]] : [];
+      if (limite < 30) escolhidos.length = 0;
+      for (const x of escolhidos) {
+        if (!pronto(x.i, 1500)) continue;
+        const qKm = Math.max(3, kmHabitual * 0.7, (alvos(x.i)[0] / 1000) * (desafio ? 1.15 : 1));
+        const r = escolher(opcoesEstrategia(catalogo, 'qualidade', perfil, fase), rodadaQ++, semanaLeve, usadosQ);
+        if (!r) continue;
+        montados.set(x.i, montarQualidade(r, ritmos, distanciaKm(a), limite - 18, qKm));
+        usadosQ.push(r);
+        fortes++;
+      }
+    }
+  }
+  const doCatalogo = (m: TreinoMontado, semana: number, dow: number): SessaoGerada => ({
+    week: semana,
+    day_of_week: dow,
+    title: m.title,
+    type: m.type,
+    distance_km: m.distance_km,
+    duration_min: m.duration_min,
+    duration_max_min: m.duration_max_min,
+    target_pace: m.target_pace,
+    description: m.description,
+    warmup: m.warmup,
+    steps: m.steps,
+    treadmill_notes: null,
+  });
+
+  const sessions = [
+    ...treinos.map(({ v, b }, i) => (montados.has(i) ? doCatalogo(montados.get(i)!, v.semana, v.dow) : paraSessao(b, v.semana, v.dow))),
+    paraSessao(final, semanas, 7),
+  ];
 
   const pico = Math.round(Math.max(0, ...treinos.flatMap(({ b }) => b.blocos.map(metrosCorrendo))));
   const faixa = faixaDeSemanas(a);
   const trilha = trilhaDe(a)?.nome ?? '';
-  const nivel: RunnerLevel = a.level === 'Avançado' ? 'advanced' : a.level === 'Intermediário' ? 'intermediate' : 'beginner';
+  const nivel: RunnerLevel = perfil.nivel;
 
   return {
     plan: {
@@ -529,8 +632,33 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
       limiteMin: parseInt(str(a.sessionLimit), 10) || null,
       prazoCurto: semanas < faixa[0],
       faixa,
+      intensidade,
+      fortes,
+      longoes,
     },
   };
+}
+
+/** nível para escolher os treinos do catálogo */
+function nivelDe(a: Answers): NivelTreino {
+  if (a.track === 'first') return 'beginner';
+  if (a.level === 'Avançado') return 'advanced';
+  if (a.level === 'Intermediário') return 'intermediate';
+  if (a.level === 'Iniciante') return 'beginner';
+  return a.recentRuns === '4 vezes ou mais' || a.recentRuns === '3 vezes' ? 'intermediate' : 'beginner';
+}
+
+/** ritmos (s/km) pela meta de tempo, pelo tempo recente ou pelo nível */
+export function ritmosDe(a: Answers): Ritmos {
+  const dist = distanciaKm(a);
+  const clampP = (x: number) => Math.min(600, Math.max(270, x));
+  const meta = metaDeTempo(a) ? segundos(a.targetTime) / dist : 0;
+  const recente = segundos(a.recentTime) / dist;
+  const porNivel = { beginner: 450, intermediate: 380, advanced: 330 }[nivelDe(a)];
+  // meta mais rápida que 8% abaixo do tempo recente não é segura no ciclo: o ritmo de prova fica no limite
+  const race = meta ? Math.max(meta, recente ? recente * 0.92 : 0) : recente || porNivel / 1.12;
+  const easy = clampP(meta || recente ? race * 1.2 : porNivel);
+  return { easy, race, tempo: Math.min(race + 12, easy * 0.92), interval: Math.min(race - 8, easy * 0.85) };
 }
 
 /** s/km → "5:30" */

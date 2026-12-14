@@ -42,15 +42,17 @@ O corredor só usa o app dentro de uma corrida, e quem associa é o organizador 
 Enquanto a anamnese não é respondida, as abas Treino, Evolução, Stories e Corrida ficam com cadeado. O Início mostra só o convite para responder (`components/AnamneseObrigatoria.tsx`).
 
 A anamnese segue as regras do protótipo correplus.com.br/demo.html (`app/anamnese.tsx`, regras em `lib/estrategia.ts`, gravação em `lib/gravarEstrategia.ts`). Até 7 etapas:
-1. **Objetivo**: **Qual é o seu próximo passo?** (primeira corrida, retomar, chegar mais longe, chegar mais rápido ou preparar uma prova), a distância (a da inscrição já vem marcada) e a meta (completar ou bater um tempo).
+Sem distância cadastrada na corrida (`corre_event_distances`), a anamnese não abre: a tela **Cadastre a distância da corrida** pede que a organização cadastre os km antes.
+
+1. **Objetivo**: **Qual é o seu próximo passo?** (primeira corrida, retomar, chegar mais longe, chegar mais rápido ou preparar uma prova), a distância (só os km cadastrados na corrida; a da inscrição já vem marcada) e a meta (completar ou bater um tempo).
 2. **Nível de corrida**: some para quem vai à primeira corrida.
 3. **Seu ritmo**: corridas por semana nas últimas 4 semanas, treino mais longo, tempo correndo sem caminhar e tempo recente na distância (para quem quer velocidade).
-4. **Rotina**: treinos por semana, tempo por treino e a maior dificuldade (opcional).
+4. **Rotina**: treinos por semana, tempo por treino e **Como você quer que os treinos sejam?** (Leves, Equilibrados ou Desafiadores).
 5. **Prazo**: data da prova, semanas que faltam e o prazo recomendado (`faixaDeSemanas`); prazo curto mostra o aviso **Prazo mais curto que o recomendado**.
 6. **Segurança** (`avaliarSeguranca`): Não → liberado; Sim → marca as situações e responde como está cada uma. Sintoma agora → **Procure atendimento de urgência** (SAMU 192); situação não resolvida → **Confirme com um profissional antes de treinar** e o plano fica bloqueado (`safety_state` diferente de `eligible`).
 7. **Revisão**: **Seu ponto de partida**, termo de responsabilidade e **Gerar meu plano**.
 
-Ao gerar, a anamnese é gravada em `corre_anamneses` (com `estrategia_em`) e `gerarPlanoEstrategia` monta o plano: **só treinos de corrida** (aquecimento, corrida por tempo ou distância, caminhada nas fases de adaptação, volta à calma), nos dias que cabem na rotina, de hoje até o **dia da prova**, que fecha com a corrida da distância. Sem plano pessoal, ele é criado (`corre_salvar_plano_pessoal`); com plano, os treinos de hoje em diante são trocados e os anteriores ficam (`corre_reajustar_plano_pessoal`). A tela **Plano pronto** mostra semanas, sessões e os avisos; com a segurança bloqueando, aparece **Respostas salvas**. O fortalecimento saiu do plano, inclusive dos planos antigos (filtrado em `planFor`, `lib/api.ts`).
+Ao gerar, a anamnese é gravada em `corre_anamneses` (com `estrategia_em`) e `gerarPlanoEstrategia` monta o plano: **só treinos de corrida** (aquecimento, corrida por tempo ou distância, caminhada nas fases de adaptação, volta à calma), nos dias que cabem na rotina, de hoje até o **dia da prova**, que fecha com a corrida da distância. Sem plano pessoal, ele é criado (`corre_salvar_plano_pessoal`); com plano, os treinos de hoje em diante são trocados e os anteriores ficam (`corre_reajustar_plano_pessoal`). Com Equilibrados ou Desafiadores, parte das sessões vira treino do catálogo (`corre_treinos_catalogo`, carregado por `carregarCatalogo` em `lib/treinosCatalogo.ts` e montado em `lib/treinosEstrategia.ts`): 1 treino forte por semana (Equilibrados) ou até 2 e longão com variação toda semana (Desafiadores, com treinos exclusivos `progressoes = {Desafiadora}`). Só depois que o corredor corre uns 12 min sem parar, nunca nos 4 dias antes da prova, e com uma semana mais leve a cada 4. A tela **Plano pronto** mostra semanas, sessões, treinos fortes e os avisos; com a segurança bloqueando, aparece **Respostas salvas**. O fortalecimento saiu do plano, inclusive dos planos antigos (filtrado em `planFor`, `lib/api.ts`).
 
 O resultado é um **plano de treino pessoal**, semana a semana, até o dia da prova.
 

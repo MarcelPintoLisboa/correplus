@@ -29,9 +29,10 @@ flowchart TD
   F -- não --> G[Escolher corrida<br/>e a distância] --> H
   F -- sim --> H{Anamnese respondida?}
   H -- não --> I[Anamnese<br/>Objetivo → Nível → Ritmo → Rotina → Prazo → Segurança → Revisão e termo]
+  H -- corrida sem distância cadastrada --> H2[Cadastre a distância da corrida<br/>a organização cadastra os km antes]
   I --> J{Segurança liberada?}
   J -- não --> L[Plano bloqueado<br/>até a liberação de um profissional]
-  J -- sim --> K[Plano pessoal só de corrida<br/>até o dia da prova]
+  J -- sim --> K[Plano pessoal só de corrida até a prova<br/>Leves · Equilibrados · Desafiadores]
   K -- a cada 15 dias --> K1[Hora de rever sua estratégia<br/>Refazer ou Agora não]
   K1 -- Refazer --> I
   H -- sim --> M[Treino de hoje]
@@ -91,15 +92,19 @@ flowchart LR
 
 ### 3. Anamnese e estratégia
 A anamnese segue as regras do protótipo [correplus.com.br/demo.html](https://correplus.com.br/demo.html) ([estrategia.ts](mobile/src/lib/estrategia.ts)). São até 7 etapas, com a barra de progresso no topo:
-1. **Objetivo**: **Qual é o seu próximo passo?** (**Minha primeira corrida**, **Retomar o ritmo**, **Chegar mais longe**, **Chegar mais rápido** ou **Preparar uma prova**), a distância (a da inscrição já vem marcada) e, conforme o objetivo, a **meta para a prova** (completar ou bater um tempo) ou o tempo que quer bater.
+Antes de começar, a corrida precisa ter as distâncias cadastradas (Admin → corrida → distâncias). Sem nenhuma, a anamnese nem abre: aparece **Cadastre a distância da corrida**, avisando que a organização precisa cadastrar os km antes, e o botão **Voltar ao Início**.
+
+1. **Objetivo**: **Qual é o seu próximo passo?** (**Minha primeira corrida**, **Retomar o ritmo**, **Chegar mais longe**, **Chegar mais rápido** ou **Preparar uma prova**), a distância (só os **km cadastrados naquela corrida**, ex.: "5 km", "21,1 km"; a da inscrição já vem marcada e, se a corrida tem uma só, ela) e, conforme o objetivo, a **meta para a prova** (completar ou bater um tempo) ou o tempo que quer bater.
 2. **Nível de corrida** (não aparece para quem vai à primeira corrida): iniciante, intermediário, avançado ou **Não sei**.
 3. **Seu ritmo**: quantas vezes correu por semana nas últimas 4 semanas, o treino mais longo, quanto tempo corre sem caminhar e, para quem quer mais velocidade, um tempo recente na distância.
-4. **Rotina**: quantos treinos cabem na semana, o tempo disponível por treino e a **maior dificuldade** (opcional).
+4. **Rotina**: quantos treinos cabem na semana, o tempo disponível por treino e **Como você quer que os treinos sejam?**: **Leves** (só corridas leves), **Equilibrados** (1 treino forte por semana e longões com variação) ou **Desafiadores** (até 2 treinos fortes por semana e longão com variação toda semana).
 5. **Prazo**: a data da prova, quantas semanas faltam e o prazo recomendado para o perfil. Se faltar menos que o recomendado, aparece **Prazo mais curto que o recomendado** e o plano vai até a prova com uma progressão mais curta.
 6. **Segurança**: **Você tem algum sintoma, lesão, condição de saúde ou orientação médica que possa limitar a corrida?** Com **Sim**, a pessoa marca o que se aplica (dor ou lesão, cirurgia, condição de saúde, sintomas recentes, orientação médica, outra situação ou **dor forte no peito agora**) e responde como está cada uma. Sintoma agora → **Procure atendimento de urgência** com o botão do **SAMU 192**; situação não resolvida → **Confirme com um profissional antes de treinar** e o plano fica bloqueado.
 7. **Revisão**: **Seu ponto de partida** com todas as respostas, o **termo de responsabilidade** (versão e data do aceite ficam gravadas: `termoAceitoEm`, `termoVersao`) e **Gerar meu plano**.
 
-Com a segurança liberada, sai a tela **Plano pronto**: semanas, treinos por semana, total de sessões, o maior trecho contínuo e os avisos do protótipo (prazo curto, corrida final mais longa que o tempo por treino). O plano tem **só treinos de corrida** (sem fortalecimento): aquecimento, corrida (por tempo ou por distância, com caminhada nas fases de adaptação) e volta à calma, nos dias da semana que cabem na rotina, de hoje **até o dia da prova**, que fecha com a corrida da distância. Planos antigos também deixam de mostrar o fortalecimento. Com a segurança pedindo avaliação, a tela **Respostas salvas** explica que o plano fica bloqueado até a liberação. Só a aba **Treino** exige a anamnese; o resto do app funciona sem ela.
+Com a segurança liberada, sai a tela **Plano pronto**: semanas, treinos por semana, total de sessões, o maior trecho contínuo e os avisos do protótipo (prazo curto, corrida final mais longa que o tempo por treino). O plano tem **só treinos de corrida** (sem fortalecimento): aquecimento, corrida (por tempo ou por distância, com caminhada nas fases de adaptação) e volta à calma, nos dias da semana que cabem na rotina, de hoje **até o dia da prova**, que fecha com a corrida da distância.
+
+**Treinos fortes do catálogo** ([treinosEstrategia.ts](mobile/src/lib/treinosEstrategia.ts)): com **Equilibrados** ou **Desafiadores**, algumas sessões de cada semana viram treinos do catálogo do banco (`corre_treinos_catalogo`, 143 treinos de corrida): fartlek, tiros por distância e por tempo, subidas, pirâmides, escadas, km alternado, ritmo contínuo, ritmo de prova e longões progressivos, com final forte, com variações ou em dois ritmos, cada um com o ritmo alvo. A escolha segue o objetivo, o nível, a fase até a prova (base, construção, específica), a distância e lesão já resolvida, e o rodízio evita repetir os últimos 4 treinos. **Desafiadores** recebe só treinos moderados e fortes, 36 deles exclusivos (tiros com pausa curta, pirâmide 4-3-2-1, escada decrescente, fartlek 45/15, longão com final forte longo…), e longões um pouco maiores. Segurança: os treinos fortes só entram quando o corredor já corre uns 12 minutos sem parar (antes disso, a adaptação do protótipo), nunca nos 4 dias antes da prova, só com 30 min ou mais por treino, e a cada 4 semanas vem uma semana mais leve (no máximo 1 treino forte, o mais leve). A tela **Plano pronto** mostra quantos treinos fortes e longões com variação entraram. Planos antigos também deixam de mostrar o fortalecimento. Com a segurança pedindo avaliação, a tela **Respostas salvas** explica que o plano fica bloqueado até a liberação. Só a aba **Treino** exige a anamnese; o resto do app funciona sem ela.
 
 ### 3a. Rever a estratégia a cada 15 dias
 - 15 dias depois de montar (ou refazer) a estratégia, o Início e a aba **Treino** mostram o cartão **Hora de rever sua estratégia**.
@@ -269,7 +274,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 
 40. Cole `supabase/migrations/20261214000045_corre_estrategia_desconforto.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Acrescenta em `corre_anamneses` as colunas `estrategia_em` (quando a estratégia foi montada) e `estrategia_aviso_dispensado_em` (o **Agora não** do cartão de 15 dias) e cria `corre_desconfortos`, o relato **Como você terminou o treino?** (um por treino): o corredor grava e lê os seus; quem gerencia a corrida lê e marca como resolvido.
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0045 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+41. Cole `supabase/migrations/20261214000046_corre_treinos_desafiadores.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Acrescenta **39 treinos de corrida** ao catálogo (fartlek, tiros, pirâmides, escadas, ritmo, ritmo de prova, subidas e longões), vários só para quem escolhe **Desafiadores** (`progressoes = {Desafiadora}`), e tira o fortalecimento do plano (`ativo = false` nas linhas de força). Fica com 143 treinos de corrida ativos.
+
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0046 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -320,7 +327,7 @@ flowchart LR
 ```
 
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
-2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0045). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
+2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0046). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
 4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
 5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**
