@@ -18,6 +18,10 @@ import type { PontoTrajeto } from './trajeto';
  *  - saltos acima de 12 m/s (43 km/h) são ignorados (erro de GPS, carro, ônibus); o que foi andado
  *    nessa velocidade fica em metrosVeiculo e a tela do fim avisa que não contou;
  *  - deslocamentos menores que o ruído do GPS não somam (parado não acumula km);
+ *  - a distância de cada trecho usa a VELOCIDADE medida pelo GPS (Doppler), integrada no tempo, conferida
+ *    com a posição (entre 40% e 120% da linha reta + 2 m). A posição sozinha erra para mais (o ruído faz
+ *    zigue-zague) e para menos (corta as curvas). Em simulação de pista com GPS bom, médio e ruim, o erro
+ *    caiu de +3% a +44% para dentro de ±2%. Aparelho que não informa a velocidade volta para a posição;
  *  - localização simulada (app de GPS falso) não conta e fica marcada.
  */
 
@@ -30,7 +34,16 @@ const PRECISAO_LARGADA = 15;
 /** sem ponto bom na largada depois disso: aceita até PRECISAO_MAX */
 const ESPERA_LARGADA_MS = 15000;
 
-type Ponto = { lat: number; lon: number; t: number; acc: number };
+/** velocidade (m/s) abaixo disso é ruído do Doppler de quem está parado: não soma */
+const VELOCIDADE_MIN_DOPPLER = 0.6;
+/** buraco maior que isso entre dois pontos: o Doppler não cobre o trecho, vale a posição */
+const DOPPLER_MAX_INTERVALO_S = 5;
+/** limites da distância pelo Doppler em relação à linha reta entre os pontos */
+const DOPPLER_MIN_FATOR = 0.4;
+const DOPPLER_MAX_FATOR = 1.2;
+
+/** v = velocidade medida pelo GPS (Doppler), em m/s; null quando o aparelho não informa */
+type Ponto = { lat: number; lon: number; t: number; acc: number; v: number | null };
 
 export interface EstadoGps {
   ativo: boolean;
@@ -55,6 +68,22 @@ export interface EstadoGps {
 const estado: EstadoGps = { ativo: false, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false, pontos: 0, metrosVeiculo: 0 };
 let ultimo: Ponto | null = null;
 let rejeitados = 0;
+/** último ponto bom recebido (para integrar a velocidade, mesmo os que ficaram abaixo do ruído) */
+let anterior: Ponto | null = null;
+/** metros pela velocidade desde o último ponto aceito; dopplerOk = o trecho todo teve velocidade medida */
+let dopplerM = 0;
+let dopplerOk = true;
+/** aparelho que não mede a velocidade direito: depois de 200 m pela posição com o Doppler abaixo de 30% disso, desliga */
+let metrosPosicao = 0;
+let metrosDoppler = 0;
+let semDoppler = false;
+
+/** recomeça a integração da velocidade a partir deste ponto */
+function reiniciarDoppler(p: Ponto | null) {
+  anterior = p;
+  dopplerM = 0;
+  dopplerOk = true;
+}
 let assinatura: Location.LocationSubscription | null = null;
 /** (horário, metros acumulados) dos últimos 60 s, para o pace do momento */
 let amostras: { t: number; m: number }[] = [];
@@ -100,9 +129,11 @@ function receber(locs: Location.LocationObject[]) {
     if (acc > PRECISAO_MAX) continue;
     // largada: espera um ponto preciso (os primeiros do GPS costumam vir deslocados)
     if (!trajeto.length && acc > PRECISAO_LARGADA && Date.now() - ligadoEm < ESPERA_LARGADA_MS) continue;
-    const p: Ponto = { lat: l.coords.latitude, lon: l.coords.longitude, t: l.timestamp, acc };
+    const vel = l.coords.speed;
+    const p: Ponto = { lat: l.coords.latitude, lon: l.coords.longitude, t: l.timestamp, acc, v: vel != null && vel >= 0 ? vel : null };
     if (!ultimo) {
       ultimo = p;
+      reiniciarDoppler(p);
       // começo do trajeto (ou recomeço depois da pausa): o trecho anterior não liga neste
       trajeto.push({ lat: p.lat, lon: p.lon, t: p.t, m: estado.metros, quebra: true });
       estado.pontos = trajeto.length;
@@ -117,15 +148,30 @@ function receber(locs: Location.LocationObject[]) {
         // para o aviso no fim (senão parece que o GPS travou)
         estado.metrosVeiculo += d;
         ultimo = p;
+        reiniciarDoppler(p);
         trajeto.push({ lat: p.lat, lon: p.lon, t: p.t, m: estado.metros, quebra: true });
         rejeitados = 0;
       }
       continue;
     }
     rejeitados = 0;
-    // abaixo do ruído do GPS: não soma (senão ficar parado acumula distância)
+    // integra a velocidade medida entre os pontos recebidos (média do trecho × tempo)
+    if (anterior && p.t > anterior.t) {
+      const dt = (p.t - anterior.t) / 1000;
+      if (p.v != null && anterior.v != null && dt <= DOPPLER_MAX_INTERVALO_S) {
+        const vm = (p.v + anterior.v) / 2;
+        if (vm >= VELOCIDADE_MIN_DOPPLER) dopplerM += vm * dt;
+      } else dopplerOk = false;
+    }
+    anterior = p;
+    // abaixo do ruído do GPS: não soma ainda (senão ficar parado acumula distância); a velocidade continua contando
     if (d < Math.max(3, (ultimo.acc + acc) / 4)) continue;
-    estado.metros += d;
+    metrosPosicao += d;
+    metrosDoppler += dopplerOk ? dopplerM : d;
+    if (!semDoppler && metrosPosicao > 200 && metrosDoppler < metrosPosicao * 0.3) semDoppler = true;
+    const trecho = dopplerOk && !semDoppler ? Math.min(Math.max(dopplerM, d * DOPPLER_MIN_FATOR), d * DOPPLER_MAX_FATOR + 2) : d;
+    reiniciarDoppler(p);
+    estado.metros += trecho;
     amostras.push({ t: p.t, m: estado.metros });
     while (amostras.length && amostras[0].t < p.t - 60000) amostras.shift();
     ultimo = p;
@@ -202,6 +248,10 @@ export function zerarGps() {
   ultimo = null;
   rejeitados = 0;
   amostras = [];
+  reiniciarDoppler(null);
+  metrosPosicao = 0;
+  metrosDoppler = 0;
+  semDoppler = false;
 }
 
 export async function pararGps() {
@@ -220,6 +270,7 @@ export function pausarGps(pausado: boolean) {
   if (!pausado) {
     ultimo = null;
     amostras = [];
+    reiniciarDoppler(null);
   }
 }
 

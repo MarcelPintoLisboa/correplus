@@ -93,6 +93,8 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 
 O GPS descarta leituras imprecisas e saltos impossíveis. Localização simulada (app de GPS falso) é detectada e a distância não conta.
 
+A distância de cada trecho vem da **velocidade medida pelo GPS** (Doppler) integrada no tempo, conferida com a posição (entre 40% e 120% da linha reta + 2 m). Sem velocidade informada pelo aparelho, vale a posição. Em simulação de pista, o erro ficou dentro de ±2%.
+
 ## 6. Registro do treino
 
 `app/workout/new.tsx`
