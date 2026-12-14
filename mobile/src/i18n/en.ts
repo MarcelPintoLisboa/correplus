@@ -211,6 +211,7 @@ export const en: Record<string, string> = {
   'Quanto mais alto, mais rápido ⚡': 'Higher is faster ⚡',
   'Volume acumulado até a prova': 'Total volume until race day',
   'Distância de cada treino': 'Distance per workout',
+  'Distância de cada dia': 'Distance per day',
   'Km por semana': 'Km per week',
   Atual: 'Now',
   'Histórico': 'History',

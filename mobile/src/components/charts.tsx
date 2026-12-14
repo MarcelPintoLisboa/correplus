@@ -47,6 +47,7 @@ export function EvolutionChart({
   formatY = (v: number) => v.toFixed(1),
   showLabels = true,
   textColor = colors.textDim,
+  porData = false,
 }: {
   data: ChartPoint[];
   width: number;
@@ -57,6 +58,8 @@ export function EvolutionChart({
   formatY?: (v: number) => string;
   showLabels?: boolean;
   textColor?: string;
+  /** eixo X pela data: `x` é o dia em ms (pontos posicionados pelo tempo) e o `label` de alguns pontos aparece embaixo */
+  porData?: boolean;
 }) {
   const progress = useSharedValue(0);
   const key = data.map((d) => d.y).join(',');
@@ -72,17 +75,34 @@ export function EvolutionChart({
   const max = Math.max(...ys);
   const span = max - min || 1;
   const w = width - padX - 8;
-  const h = height - padY * 2;
+  // com o eixo de datas, reserva a faixa de baixo para os dias
+  const eixoX = porData && showLabels ? 16 : 0;
+  const h = height - padY * 2 - eixoX;
+  const base = height - eixoX;
+  const x0 = data.length ? data[0].x : 0;
+  const spanX = data.length ? data[data.length - 1].x - x0 : 0;
 
   const pts = data.map((d, i) => {
-    const x = padX + (data.length === 1 ? w / 2 : (i / (data.length - 1)) * w);
+    const frac = porData ? (spanX > 0 ? (d.x - x0) / spanX : 0.5) : data.length === 1 ? 0.5 : i / (data.length - 1);
+    const x = padX + frac * w;
     const norm = (d.y - min) / span;
     const y = padY + (invert ? norm : 1 - norm) * h;
     return { x, y };
   });
 
   const line = smoothPath(pts);
-  const area = pts.length > 1 ? `${line} L${pts[pts.length - 1].x},${height} L${pts[0].x},${height} Z` : '';
+  const area = pts.length > 1 ? `${line} L${pts[pts.length - 1].x},${base} L${pts[0].x},${base} Z` : '';
+  // dias no eixo X: o primeiro, o último e os do meio que couberem sem encostar (mínimo de 42 px entre eles)
+  const diasEixo: number[] = [];
+  if (eixoX) {
+    const ultimo = pts.length - 1;
+    for (let i = 0; i <= ultimo; i++) {
+      const anterior = diasEixo[diasEixo.length - 1];
+      if (anterior !== undefined && pts[i].x - pts[anterior].x < 42) continue;
+      if (i !== ultimo && ultimo > 0 && pts[ultimo].x - pts[i].x < 42) continue;
+      diasEixo.push(i);
+    }
+  }
   const LENGTH = 2000;
 
   const lineProps = useAnimatedProps(() => ({ strokeDashoffset: LENGTH * (1 - progress.value) }));
@@ -130,6 +150,11 @@ export function EvolutionChart({
             </SvgText>
           );
         })}
+      {diasEixo.map((i) => (
+        <SvgText key={`x${i}`} x={pts[i].x} y={height - 3} fill={textColor} fontSize={9} fontWeight="600" textAnchor={diasEixo.length === 1 ? 'middle' : i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}>
+          {data[i].label ?? ''}
+        </SvgText>
+      ))}
       {area ? <AnimatedPath d={area} fill="url(#fill)" animatedProps={areaProps} /> : null}
       <AnimatedPath
         d={line}

@@ -13,7 +13,7 @@ import { CARD_INTERNO, useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { confirmarExcluirTreino } from '@/lib/excluirTreino';
 import { CATEGORIAS, calcularRanking, valorMarca } from '@/lib/melhoresMarcas';
 import { formatDateTime, formatDuration, formatKm, formatPace } from '@/lib/format';
-import { buildHistory, type HistoryMode as Mode } from '@/lib/plan';
+import { buildHistoryPorDia, type HistoryMode as Mode } from '@/lib/plan';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius } from '@/theme';
 import { t } from '@/i18n';
@@ -65,7 +65,8 @@ function ResultsScreen() {
     );
   }
 
-  const history = buildHistory(workouts, mode);
+  // um ponto por dia de treino; o eixo X é a data
+  const history = buildHistoryPorDia(workouts, mode);
   const fmtY = mode === 'pace' ? (v: number) => formatPace(v * 60) : (v: number) => v.toFixed(0);
 
   return (
@@ -112,9 +113,9 @@ function ResultsScreen() {
           <Chip label="Km acumulado" active={mode === 'km'} color={accent} onPress={() => setMode('km')} />
           <Chip label="Distância" active={mode === 'distance'} color={accent} onPress={() => setMode('distance')} />
         </View>
-        <EvolutionChart data={history} width={larguraCard} height={190} color={accent} color2={accent2} invert={mode === 'pace'} formatY={fmtY} />
+        <EvolutionChart data={history} width={larguraCard} height={190} color={accent} color2={accent2} invert={mode === 'pace'} formatY={fmtY} porData />
         <Muted style={{ fontSize: 10, marginTop: 6 }}>
-          {t(mode === 'pace' ? 'Quanto mais alto, mais rápido ⚡' : mode === 'km' ? 'Volume acumulado até a prova' : 'Distância de cada treino')}
+          {t(mode === 'pace' ? 'Quanto mais alto, mais rápido ⚡' : mode === 'km' ? 'Volume acumulado até a prova' : 'Distância de cada dia')}
         </Muted>
       </Card>
 

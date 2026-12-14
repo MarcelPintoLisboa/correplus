@@ -1,3 +1,5 @@
+import { isEn } from '@/i18n';
+
 import type { TrainingSession, Workout } from './types';
 
 export interface ScheduledSession extends TrainingSession {
@@ -56,6 +58,35 @@ export function buildHistory(workouts: Workout[], mode: HistoryMode) {
     const y = mode === 'pace' ? (w.avg_pace_seconds ?? 0) / 60 : mode === 'km' ? acc : Number(w.distance_km);
     return { x: i, y };
   });
+}
+
+/**
+ * Série dos gráficos de evolução agrupada por dia (eixo X = data): x é a meia-noite do dia (ms), label "dd/mm".
+ * Pace do dia = tempo total ÷ km total (dias sem km não entram no pace); km acumulado = total até o fim do dia;
+ * distância = soma dos km do dia. Espera os treinos em ordem de data (como vêm da API).
+ */
+export function buildHistoryPorDia(workouts: Workout[], mode: HistoryMode) {
+  const dias: { x: number; km: number; seg: number }[] = [];
+  for (const w of workouts) {
+    const d = new Date(w.performed_at);
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const ultimo = dias[dias.length - 1];
+    const dia = ultimo && ultimo.x === x ? ultimo : (dias.push({ x, km: 0, seg: 0 }), dias[dias.length - 1]);
+    dia.km += Number(w.distance_km);
+    dia.seg += w.duration_seconds;
+  }
+  let acc = 0;
+  const pontos: { x: number; y: number; label: string }[] = [];
+  for (const dia of dias) {
+    acc += dia.km;
+    if (mode === 'pace' && dia.km <= 0) continue;
+    const y = mode === 'pace' ? dia.seg / dia.km / 60 : mode === 'km' ? acc : dia.km;
+    const d = new Date(dia.x);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    pontos.push({ x: dia.x, y, label: isEn() ? `${mm}/${dd}` : `${dd}/${mm}` });
+  }
+  return pontos;
 }
 
 export function planProgress(scheduled: ScheduledSession[]) {
