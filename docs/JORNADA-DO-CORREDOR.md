@@ -194,7 +194,10 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 
 ## 10. Dia da prova e depois
 
-- O plano termina com a sessão **DIA DA PROVA 🏁**. A prova pode ser registrada como treino marcado como prova.
+- O plano termina com a sessão **DIA DA PROVA 🏁**.
+- **Hoje é dia de prova!** (`components/DiaDaProva.tsx`, no Início e na aba Corrida): **Correr a prova** abre `/guiado/livre?prova=1` (`app/guiado/[id].tsx`), a corrida livre salva com `is_race = true` e o título "Prova: <corrida>". O gatilho `trg_corre_resultado_do_treino` (migração 0051) grava o tempo em `corre_resultados_prova` (origem `gps`) quando um treino marcado como prova é salvo no dia da prova; desmarcar "prova" tira esse tempo. Por 30 dias depois, o cartão vira **Resultado da prova**.
+- **Ranking da prova** (`app/ranking-prova.tsx`, dados em `lib/rankingProva.ts`): um ranking para cada distância (`corre_ranking_prova`, posição pelo menor tempo dentro da distância), **Seu tempo** com a posição e o compartilhar, e **Informar meu tempo oficial** (`corre_informar_tempo_prova`, origem `oficial`, que o GPS não troca). Abre pela aba Corrida (**Ranking da prova**) e, para quem organiza, pelo Painel e resultados (`?eventId=`).
+- Quem organiza vê a lixeira em cada tempo e o cartão **Enviar para os corredores**: **Publicar no mural** (post com os 10 primeiros de cada distância), **Enviar por e-mail a todos** (Edge Function `supabase/functions/corre-ranking-prova`, ranking completo em Cco, lotes de 40) e **Compartilhar no WhatsApp** (`wa.me/?text=`, para o grupo da corrida).
 - Depois da largada, a corrida fecha automaticamente no prazo configurado. O agendamento `corre_fechar_corridas` roda a cada hora.
 - A corrida passa para "encerradas", e o corredor continua com o histórico dele.
 
@@ -214,6 +217,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 | Check "feito no plano" | `corre_treinos_feitos` |
 | Treinos registrados (com `trajeto` do GPS) | `corre_workouts` |
 | Mural (posts, curtidas, comentários) | `corre_community_posts`, `corre_community_likes`, `corre_community_comments` |
+| Ranking da prova (tempos do dia da prova) | `corre_resultados_prova` |
 | Fotos | bucket `corre_media` (Storage) |
 
 Banco: projeto Supabase `gchvpknsxvxozbfmsplf`. A migração está descrita em `supabase/migracao/README.md`.

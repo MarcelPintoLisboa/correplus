@@ -87,6 +87,10 @@ export default function AdminEvent() {
         </Card>
       ) : null}
 
+      <Card animated={false} style={{ marginTop: 12 }}>
+        <ListRow icon="trophy" color={c} title="Ranking da prova" subtitle="Tempos do dia da prova · publicar no mural, e-mail e WhatsApp" onPress={() => router.push(`/ranking-prova?eventId=${id}`)} />
+      </Card>
+
       <SectionHeader title="Marketing & participantes" />
       <Card animated={false}>
         <ListRow icon="magnet" color={colors.cyan} title="Leads (CRM)" subtitle="Funil, contatos, WhatsApp e exportação" onPress={() => router.push(`/admin/leads?eventId=${id}`)} />

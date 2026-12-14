@@ -94,9 +94,9 @@ interface Vista {
  * e avisa no fone o que fazer.
  */
 function TreinoGuiado() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, prova: provaParam } = useLocalSearchParams<{ id: string; prova?: string }>();
   const insets = useSafeAreaInsets();
-  const { accent, accent2, active } = useActiveEvent();
+  const { accent, accent2, active, event } = useActiveEvent();
   const { session } = useAuth();
   /** corrida livre: lançada sozinha na Evolução ao terminar (id do treino salvo) */
   const [salvo, setSalvo] = useState<{ estado: 'salvando' | 'ok' | 'erro'; id?: string } | null>(null);
@@ -107,6 +107,9 @@ function TreinoGuiado() {
   const paceHabitual = useMemo(() => calcularPaceHabitual(workouts), [workouts]);
   // corrida livre (fora do plano): sem etapas, corre até encerrar; mede tudo igual ao treino do plano
   const livre = id === LIVRE;
+  // "Correr a prova" (dia da prova): corrida livre salva como prova; o tempo entra no Ranking da prova (0051)
+  const prova = livre && provaParam === '1' && !!active?.event_id;
+  const nomeLivre = prova ? t('Prova: {n}', { n: event?.name ?? '' }) : t('Corrida livre');
   const sessaoLivre = useMemo(() => (livre ? criarSessaoLivre() : null), [livre]);
   const s = sessaoLivre ?? scheduled.find((x) => x.id === id);
   const blocos = useMemo<Bloco[]>(
@@ -188,7 +191,7 @@ function TreinoGuiado() {
   function avisarBloqueio(pausado: boolean) {
     const g = lerGps();
     const km = g.modo && !g.simulado && g.metros > 50 ? ` · ${formatKm(g.metros / 1000, 3)} km` : '';
-    const nome = livre ? t('Corrida livre') : s!.title;
+    const nome = livre ? nomeLivre : s!.title;
     mostrarControleBloqueio({
       titulo: pausado ? t('{n} · pausada', { n: nome }) : t('{n} · em andamento', { n: nome }),
       texto: relogio(Math.round(decorrido())) + km + (pausado ? ' · ' + t('Toque em Continuar para voltar.') : ''),
@@ -641,7 +644,8 @@ function TreinoGuiado() {
           user_id: uid,
           event_id: active?.event_id ?? null,
           session_id: livre ? null : s!.id,
-          title: livre ? t('Corrida livre') : s!.title,
+          title: livre ? nomeLivre : s!.title,
+          ...(prova ? { is_race: true } : {}),
           distance_km: res.km,
           duration_seconds: res.segundos,
           performed_at: new Date(Date.now() - res.segundos * 1000).toISOString(),
@@ -695,7 +699,7 @@ function TreinoGuiado() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconButton icon={emAndamento ? 'close' : 'chevron-back'} bg="rgba(0,0,0,0.25)" onPress={sair} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 0.5 }}>{t(livre ? 'CORRIDA LIVRE · FORA DO PLANO' : 'TREINO GUIADO POR VOZ')}</Text>
+            <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 0.5 }}>{t(prova ? 'PROVA · O TEMPO VAI PARA O RANKING' : livre ? 'CORRIDA LIVRE · FORA DO PLANO' : 'TREINO GUIADO POR VOZ')}</Text>
             <Text style={[font.h2, { color: colors.text }]} numberOfLines={1}>{s.title}</Text>
           </View>
           <IconButton icon={voz ? 'volume-high' : 'volume-mute'} bg="rgba(0,0,0,0.25)" color={voz ? colors.text : colors.warning} onPress={alternarVoz} />

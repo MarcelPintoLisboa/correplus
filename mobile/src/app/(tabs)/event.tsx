@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { Card, EmptyState, FadeIn, ListRow, Loading, Muted, Screen, SectionHeader, Title } from '@/components/ui';
+import { DiaDaProva } from '@/components/DiaDaProva';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useAsync } from '@/hooks/useAsync';
 import { api } from '@/lib/api';
@@ -51,6 +52,7 @@ function EventScreen() {
       <View style={{ paddingHorizontal: 16 }}>
         <View style={{ height: 12 }} />
         <RaceSwitcher />
+        <DiaDaProva />
         {/* Inscrição */}
         <FadeIn>
           <LinearGradient colors={[brand.pine, brand.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.lg, padding: 18, marginTop: 8 }}>
@@ -80,6 +82,7 @@ function EventScreen() {
           {event.regulation_url ? <ListRow icon="document-text" color={accent} title="Regulamento" onPress={() => Linking.openURL(event.regulation_url!)} /> : null}
           {event.instagram_handle ? <ListRow icon="logo-instagram" color="#E1306C" title={event.instagram_handle} subtitle={event.hashtag ?? undefined} onPress={() => Linking.openURL(`https://instagram.com/${event.instagram_handle!.replace('@', '')}`)} /> : null}
           {event.website_url ? <ListRow icon="globe" color={accent} title="Site oficial" onPress={() => Linking.openURL(event.website_url!)} /> : null}
+          <ListRow icon="trophy" color={accent} title="Ranking da prova" subtitle="Os tempos do dia da prova, por distância" onPress={() => router.push('/ranking-prova')} />
         </Card>
         {event.description ? <Muted style={{ marginTop: 4 }}>{event.description}</Muted> : null}
         {event.route_map_url ? (

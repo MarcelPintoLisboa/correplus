@@ -38,6 +38,10 @@ flowchart TD
   H -- sim --> M[Treino de hoje]
   K --> M
   E --> N[Corrida livre<br/>fora do plano]
+  E -- dia da prova --> PR[Hoje é dia de prova!<br/>Correr a prova]
+  PR --> O
+  R -- prova no dia --> RK[Ranking da prova<br/>um por distância · tempo oficial]
+  RK -- admin --> RK2[Publicar no mural · e-mail a todos · WhatsApp]
   M --> O[Tela da corrida]
   N --> O
   O --> R[Fim: Salvar corrida]
@@ -51,7 +55,7 @@ flowchart TD
   W --> V[Stories · Feed · galeria · mural da corrida]
 ```
 
-**Durante a corrida** (treino do plano ou corrida livre):
+**Durante a corrida** (treino do plano, corrida livre ou **Correr a prova**):
 
 ```mermaid
 flowchart LR
@@ -65,6 +69,7 @@ flowchart LR
   P -- Encerrar --> F
   F --> G[Salvar corrida]
   G --> H[Registro da corrida<br/>foto · indicadores · patrocinadores · mapa]
+  G -- Correr a prova --> RK[Tempo entra no<br/>Ranking da prova]
   H --> Y[Sentiu desconforto?<br/>Não, estou bem ou Sim, senti]
   Y -- Sim, senti --> Z[Tela O que você sentiu?<br/>onde · intensidade · descrição · telefone]
   F -- Sair sem salvar --> X[Descarta, com confirmação]
@@ -74,11 +79,11 @@ flowchart LR
 
 | Onde | O que o corredor faz |
 |---|---|
-| **Início** | vê o cartão **Hora de rever sua estratégia** a cada 15 dias, lê as **informações da corrida** no topo, vê o acumulado de km, a contagem até a prova, o treino de hoje e começa a corrida livre |
+| **Início** | no dia da prova, vê o cartão **Hoje é dia de prova!** com **Correr a prova**; vê o cartão **Hora de rever sua estratégia** a cada 15 dias, lê as **informações da corrida** no topo, vê o acumulado de km, a contagem até a prova, o treino de hoje e começa a corrida livre |
 | **Treino** | vê o plano (só treinos de corrida) semana a semana, marca os treinos feitos (✓) e refaz a estratégia quando o app convida |
 | **Evolução** | começa uma corrida, vê gráficos, histórico, melhores marcas, e apaga ou publica uma corrida |
 | **Mural** | posta, curte e comenta só entre os corredores da mesma corrida |
-| **Corrida** | dados da prova, percurso, dicas e patrocinadores |
+| **Corrida** | dados da prova, percurso, dicas, patrocinadores e o **Ranking da prova**; no dia da prova, **Correr a prova** |
 | **Perfil** | coloca a própria foto, edita os dados, idioma, tema, outra corrida e excluir a conta |
 
 ### 1. Entrada
@@ -180,7 +185,9 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do
 
 ### 9. Mural, corrida e perfil
 - **Mural**: posts, curtidas e comentários só entre os corredores da mesma corrida; ranking de postagens. Abre com as 20 publicações mais recentes; no fim da lista, **Ver mais publicações** traz mais 20. Curtir muda o coração na hora, sem recarregar o mural.
-- **Corrida**: dados do evento, percurso, dicas e patrocinadores.
+- **Corrida**: dados do evento, percurso, dicas, patrocinadores e **Ranking da prova**.
+- **Dia da prova**: no dia, o Início e a aba Corrida mostram o cartão **Hoje é dia de prova!**. **Correr a prova** abre a corrida com GPS e voz (no topo: "PROVA · O TEMPO VAI PARA O RANKING"); ao salvar, o treino fica marcado como prova e o tempo entra sozinho no **Ranking da prova**. Marcar **Foi uma prova oficial?** num treino feito no dia da prova também leva o tempo ao ranking. Por 30 dias depois da prova o cartão vira **Resultado da prova**, com o atalho **Ver o Ranking da prova**.
+- **Ranking da prova** (aba Corrida → **Ranking da prova**): **um ranking para cada distância** da corrida (botões com o nome da distância e quantos correram), em ordem de quem chegou primeiro (menor tempo), com posição, foto, nome, pace e tempo; o tempo medido pelo app leva a marca **GPS**. No cartão de cima, o corredor vê **Seu tempo**, a posição ("3 de 40") e o botão de compartilhar a própria posição. **Informar meu tempo oficial** (do dia da prova em diante): escolhe a distância, digita o tempo do chip (ex.: 1:52:30) e toca em **Salvar tempo**; o tempo oficial vale mais que o do GPS e não é trocado por ele. Antes do dia, a tela avisa que **O ranking abre no dia da prova**.
 - **Perfil**: dados, idioma, tema, outra corrida e **Excluir minha conta** (com dupla confirmação; função `corre_excluir_minha_conta`).
 - **Foto do perfil**: no Perfil, toque na foto (selo de câmera) ou em **Colocar foto** / **Trocar foto**. Escolha **Tirar foto agora** ou **Escolher da galeria**, recorte em quadrado e pronto: a foto aparece no Início, no mural e no ranking. **Remover foto** (com confirmação) volta às iniciais. Se a foto não carregar (ex.: link antigo), aparecem as iniciais no lugar.
 
@@ -188,6 +195,11 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do
 Aba **Admin** (só administradores): corridas, distâncias, planos, corredores e anamneses, **desconfortos**, patrocinadores, publicações, dicas, verificação da corrida e controle de acesso. A **foto do perfil** aparece no topo da Administração (toque para abrir o Perfil), no menu lateral do computador e na lista **Corredores da corrida**.
 
 **Desconfortos** (Admin → **Desconfortos**, ou dentro da corrida): os relatos que os corredores mandaram depois do treino. Cada relato mostra o **nome** e a foto da pessoa, **Relatado em** (dia e hora), a **Corrida**, o **Treino** (título, km, dia e hora; toque para abrir), a intensidade, os locais, a **descrição** do que sentiu e o **Telefone** (o informado no relato ou o do cadastro). Filtros **Novos**, **Resolvidos** e **Todos**. Em cada relato: **Ver anamnese** (respostas e plano da pessoa, para ajustar), **Ligar**, **WhatsApp** e **Marcar como resolvido** com uma nota do que foi feito (**Reabrir** volta para os novos).
+
+**Ranking da prova** (Admin → corrida → **Painel e resultados** → **Ranking da prova**): a mesma tela dos corredores, com a lixeira para **tirar** um tempo errado do ranking (a pessoa pode informar de novo) e o cartão **Enviar para os corredores**:
+- **Publicar no mural**: posta no mural da corrida os 10 primeiros de cada distância.
+- **Enviar por e-mail a todos**: depois da confirmação, a Edge Function `corre-ranking-prova` manda o ranking completo, separado por distância, para o e-mail de todos os corredores da corrida (em cópia oculta, em lotes de 40), com o mesmo servidor de e-mail das boas-vindas. O alerta diz para quantos foi.
+- **Compartilhar no WhatsApp**: abre o WhatsApp com o texto do ranking (10 primeiros de cada distância) pronto para mandar no grupo da corrida.
 
 **Informações para os corredores** (Admin → corrida → **Informações para os corredores**): toque em **+**, escreva o **Título** e a **Mensagem** e, se quiser, uma **Imagem**, o **Texto do botão** e o **Link do botão**. Marque **Importante** para o destaque em amarelo e escolha **Mostrar até** (vazio = até desativar). Ao salvar, o aviso aparece no topo do Início de todos os corredores associados àquela corrida. Para tirar antes, desligue **Aparecendo no Início** ou apague. A lista mostra se cada aviso está **No Início dos corredores** ou **Fora do Início**.
 
@@ -282,8 +294,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 43. Cole `supabase/migrations/20261214000048_corre_responder_desconforto.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_responder_desconforto`, que grava ou troca a resposta de **Como você terminou o treino?** do próprio treino (enquanto não foi resolvida). Passar de "não" para "sim" faz o relato aparecer como novo na tela Desconfortos.
 44. Cole `supabase/migrations/20261214000049_corre_desconforto_telefone.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_desconfortos.telefone` e troca `corre_responder_desconforto` por uma versão com `p_telefone`: o telefone para contato informado na tela **O que você sentiu?** fica no relato e, se o cadastro não tinha telefone, vai para `corre_usuarios.phone`.
 45. Cole `supabase/migrations/20261214000050_corre_desempenho.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Desempenho para muitos corredores ao mesmo tempo: cria os índices que faltavam (plano por pessoa, comentários por corrida, treino por sessão e outras chaves) e troca, nas regras de acesso das tabelas `corre_*`, `auth.uid()`, `corre_is_active()`, `corre_is_admin()` e `corre_is_admin_geral()` por `(select ...)`, que o banco calcula uma vez por consulta em vez de uma vez por linha. Quem pode o quê não muda. Pode rodar de novo.
+46. Cole `supabase/migrations/20261214000051_corre_ranking_prova.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria o **Ranking da prova**: a tabela `corre_resultados_prova` (um tempo por corredor e corrida, com a distância e a origem `gps` ou `oficial`), o gatilho que grava o tempo do GPS quando um treino marcado como prova é salvo no dia da prova (horário de Brasília), `corre_informar_tempo_prova` (tempo oficial digitado, do dia da prova em diante) e `corre_ranking_prova` (posição por distância, pelo menor tempo). Depois publique a Edge Function `corre-ranking-prova` (envio do ranking por e-mail; usa os mesmos segredos de e-mail da `st-boas-vindas`).
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0050 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0051 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -335,7 +348,7 @@ flowchart LR
 ```
 
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
-2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0050). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
+2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0051). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
 4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
 5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**

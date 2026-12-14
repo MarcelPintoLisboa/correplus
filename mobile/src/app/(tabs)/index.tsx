@@ -11,6 +11,7 @@ import { RevisarEstrategia } from '@/components/RevisarEstrategia';
 import { KmNoApp } from '@/components/KmNoApp';
 import { NovaVersao } from '@/components/NovaVersao';
 import { RaceOnboarding } from '@/components/RaceOnboarding';
+import { DiaDaProva } from '@/components/DiaDaProva';
 import { SessionCard } from '@/components/SessionCard';
 import { SponsorCarousel } from '@/components/sponsors';
 import { UpdatesList, useUpdates } from '@/components/UpdatesFeed';
@@ -151,6 +152,9 @@ export default function HomeScreen() {
         </Pressable>
       </FadeIn>
       ) : null}
+
+      {/* dia da prova: Correr a prova e o Ranking da prova */}
+      <DiaDaProva />
 
       {/* Treino do dia: a ação principal, logo abaixo da corrida */}
       {next ? (
