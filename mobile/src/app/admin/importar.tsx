@@ -1,14 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
+import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
 import { Badge, Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
+import { gerarModeloXlsx } from '@/lib/modeloXlsx';
 import { acharCorrida, acharDistancia, lerTexto, mapearColunas, MODELO_CSV, type Coluna } from '@/lib/planilha';
 import { supabase, unwrap } from '@/lib/supabase';
 import type { EventDistance } from '@/lib/types';
@@ -348,6 +350,31 @@ export default function ImportarCorredoresScreen() {
 
   // ------------------------------------------------ escolher a planilha
   const padrao = corridas.find((c) => c.id === corridaPadrao);
+
+  /** Baixa a planilha modelo (.xlsx), já com a corrida escolhida na linha de exemplo. */
+  async function baixarModelo() {
+    try {
+      const bytes = gerarModeloXlsx({ corrida: padrao?.name, distancia: padrao ? distanciasDe(padrao.id)[0]?.label : undefined });
+      const nome = 'modelo-importar-corredores.xlsx';
+      const tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      if (Platform.OS === 'web') {
+        const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: tipo }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = nome;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        return;
+      }
+      const file = new File(Paths.cache, nome);
+      if (file.exists) file.delete();
+      file.create();
+      file.write(bytes);
+      await Sharing.shareAsync(file.uri, { mimeType: tipo, dialogTitle: t('Modelo da planilha'), UTI: 'org.openxmlformats.spreadsheetml.sheet' });
+    } catch (e) {
+      Alert.alert(t('Não deu para gerar o modelo'), e instanceof Error ? e.message : String(e));
+    }
+  }
   return (
     <Screen bottomInset={false}>
       <BackHeader title="Importar corredores" />
@@ -367,6 +394,7 @@ export default function ImportarCorredoresScreen() {
           A 1ª linha é o cabeçalho. As opcionais podem ficar em branco ou nem existir na planilha. A corrida é pelo nome, igual ao cadastrado no app. A distância, quando a corrida tem mais de uma, precisa ser uma das cadastradas naquela corrida (dá para escolher na conferência).
         </Muted>
         {padrao ? <Muted style={{ fontSize: 10, marginTop: 6 }}>{t('Linhas sem corrida entram em: {c}', { c: padrao.name })}</Muted> : null}
+        <GradientButton title="Baixar modelo da planilha (.xlsx)" icon="download-outline" variant="ghost" onPress={baixarModelo} style={{ marginTop: 12 }} />
         <Pressable onPress={() => Clipboard.setStringAsync(MODELO_CSV).then(() => Alert.alert(t('Modelo copiado'), t('Cole numa planilha nova (Excel ou Google Planilhas) e preencha uma linha por corredor.')))} style={{ marginTop: 10 }}>
           <Text style={{ color: colors.primary, fontWeight: '800' }}>{t('Copiar modelo da planilha')}</Text>
         </Pressable>
