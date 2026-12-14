@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Alert, Pressable, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Switch, Text, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
 import { LanguageToggle } from '@/components/LanguageToggle';
@@ -12,7 +12,7 @@ import { supabase } from '@/lib/supabase';
 import { pickAndUpload } from '@/lib/upload';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
-import { colors, radius, setThemeMode, useThemeMode, type ThemeMode } from '@/theme';
+import { colors, onColor, radius, setThemeMode, useThemeMode, type ThemeMode } from '@/theme';
 import { t } from '@/i18n';
 
 export default function ProfileScreen() {
@@ -26,6 +26,7 @@ export default function ProfileScreen() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
 
   /** apaga tudo do Corre+ da pessoa (treinos, plano, anamnese, inscrições, posts) e sai; pede confirmação duas vezes */
   function excluirConta() {
@@ -80,22 +81,41 @@ export default function ProfileScreen() {
     if (!Object.keys(extra).length) Alert.alert(t('Perfil atualizado ✓'));
   }
 
+  /** foto do perfil: câmera ou galeria, recorte quadrado; aparece no Início, no mural e no ranking */
+  async function trocarFoto() {
+    try {
+      setEnviandoFoto(true);
+      const url = await pickAndUpload('avatars', [1, 1]);
+      if (url) await save({ avatar_url: url });
+    } catch (e) {
+      Alert.alert(t('Erro'), (e as Error).message);
+    } finally {
+      setEnviandoFoto(false);
+    }
+  }
+
+  function removerFoto() {
+    Alert.alert(t('Remover a foto?'), t('No lugar dela aparecem as suas iniciais.'), [
+      { text: t('Cancelar'), style: 'cancel' },
+      { text: t('Remover'), style: 'destructive', onPress: () => void save({ avatar_url: null }) },
+    ]);
+  }
+
   return (
     <Screen bottomInset={false}>
       <BackHeader title="Meu perfil" />
       <View style={{ alignItems: 'center', marginBottom: 20 }}>
-        <Pressable
-          onPress={async () => {
-            try {
-              const url = await pickAndUpload('avatars', [1, 1]);
-              if (url) await save({ avatar_url: url });
-            } catch (e) {
-              Alert.alert(t('Erro'), (e as Error).message);
-            }
-          }}>
-          <Avatar uri={profile?.avatar_url} name={profile?.full_name} size={96} />
-          <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 6, fontSize: 10 }}>{t('Trocar foto')}</Text>
+        <Pressable onPress={trocarFoto} disabled={enviandoFoto} accessibilityRole="button" accessibilityLabel={t(profile?.avatar_url ? 'Trocar foto' : 'Colocar foto')}>
+          <Avatar uri={profile?.avatar_url} name={profile?.full_name} size={104} />
+          {/* selo de câmera: deixa claro que a foto se troca tocando nela */}
+          <View style={{ position: 'absolute', right: 0, bottom: 0, width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+            {enviandoFoto ? <ActivityIndicator size="small" color={onColor(colors.primary)} /> : <Ionicons name="camera" size={16} color={onColor(colors.primary)} />}
+          </View>
         </Pressable>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 10 }}>
+          <GradientButton small variant="ghost" icon="camera-outline" title={enviandoFoto ? 'Enviando foto…' : profile?.avatar_url ? 'Trocar foto' : 'Colocar foto'} onPress={trocarFoto} />
+          {profile?.avatar_url && !enviandoFoto ? <GradientButton small variant="ghost" icon="trash-outline" title="Remover foto" onPress={removerFoto} /> : null}
+        </View>
         <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 8 }}>{profile?.full_name}</Text>
         <Muted>{profile?.email}</Muted>
         {isAdmin ? <View style={{ marginTop: 8 }}><Badge label={isAdminGeral ? 'Administrador geral' : 'Administrador'} color={colors.lime} /></View> : null}

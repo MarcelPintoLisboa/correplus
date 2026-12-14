@@ -335,7 +335,9 @@ export function EmptyState({ icon = 'sparkles', title, message, action, onAction
 }
 
 export function Avatar({ uri, name, size = 44 }: { uri?: string | null; name?: string | null; size?: number }) {
-  if (uri) return <Image source={uri} style={{ width: size, height: size, borderRadius: size / 2 }} />;
+  // foto que não carrega (ex.: link do Supabase antigo): mostra as iniciais em vez do círculo vazio
+  const [falhou, setFalhou] = useState<string | null>(null);
+  if (uri && falhou !== uri) return <Image source={uri} onError={() => setFalhou(uri)} style={{ width: size, height: size, borderRadius: size / 2 }} />;
   return (
     <LinearGradient colors={[colors.primary, colors.secondary]} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: onColor(colors.primary), fontWeight: '800', fontSize: size * 0.38 }}>{initials(name)}</Text>
