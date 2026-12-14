@@ -1,0 +1,540 @@
+/**
+ * Estratégia do corredor: anamnese e plano pela regra do protótipo (correplus.com.br/demo.html).
+ *
+ * Etapas: Objetivo · Nível de corrida (não aparece para "Minha primeira corrida") · Seu ritmo ·
+ * Rotina · Prazo · Segurança · Revisão (com o termo de responsabilidade).
+ *
+ * O plano:
+ *  - vai de hoje até o dia da prova (a última sessão é a corrida final, na distância da prova);
+ *  - tem a quantidade de treinos por semana escolhida, só de corrida (sem fortalecimento);
+ *  - cada treino tem aquecimento (5 min), bloco principal e volta à calma (5 min);
+ *  - quem está começando faz primeiro a adaptação com trote e caminhada;
+ *  - depois vem a corrida leve por distância, que cresce pela tabela de progressão do protótipo
+ *    (base de 5 km, escalada para a distância da prova) até a corrida final;
+ *  - nenhum treino passa do tempo disponível por treino (sem resposta: 30 min).
+ * As respostas ficam em português (como no protótipo) e são traduzidas só na exibição.
+ */
+import { t } from '@/i18n';
+
+import type { RunnerLevel, SessionStep } from './types';
+
+type Answers = Record<string, string | string[] | undefined>;
+
+/** marca das anamneses respondidas por esta regra (answers.versao) */
+export const VERSAO_ESTRATEGIA = 'estrategia';
+/** a cada quantos dias o app convida a rever a estratégia */
+export const DIAS_REVISAR_ESTRATEGIA = 15;
+
+export type Etapa = 'objetivo' | 'nivel' | 'ritmo' | 'rotina' | 'prazo' | 'seguranca' | 'revisao';
+export const NOME_ETAPA: Record<Etapa, string> = {
+  objetivo: 'Objetivo',
+  nivel: 'Nível de corrida',
+  ritmo: 'Seu ritmo',
+  rotina: 'Rotina',
+  prazo: 'Prazo',
+  seguranca: 'Segurança',
+  revisao: 'Revisão',
+};
+
+export const TRILHAS = [
+  { id: 'first', nome: 'Minha primeira corrida', descricao: 'Para começar do zero e ganhar confiança.' },
+  { id: 'return', nome: 'Retomar o ritmo', descricao: 'Para voltar a correr depois de uma pausa.' },
+  { id: 'distance', nome: 'Chegar mais longe', descricao: 'Para alcançar uma distância que você escolhe.' },
+  { id: 'speed', nome: 'Chegar mais rápido', descricao: 'Para melhorar seu tempo em uma distância que você já corre.' },
+  { id: 'race', nome: 'Preparar uma prova', descricao: 'Para treinar com uma distância e uma data em mente.' },
+] as const;
+
+export const PERFIS = ['Ainda não corro sem parar', 'Até 10 min', '11 a 20 min', '21 a 40 min', 'Mais de 40 min', 'Não sei'];
+/** distâncias do protótipo (quando a corrida não tem distâncias cadastradas) */
+export const DISTANCIAS = ['1 km', '2 km', '3 km', '5 km', '10 km', '15 km', '21 km', '42 km', 'Outra'];
+export const RECENTES = ['Nenhuma', '1 vez', '2 vezes', '3 vezes', '4 vezes ou mais', 'Não sei'];
+export const DIST_RECENTES = ['Menos de 3 km', '3 a 5 km', 'Mais de 5 até 10 km', 'Mais de 10 até 21 km', 'Mais de 21 km', 'Não sei'];
+export const NIVEIS = [
+  { nome: 'Iniciante', descricao: 'Ainda está criando o hábito. Pode alternar corrida e caminhada ou correr por trechos curtos.' },
+  { nome: 'Intermediário', descricao: 'Já corre com regularidade e faz percursos contínuos, como 5 km, em ritmo confortável.' },
+  { nome: 'Avançado', descricao: 'Já tem uma rotina de corrida consolidada e experiência com treinos variados, como intervalados e corridas mais longas.' },
+  { nome: 'Não sei', descricao: 'Siga com as próximas perguntas sobre o que você corre hoje.' },
+];
+export const SEM_DESAFIO = 'Nenhuma em especial';
+export const DESAFIOS = [
+  'Saber como começar ou voltar',
+  'Encaixar os treinos na rotina',
+  'Correr sem precisar caminhar',
+  'Controlar o ritmo e o esforço',
+  'Aumentar a distância',
+  'Melhorar meu tempo',
+  'Saber o que treinar em cada sessão',
+  SEM_DESAFIO,
+];
+export const LIMITES = ['20 min', '30 min', '45 min', '60 min', '90 min', 'Ainda não sei'];
+export const FREQUENCIAS = ['1', '2', '3', '4', '5', '6', '7'];
+export const TRIAGEM = ['Não', 'Sim', 'Não sei'];
+export const METAS_PROVA = ['Completar a prova', 'Bater um tempo'];
+export const TEM_MARCA = 'Tenho uma marca recente';
+export const SEM_MARCA = 'Não tenho uma marca recente';
+
+export interface TopicoSaude {
+  label: string;
+  question?: string;
+  resolved?: string;
+  alternatives?: string[];
+  referral?: string;
+}
+export const TOPICOS_SAUDE: Record<string, TopicoSaude> = {
+  injury: {
+    label: 'Dor ou lesão no joelho, músculo, osso ou articulação',
+    question: 'Como está essa dor ou lesão hoje?',
+    resolved: 'Já passou. Estou sem dor, limitação ou restrição para correr.',
+    alternatives: ['Ainda sinto dor ou limitação, ou o problema volta quando corro', 'Não sei'],
+    referral:
+      'Para dor ou limitação no joelho, músculo ou articulação, procure avaliação com um fisioterapeuta ou médico, como um ortopedista. Dor intensa após uma lesão ou incapacidade de apoiar o peso pede atendimento de urgência.',
+  },
+  recovery: {
+    label: 'Cirurgia ou recuperação de doença',
+    question: 'Como está sua recuperação?',
+    resolved: 'Concluí a recuperação e o profissional que me acompanha liberou a corrida sem restrições.',
+    alternatives: ['Ainda estou em recuperação ou tenho restrições', 'Não sei se já posso correr'],
+    referral: 'Converse com a equipe que acompanhou a cirurgia ou a doença sobre o retorno à corrida.',
+  },
+  condition: {
+    label: 'Condição de saúde ou uso de medicação contínua',
+    question: 'Qual orientação você já recebeu para correr?',
+    resolved: 'Meu médico liberou a corrida sem restrições e minha saúde não mudou desde então.',
+    alternatives: ['Tenho restrições, sintomas novos ou mudança no quadro', 'Ainda não confirmei com meu médico'],
+    referral: 'Confirme com o médico que acompanha a condição ou prescreveu a medicação se há limites para correr.',
+  },
+  symptoms: {
+    label: 'Episódios recentes de dor no peito, falta de ar fora do habitual ou desmaio',
+    referral: 'Procure avaliação médica antes de voltar a correr. O médico pode indicar cardiologia ou outra especialidade conforme os sintomas.',
+  },
+  restriction: {
+    label: 'Orientação médica para limitar o exercício',
+    referral: 'Siga a orientação que recebeu e confirme com o profissional que acompanha você quando e como pode retomar.',
+  },
+  unknown: {
+    label: 'Outra situação ou ainda tenho dúvida',
+    referral: 'Converse com um profissional de saúde para esclarecer a situação antes de iniciar um plano de corrida.',
+  },
+  urgent: { label: 'Dor forte no peito, falta de ar intensa ou sensação de desmaio agora' },
+};
+export const TOPICOS = Object.keys(TOPICOS_SAUDE);
+
+// ====================================================================== ajudantes
+const str = (v: Answers[string]) => (typeof v === 'string' ? v : '');
+const lista = (v: Answers[string]) => (Array.isArray(v) ? v : []);
+const DIA = 86_400_000;
+
+export const trilhaDe = (a: Answers) => TRILHAS.find((x) => x.id === a.track);
+
+/** meta de tempo: "Chegar mais rápido" ou prova com a meta "Bater um tempo" */
+export const metaDeTempo = (a: Answers) => a.track === 'speed' || (a.track === 'race' && a.raceGoal === 'Bater um tempo');
+
+/** distância do objetivo em km (a cadastrada na corrida, a escolhida ou a digitada) */
+export function distanciaKm(a: Answers) {
+  const km = Number(str(a.distanceKm));
+  if (km > 0) return km;
+  if (a.distance === 'Outra') return Number(str(a.customDistance).replace(',', '.')) || 5;
+  return parseFloat(str(a.distance).replace(',', '.')) || 5;
+}
+
+/** rótulo da distância do objetivo */
+export const distanciaTexto = (a: Answers) => (a.distance === 'Outra' ? `${str(a.customDistance)} km` : str(a.distance));
+
+/** "hh:mm:ss" → segundos */
+export function segundos(v: Answers[string]) {
+  const m = str(v).match(/^(\d{1,3}):([0-5]\d):([0-5]\d)$/);
+  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
+}
+/** segundos → "h:mm:ss" ou "mm:ss" */
+export function tempoTexto(s: number) {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor(s / 60) % 60;
+  return (h ? `${h}:` : '') + `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** semanas de hoje até a prova (a semana da prova conta) */
+export function semanasAteProva(provaIso: string, agora = new Date()) {
+  const prova = meiaNoite(new Date(provaIso));
+  const hoje = meiaNoite(agora);
+  return Math.max(1, Math.ceil((prova.getTime() - hoje.getTime()) / (7 * DIA)));
+}
+function meiaNoite(d: Date) {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+}
+
+/** faixa de duração (semanas) que o protótipo considera para a distância, a rotina e o histórico */
+export function faixaDeSemanas(a: Answers): [number, number, number] {
+  const distancia = distanciaKm(a);
+  const retornoCurto = a.track === 'return' && distancia <= 5;
+  const comecando = a.track === 'first' || ['Nenhuma', 'Não sei'].includes(str(a.recentRuns));
+  const tempo = parseInt(str(a.sessionLimit), 10);
+  const tempoCurto = Number(a.frequency) < 3 || !tempo || tempo < 30;
+  const base = distancia > 21 ? 16 : distancia > 10 ? 12 : distancia > 5 ? 10 : retornoCurto ? 6 : 8;
+  const extra = (tempoCurto ? 2 : 0) + (comecando && distancia > 10 ? 2 : 0);
+  return [base + extra, base + extra + 2, base + extra + 4];
+}
+
+// ====================================================================== etapas e validação
+export function etapasDe(a: Answers): Etapa[] {
+  const todas: Etapa[] = ['objetivo', 'nivel', 'ritmo', 'rotina', 'prazo', 'seguranca', 'revisao'];
+  return a.track === 'first' ? todas.filter((e) => e !== 'nivel') : todas;
+}
+
+export type EstadoSeguranca = 'eligible' | 'pending' | 'review' | 'urgency';
+
+/** checagem de segurança do protótipo: liberado, pendente, procurar um profissional ou urgência */
+export function avaliarSeguranca(a: Answers): { state: EstadoSeguranca; referrals: string[] } {
+  if (a.health === 'Não') return { state: 'eligible', referrals: [] };
+  if (!a.health) return { state: 'pending', referrals: [] };
+  const topicos = lista(a.healthTopics).filter((k) => k in TOPICOS_SAUDE);
+  if (topicos.includes('urgent')) return { state: 'urgency', referrals: [] };
+  const referrals = topicos
+    .filter((k) => {
+      const tp = TOPICOS_SAUDE[k];
+      return !tp.question || (a[k] && a[k] !== tp.resolved);
+    })
+    .map((k) => TOPICOS_SAUDE[k].referral!)
+    .filter(Boolean);
+  if (referrals.length) return { state: 'review', referrals };
+  const resolvido = topicos.length > 0 && topicos.every((k) => a[k] === TOPICOS_SAUDE[k].resolved);
+  return { state: resolvido ? 'eligible' : 'pending', referrals: [] };
+}
+
+const RE_TEMPO = /^\d{2,}:[0-5]\d:[0-5]\d$/;
+const tempoValido = (v: Answers[string]) => RE_TEMPO.test(str(v)) && segundos(v) > 0;
+
+/** validação de cada etapa; devolve a mensagem (em português, traduzida na tela) ou '' */
+export function validarEtapa(etapa: Etapa, a: Answers): string {
+  if (etapa === 'objetivo') {
+    if (!trilhaDe(a)) return 'Escolha seu objetivo.';
+    if (!a.distance) return 'Escolha a distância do seu objetivo.';
+    if (a.distance === 'Outra' && !(Number(str(a.customDistance).replace(',', '.')) >= 0.1)) return 'Informe a distância em quilômetros, a partir de 0,1 km.';
+    if (a.track === 'race' && !a.raceGoal) return 'Escolha sua meta para a prova.';
+    if (metaDeTempo(a) && !tempoValido(a.targetTime)) return 'Informe o tempo que você quer bater (hh:mm:ss).';
+  }
+  if (etapa === 'nivel' && !NIVEIS.some((n) => n.nome === a.level)) return 'Escolha a descrição mais próxima ou marque Não sei.';
+  if (etapa === 'ritmo') {
+    if (a.track !== 'first') {
+      if (!RECENTES.includes(str(a.recentRuns))) return 'Informe quantas vezes você correu nas últimas semanas.';
+      if (a.recentRuns !== 'Nenhuma' && !DIST_RECENTES.includes(str(a.recentDistance))) return 'Informe seu treino mais longo ou escolha Não sei.';
+    }
+    if (!PERFIS.includes(str(a.profile))) return 'Escolha a opção que descreve sua corrida hoje.';
+    if (metaDeTempo(a) && a.track !== 'first' && a.recentRuns !== 'Nenhuma' && !a.recentMark) return 'Informe se você tem uma marca recente.';
+    if (a.recentMark === TEM_MARCA && !tempoValido(a.recentTime)) return 'Informe seu tempo recente nessa distância (hh:mm:ss).';
+  }
+  if (etapa === 'rotina') {
+    if (!FREQUENCIAS.includes(str(a.frequency))) return 'Escolha quantos treinos cabem na semana.';
+    if (!LIMITES.includes(str(a.sessionLimit))) return 'Informe o tempo disponível ou escolha Ainda não sei.';
+  }
+  if (etapa === 'seguranca') {
+    const s = avaliarSeguranca(a).state;
+    if (s === 'pending') return 'Complete a checagem de segurança para continuar.';
+  }
+  return '';
+}
+
+/** quando uma resposta muda, apaga as que dependiam dela (como no protótipo) */
+export function aplicarResposta(prev: Answers, key: string, value: string | string[]): Answers {
+  const a: Answers = { ...prev, [key]: value };
+  const apagar = (...ks: string[]) => ks.forEach((k) => delete a[k]);
+  if (key === 'track') {
+    apagar('raceGoal');
+    if (value === 'first') apagar('level', 'recentRuns', 'recentDistance');
+  }
+  if (key === 'distance') {
+    if (value !== 'Outra') apagar('customDistance');
+    apagar('targetTime', 'recentMark', 'recentTime');
+  }
+  if ((key === 'track' || key === 'raceGoal') && !metaDeTempo(a)) apagar('targetTime', 'recentMark', 'recentTime');
+  if (key === 'recentRuns' && value === 'Nenhuma') apagar('recentDistance', 'recentMark', 'recentTime');
+  if (key === 'recentMark' && value !== TEM_MARCA) apagar('recentTime');
+  if (key === 'health') apagar('healthTopics', ...TOPICOS);
+  if (key === 'healthTopics') for (const k of TOPICOS) if (!lista(value).includes(k)) delete a[k];
+  // mudou qualquer resposta: o termo precisa ser aceito de novo
+  if (key !== 'termoAceite') apagar('termoAceite');
+  return a;
+}
+
+/** "10 km · em menos de 55:00" */
+export function objetivoTexto(a: Answers) {
+  return distanciaTexto(a) + (metaDeTempo(a) && segundos(a.targetTime) ? ` · ${t('em menos de {t}', { t: tempoTexto(segundos(a.targetTime)) })}` : '');
+}
+
+/** linhas de resumo (rótulo → resposta) para a revisão e para o gestor */
+export function linhasEstrategia(a: Answers): { label: string; value: string }[] {
+  const rows: { label: string; value: string }[] = [];
+  const add = (label: string, v?: string) => {
+    if (v) rows.push({ label, value: v });
+  };
+  add('Objetivo', trilhaDe(a)?.nome);
+  add('Distância', distanciaTexto(a));
+  add('Meta para a prova', str(a.raceGoal));
+  add('Tempo que quer bater', segundos(a.targetTime) ? tempoTexto(segundos(a.targetTime)) : '');
+  add('Nível de corrida', a.track === 'first' ? 'Iniciante' : str(a.level));
+  add('Corridas por semana (últimas 4 semanas)', str(a.recentRuns));
+  add('Treino mais longo nesse período', str(a.recentDistance));
+  add('Corre sem caminhar', str(a.profile));
+  add('Tempo recente na distância', segundos(a.recentTime) ? tempoTexto(segundos(a.recentTime)) : str(a.recentMark));
+  add('Maior dificuldade', str(a.challenge));
+  add('Treinos por semana', str(a.frequency));
+  add('Tempo por treino', str(a.sessionLimit));
+  add('Algo que limite a corrida', str(a.health));
+  for (const k of lista(a.healthTopics)) {
+    const tp = TOPICOS_SAUDE[k];
+    if (tp) add(tp.label, str(a[k]) || 'Sim');
+  }
+  add('Termo de responsabilidade', str(a.termoAceitoEm) ? `Aceito em ${new Date(str(a.termoAceitoEm)).toLocaleString('pt-BR')} (versão ${str(a.termoVersao)})` : '');
+  add('Observações', str(a.notes).trim());
+  return rows;
+}
+
+// ====================================================================== plano
+/** ritmo de referência do protótipo para estimar o tempo dos blocos por distância (min/km) */
+const RITMO_REF = 8;
+/** progressão do protótipo para 5 km: [metros no bloco principal, maior trecho contínuo] */
+const PROGRESSAO_5K = [
+  [1000, 250], [1150, 350], [1300, 450], [1450, 550], [1650, 700],
+  [1850, 900], [2050, 1100], [2250, 1300], [2500, 1600], [2750, 1900],
+  [3000, 2200], [3300, 2650], [3600, 3150], [3950, 3700], [4300, 4300],
+];
+const ULTIMO = PROGRESSAO_5K.length - 1;
+const AQUECIMENTO = 5;
+
+interface Bloco {
+  minutos?: number;
+  metros?: number;
+  rotulo: string;
+  recuperacao?: boolean;
+}
+interface SessaoBase {
+  titulo: string;
+  total: number;
+  blocos: Bloco[];
+  final?: boolean;
+}
+
+const segBloco = (b: Bloco) => (b.metros === undefined ? (b.minutos ?? 0) * 60 : (b.metros * RITMO_REF * 60) / 1000);
+const metrosCorrendo = (b: Bloco) => (b.recuperacao ? 0 : b.metros ?? Math.round(((b.minutos ?? 0) / RITMO_REF) * 1000));
+function sessao(titulo: string, blocos: Bloco[], final = false): SessaoBase {
+  return { titulo, total: 2 * AQUECIMENTO + blocos.reduce((s, b) => s + segBloco(b) / 60, 0), blocos, final };
+}
+
+export interface ResumoEstrategia {
+  trilha: string;
+  objetivo: string;
+  semanas: number;
+  treinos: number;
+  /** maior trecho contínuo da preparação (m) e se ele ficou abaixo de 80% da prova */
+  picoMetros: number;
+  preparacaoCurta: boolean;
+  /** duração estimada da corrida final e o tempo disponível por treino (min) */
+  minutosFinal: number;
+  limiteMin: number | null;
+  /** prazo menor que o mínimo que o protótipo considera para o perfil */
+  prazoCurto: boolean;
+  faixa: [number, number, number];
+}
+
+export interface SessaoGerada {
+  week: number;
+  day_of_week: number;
+  title: string;
+  type: 'easy' | 'race';
+  distance_km: number | null;
+  duration_min: number | null;
+  duration_max_min: number | null;
+  target_pace: string | null;
+  description: string | null;
+  warmup: string | null;
+  steps: SessionStep[];
+  treadmill_notes: string | null;
+}
+
+export interface PlanoEstrategia {
+  plan: { name: string; description: string; level: RunnerLevel; weeks: number };
+  sessions: SessaoGerada[];
+  resumo: ResumoEstrategia;
+}
+
+/** dias de treino para cada frequência: bem espaçados, com o mais longo no fim de semana */
+const DIAS_TREINO: Record<number, number[]> = {
+  1: [0],
+  2: [3, 0],
+  3: [2, 4, 0],
+  4: [1, 3, 5, 0],
+  5: [1, 2, 4, 5, 0],
+  6: [1, 2, 3, 4, 5, 0],
+  7: [1, 2, 3, 4, 5, 6, 0],
+};
+
+const formatarMetros = (m: number) => (m < 1000 ? `${m} m` : `${String(Math.round(m) / 1000).replace('.', ',')} km`);
+
+/**
+ * Gera o plano da estratégia, de hoje até o dia da prova.
+ * As datas seguem o esquema dos planos do app: semana N, dia 7 = dia da prova.
+ */
+export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new Date()): PlanoEstrategia {
+  const prova = meiaNoite(new Date(provaIso));
+  const hoje = meiaNoite(agora);
+  const semanas = semanasAteProva(provaIso, agora);
+  const freq = Math.min(7, Math.max(1, Number(a.frequency) || 3));
+  const metaMetros = Math.round(distanciaKm(a) * 1000);
+  const limite = parseInt(str(a.sessionLimit), 10) || 30;
+
+  // dia da semana do JS → day_of_week do plano (7 = o dia da semana da prova)
+  const diaDaProva = prova.getDay();
+  const dowDe = (diaJs: number) => 7 - ((diaDaProva - diaJs + 7) % 7);
+  const dataDe = (semana: number, dow: number) => new Date(prova.getTime() - ((semanas - semana) * 7 + (7 - dow)) * DIA);
+
+  // vagas de treino: de hoje até a véspera da prova, nos dias da frequência escolhida
+  const dows = [...new Set(DIAS_TREINO[freq].map(dowDe))].sort((x, y) => x - y);
+  const vagas: { semana: number; dow: number }[] = [];
+  for (let semana = 1; semana <= semanas; semana++) {
+    for (const dow of dows) {
+      const d = dataDe(semana, dow);
+      if (d.getTime() >= hoje.getTime() && d.getTime() < prova.getTime()) vagas.push({ semana, dow });
+    }
+  }
+  const preparacao = vagas.length;
+
+  // ------------------------------------------------ regra do protótipo
+  const alvos = (posicao: number) => {
+    const cursor = Math.min(ULTIMO, (posicao * ULTIMO) / Math.max(ULTIMO, preparacao - 1));
+    const i = Math.floor(cursor);
+    const fracao = cursor - i;
+    const razao = metaMetros / 5000;
+    const escala = razao <= 1 ? razao : 1 + (razao - 1) * (cursor / ULTIMO) ** 2;
+    return PROGRESSAO_5K[i].map((m, col) => Math.max(25, Math.round(((m + (PROGRESSAO_5K[Math.min(i + 1, ULTIMO)][col] - m) * fracao) * escala) / 25) * 25));
+  };
+
+  const porDistancia = (total: number, trecho: number, misto: boolean): SessaoBase => {
+    const blocos: Bloco[] = [];
+    let restamMetros = total;
+    let restamMin = limite - 2 * AQUECIMENTO;
+    const comTrote = misto && total >= 500 && trecho >= 250;
+    if (comTrote) {
+      blocos.push({ minutos: 2, rotulo: 'Corrida leve' });
+      restamMetros -= 250;
+      restamMin -= 2;
+    }
+    while (restamMetros >= 25) {
+      const rec = blocos.length ? 1 : 0;
+      const cabe = Math.floor(((restamMin - rec) * 1000) / RITMO_REF / 25 + 1e-7) * 25;
+      const metros = Math.min(trecho, restamMetros, cabe);
+      if (metros < 25) break;
+      if (rec) blocos.push({ minutos: rec, rotulo: 'Caminhada de recuperação', recuperacao: true });
+      blocos.push({ metros, rotulo: 'Corrida leve em ritmo de conversa' });
+      restamMetros -= metros;
+      restamMin -= rec + (metros * RITMO_REF) / 1000;
+    }
+    return sessao(comTrote ? 'Transição para a distância' : 'Corrida leve por distância', blocos);
+  };
+
+  const primeirosPassos =
+    a.track === 'first' || a.recentRuns === 'Nenhuma' || a.recentRuns === 'Não sei' || [PERFIS[0], PERFIS[5]].includes(str(a.profile));
+
+  const treino = (posicao: number): SessaoBase => {
+    const [total, trecho] = alvos(posicao);
+    const fase = posicao / Math.max(ULTIMO, preparacao - 1);
+    if (!primeirosPassos || posicao >= Math.min(4, Math.max(1, Math.floor(preparacao / 4)))) return porDistancia(total, trecho, fase < 0.47);
+    // adaptação: trote leve com caminhada entre os trechos
+    let restaCorrer = Math.max(0.5, Math.floor(((total * RITMO_REF) / 1000) * 2) / 2);
+    let restamMin = limite - 2 * AQUECIMENTO;
+    const esforco = Math.max(0.5, Math.floor(((trecho * RITMO_REF) / 1000) * 2) / 2);
+    const blocos: Bloco[] = [];
+    while (restaCorrer > 0) {
+      const rec = blocos.length ? 2 : 0;
+      const minutos = Math.min(esforco, restaCorrer, restamMin - rec);
+      if (minutos < 0.5) break;
+      if (rec) blocos.push({ minutos: rec, rotulo: 'Caminhada de recuperação', recuperacao: true });
+      blocos.push({ minutos, rotulo: 'Trote leve' });
+      restaCorrer -= minutos;
+      restamMin -= rec + minutos;
+    }
+    return sessao('Adaptação com caminhada e trote', blocos);
+  };
+
+  const final = sessao(t('A sua corrida de {d}', { d: distanciaTexto(a) }), [{ metros: metaMetros, rotulo: 'Corrida contínua' }], true);
+  const meta = metaDeTempo(a) ? segundos(a.targetTime) : 0;
+
+  // ------------------------------------------------ sessões do app
+  const passos = (b: SessaoBase): SessionStep[] => [
+    { kind: 'warmup', title: t('Aquecimento: caminhada ou trote leve'), duration_min: AQUECIMENTO },
+    ...b.blocos.map((x): SessionStep =>
+      x.recuperacao
+        ? { kind: 'walk', title: t(x.rotulo), duration_min: x.minutos }
+        : x.metros !== undefined
+          ? { kind: 'run', title: t(x.rotulo), distance_km: x.metros / 1000 }
+          : { kind: 'run', title: t(x.rotulo), duration_min: x.minutos },
+    ),
+    { kind: 'cooldown', title: t('Volta à calma: caminhada leve'), duration_min: AQUECIMENTO },
+  ];
+  const kmCorrendo = (b: SessaoBase) => Math.round(b.blocos.reduce((s, x) => s + metrosCorrendo(x), 0) / 10) / 100;
+  const descricao = (b: SessaoBase) => {
+    if (b.final) return t('Corrida contínua de {d}.', { d: distanciaTexto(a) }) + (meta ? ' ' + t('Meta de tempo: menos de {t}.', { t: tempoTexto(meta) }) : '');
+    const metros = b.blocos.map(metrosCorrendo);
+    const temDistancia = b.blocos.some((x) => x.metros !== undefined);
+    if (!temDistancia) return t('Alterne trote leve e caminhada. Corra num ritmo em que dá para conversar.');
+    return t('Corrida no bloco principal: {total}. Maior trecho contínuo: {maior}. Ritmo de conversa.', {
+      total: formatarMetros(metros.reduce((s, m) => s + m, 0)),
+      maior: formatarMetros(Math.max(...metros)),
+    });
+  };
+  const paraSessao = (b: SessaoBase, semana: number, dow: number): SessaoGerada => ({
+    week: semana,
+    day_of_week: dow,
+    title: t(b.titulo),
+    type: b.final ? 'race' : 'easy',
+    distance_km: kmCorrendo(b) || null,
+    duration_min: Math.round(b.total),
+    duration_max_min: null,
+    target_pace: b.final && meta ? paceTexto(meta / distanciaKm(a)) : null,
+    description: descricao(b),
+    warmup: t('5 min de caminhada ou trote leve.'),
+    steps: passos(b),
+    treadmill_notes: null,
+  });
+
+  const treinos = vagas.map((v, i) => ({ v, b: treino(i) }));
+  const sessions = [...treinos.map(({ v, b }) => paraSessao(b, v.semana, v.dow)), paraSessao(final, semanas, 7)];
+
+  const pico = Math.round(Math.max(0, ...treinos.flatMap(({ b }) => b.blocos.map(metrosCorrendo))));
+  const faixa = faixaDeSemanas(a);
+  const trilha = trilhaDe(a)?.nome ?? '';
+  const nivel: RunnerLevel = a.level === 'Avançado' ? 'advanced' : a.level === 'Intermediário' ? 'intermediate' : 'beginner';
+
+  return {
+    plan: {
+      name: t('Meu plano · {d}', { d: distanciaTexto(a) }),
+      description: t('{trilha} · {obj}. {w} semanas, {f} treinos por semana, só corrida, até o dia da prova.', {
+        trilha: t(trilha),
+        obj: objetivoTexto(a),
+        w: semanas,
+        f: freq,
+      }),
+      level: nivel,
+      weeks: semanas,
+    },
+    sessions,
+    resumo: {
+      trilha,
+      objetivo: objetivoTexto(a),
+      semanas,
+      treinos: preparacao,
+      picoMetros: pico,
+      preparacaoCurta: pico > 0 && pico < metaMetros * 0.8,
+      minutosFinal: Math.round(final.total),
+      limiteMin: parseInt(str(a.sessionLimit), 10) || null,
+      prazoCurto: semanas < faixa[0],
+      faixa,
+    },
+  };
+}
+
+/** s/km → "5:30" */
+function paceTexto(segKm: number) {
+  const s = Math.round(segKm);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

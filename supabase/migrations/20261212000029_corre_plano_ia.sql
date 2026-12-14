@@ -12,7 +12,6 @@
 --   plano_ia_status  gerando | pronto | erro (vazio = nunca usou a IA)
 --   plano_ia_erro    motivo, quando deu erro
 --   plano_ia_em      quando o último pedido começou
--- Só a Edge Function (service role) muda essas colunas.
 --
 -- Sem a chave da IA configurada (segredo ANTHROPIC_API_KEY), a opção aparece
 -- como "em breve" e o app segue com o plano automático.
@@ -51,3 +50,4 @@ create trigger trg_corre_anamnese_protege_ia before insert or update on public.c
 select column_name, 'ok' as situacao from information_schema.columns
  where table_schema = 'public' and table_name = 'corre_anamneses' and column_name like 'plano_ia_%'
  order by column_name;
+  

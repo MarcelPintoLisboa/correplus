@@ -3,12 +3,13 @@ import * as Haptics from 'expo-haptics';
 import { Redirect, Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/components/ui';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
+import { agendarSaudades } from '@/lib/saudades';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent, useSemCorrida } from '@/providers/EventProvider';
 import { t as tr } from '@/i18n';
@@ -89,6 +90,8 @@ export default function TabsLayout() {
   const isDesktop = useIsDesktop();
   if (!session) return <Redirect href="/login" />;
   return (
+    <>
+    <LembreteSaudades />
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
       // no desktop o menu fica na lateral (DesktopSidebar, no layout raiz)
@@ -97,7 +100,25 @@ export default function TabsLayout() {
         <Tabs.Screen key={t.name} name={t.name} options={{ title: tr(t.label) }} />
       ))}
     </Tabs>
+    </>
   );
+}
+
+/**
+ * "Estamos com saudades": a cada vez que o app abre ou volta para a frente, as mensagens para quem
+ * fica sem abrir o app são agendadas de novo (3, 7 e 14 dias), com o nome da corrida do corredor.
+ */
+function LembreteSaudades() {
+  const { event } = useActiveEvent();
+  const corrida = event?.name ?? null;
+  useEffect(() => {
+    void agendarSaudades(corrida);
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') void agendarSaudades(corrida);
+    });
+    return () => sub.remove();
+  }, [corrida]);
+  return null;
 }
 
 const s = themed(() => StyleSheet.create({

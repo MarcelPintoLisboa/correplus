@@ -5,8 +5,8 @@ As telas estão em `mobile/src/app` (Expo Router: cada arquivo é uma rota).
 
 ```
 Convite / cadastro → confirma e-mail → login → associado a uma corrida
-   → anamnese (obrigatória) → plano de treino pessoal
-   → treina (guiado por voz + GPS) → registra → publica (Instagram / mural)
+   → anamnese (obrigatória) → plano de treino pessoal (só corrida, revisto a cada 15 dias)
+   → treina (guiado por voz + GPS) → registra → conta se sentiu desconforto → publica (Instagram / mural)
    → acompanha evolução e acumulado → ranking → dia da prova → corrida encerra
 ```
 
@@ -41,16 +41,26 @@ O corredor só usa o app dentro de uma corrida, e quem associa é o organizador 
 
 Enquanto a anamnese não é respondida, as abas Treino, Evolução, Stories e Corrida ficam com cadeado. O Início mostra só o convite para responder (`components/AnamneseObrigatoria.tsx`).
 
-A anamnese tem 5 etapas (`app/anamnese.tsx`, `lib/anamnese.ts`):
-1. **Objetivo**: distância e meta na prova. As opções de distância são **só as cadastradas naquela corrida** (`corre_event_distances`); a da inscrição já vem marcada, e corrida com uma distância só já vem com ela. O plano usa os km exatos do cadastro (`distanceKm`).
-2. **Saúde e segurança**: triagem de saúde.
-   - Respostas que pedem avaliação médica, ou respondidas com "Não sei", **bloqueiam o plano** até a triagem ser liberada.
-   - A organização da corrida vê as respostas.
-3. **Rotina**: dias e minutos disponíveis.
-4. **Experiência**: histórico de corrida.
-5. **Revisão**: confere as respostas e escolhe como montar o plano: pela IA (função `corre-plano-ia`) ou pelo gerador automático do app, que escolhe os treinos no **catálogo de treinos** do banco (`corre_treinos_catalogo`) conforme objetivo, nível, fase até a prova, distância, local de treino, lesão, preferência por treinar por tempo ou distância, jeito de evoluir (conservador, equilibrado ou desafiador) e quantos dias por semana corre. São 116 treinos; cada semana alterna entre as opções que combinam com o perfil.
+A anamnese segue as regras do protótipo correplus.com.br/demo.html (`app/anamnese.tsx`, regras em `lib/estrategia.ts`, gravação em `lib/gravarEstrategia.ts`). Até 7 etapas:
+1. **Objetivo**: **Qual é o seu próximo passo?** (primeira corrida, retomar, chegar mais longe, chegar mais rápido ou preparar uma prova), a distância (a da inscrição já vem marcada) e a meta (completar ou bater um tempo).
+2. **Nível de corrida**: some para quem vai à primeira corrida.
+3. **Seu ritmo**: corridas por semana nas últimas 4 semanas, treino mais longo, tempo correndo sem caminhar e tempo recente na distância (para quem quer velocidade).
+4. **Rotina**: treinos por semana, tempo por treino e a maior dificuldade (opcional).
+5. **Prazo**: data da prova, semanas que faltam e o prazo recomendado (`faixaDeSemanas`); prazo curto mostra o aviso **Prazo mais curto que o recomendado**.
+6. **Segurança** (`avaliarSeguranca`): Não → liberado; Sim → marca as situações e responde como está cada uma. Sintoma agora → **Procure atendimento de urgência** (SAMU 192); situação não resolvida → **Confirme com um profissional antes de treinar** e o plano fica bloqueado (`safety_state` diferente de `eligible`).
+7. **Revisão**: **Seu ponto de partida**, termo de responsabilidade e **Gerar meu plano**.
+
+Ao gerar, a anamnese é gravada em `corre_anamneses` (com `estrategia_em`) e `gerarPlanoEstrategia` monta o plano: **só treinos de corrida** (aquecimento, corrida por tempo ou distância, caminhada nas fases de adaptação, volta à calma), nos dias que cabem na rotina, de hoje até o **dia da prova**, que fecha com a corrida da distância. Sem plano pessoal, ele é criado (`corre_salvar_plano_pessoal`); com plano, os treinos de hoje em diante são trocados e os anteriores ficam (`corre_reajustar_plano_pessoal`). A tela **Plano pronto** mostra semanas, sessões e os avisos; com a segurança bloqueando, aparece **Respostas salvas**. O fortalecimento saiu do plano, inclusive dos planos antigos (filtrado em `planFor`, `lib/api.ts`).
 
 O resultado é um **plano de treino pessoal**, semana a semana, até o dia da prova.
+
+### 3a. Rever a estratégia a cada 15 dias
+
+`components/RevisarEstrategia.tsx`, no Início e na aba Treino: 15 dias depois de `estrategia_em` (ou do último **Agora não**, `estrategia_aviso_dispensado_em`), aparece **Hora de rever sua estratégia**. **Refazer** abre a anamnese com as respostas anteriores marcadas; **Agora não** esconde o cartão por mais 15 dias.
+
+### 3b. Lembrete de saudades
+
+`lib/saudades.ts`, chamado em `app/(tabs)/_layout.tsx` sempre que o app volta para a frente: agenda três notificações locais (canal `corre-lembretes`) para 3, 7 e 14 dias sem abrir o app (**Estamos com saudades! 🏃**, **Seu plano sente a sua falta**, **Bora voltar a correr?**), com o nome da corrida. Abrir o app reagenda; sair da conta cancela (`providers/AuthProvider.tsx`).
 
 ## 4. Início e plano de treino
 
@@ -124,6 +134,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 - **Patrocinadores:** os @ da corrida que vão na arte e na legenda; tocar liga ou desliga a faixa.
 - **Dados da corrida:** título, como se sentiu, prova oficial e anotações, gravados em `corre_workouts` com **Salvar dados da corrida**.
 - **Mapa do traçado:** o percurso do GPS com as parciais por km.
+- **Como você terminou o treino?** (`components/DesconfortoTreino.tsx`): em treino seu dos últimos 3 dias ainda sem resposta. **Não, estou bem** grava que não houve desconforto; **Sim, senti** pede onde foi, a intensidade e a descrição (peito, tontura ou dor forte mostram o alerta do SAMU 192) e **Enviar para a organização** grava em `corre_desconfortos`. Os administradores veem em Admin → **Desconfortos** (`app/admin/desconfortos.tsx`): filtros Novos, Resolvidos e Todos, **Ver anamnese**, **WhatsApp** e **Marcar como resolvido** com a nota do ajuste feito.
 
 - **Arte 9:16:**
   - foto, distância, tempo e pace;
@@ -190,7 +201,8 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 | Cadastro do corredor | `corre_usuarios` |
 | Informações da corrida (avisos no Início) | `corre_informacoes` |
 | Associação à corrida | `corre_registrations` (`importado_em` = veio da planilha) |
-| Anamnese | `corre_anamneses` |
+| Anamnese (com `estrategia_em` e `estrategia_aviso_dispensado_em`) | `corre_anamneses` |
+| Desconforto depois do treino | `corre_desconfortos` |
 | Plano e sessões | `corre_training_plans`, `corre_training_sessions` |
 | Check "feito no plano" | `corre_treinos_feitos` |
 | Treinos registrados (com `trajeto` do GPS) | `corre_workouts` |

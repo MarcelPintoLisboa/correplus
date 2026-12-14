@@ -27,3 +27,4 @@ create policy "corre_treinos_feitos: marcar" on public.corre_treinos_feitos for 
 -- conferência: deve mostrar a regra nova (com "+ 6")
 select policyname, with_check from pg_policies
  where tablename = 'corre_treinos_feitos' and policyname = 'corre_treinos_feitos: marcar';
+ 

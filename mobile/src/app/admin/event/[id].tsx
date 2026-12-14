@@ -92,6 +92,7 @@ export default function AdminEvent() {
         <ListRow icon="magnet" color={colors.cyan} title="Leads (CRM)" subtitle="Funil, contatos, WhatsApp e exportação" onPress={() => router.push(`/admin/leads?eventId=${id}`)} />
         <ListRow icon="people" color={c} title="Corredores da corrida" subtitle="Associar corredores cadastrados e nº de peito" onPress={() => router.push(`/admin/registrations?eventId=${id}`)} />
         <ListRow icon="cloud-upload" color={c} title="Importar corredores" subtitle="Planilha com nome, e-mail, telefone, Instagram e corrida" onPress={() => router.push(`/admin/importar?eventId=${id}`)} />
+        <ListRow icon="medkit" color={colors.warning} title="Desconfortos" subtitle="O que os corredores sentiram depois do treino, para ajustar o plano" onPress={() => router.push(`/admin/desconfortos?eventId=${id}`)} />
       </Card>
 
       <SectionHeader title="Conteúdo da corrida" />

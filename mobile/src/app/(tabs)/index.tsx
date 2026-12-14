@@ -7,6 +7,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import { AnamneseDestaque } from '@/components/AnamneseObrigatoria';
 import { ProgressRing } from '@/components/charts';
 import { InformacoesCorrida } from '@/components/InformacoesCorrida';
+import { RevisarEstrategia } from '@/components/RevisarEstrategia';
 import { KmNoApp } from '@/components/KmNoApp';
 import { NovaVersao } from '@/components/NovaVersao';
 import { RaceOnboarding } from '@/components/RaceOnboarding';
@@ -111,6 +112,8 @@ export default function HomeScreen() {
       {header}
       {/* informações gerais que o gestor mandou para os corredores da corrida */}
       <InformacoesCorrida registrations={registrations} />
+      {/* de 15 em 15 dias: rever a estratégia (refazer a anamnese) ou deixar para depois */}
+      <RevisarEstrategia />
       <NovaVersao />
       <KmNoApp workouts={training.workouts} accent={accent} accent2={accent2} />
 

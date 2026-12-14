@@ -73,7 +73,11 @@ export const api = {
     const sessions = unwrap(
       await supabase.from('corre_training_sessions').select('*').eq('plan_id', plan.id).order('week').order('day_of_week'),
     ) as TrainingSession[];
-    return { plan, sessions };
+    // plano de corrida: só treinos de corrida (o fortalecimento de planos antigos não aparece)
+    const soCorrida = sessions
+      .filter((s) => s.type !== 'strength')
+      .map((s) => (s.steps?.some((st) => st.kind === 'strength') ? { ...s, steps: s.steps.filter((st) => st.kind !== 'strength') } : s));
+    return { plan, sessions: soCorrida };
   },
 
   async workouts(userId: string, eventId?: string | null) {

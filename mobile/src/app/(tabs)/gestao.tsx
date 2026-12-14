@@ -160,6 +160,7 @@ export default function GestaoScreen() {
           <Card animated={false}>
             <ListRow icon="people" color={c} title="Corredores da corrida" subtitle="Associar corredores cadastrados e nº de peito" onPress={() => router.push(`/admin/registrations?eventId=${ev.id}`)} />
             <ListRow icon="cloud-upload" color={c} title="Importar corredores" subtitle="Planilha com nome, e-mail, telefone, Instagram e corrida" onPress={() => router.push(`/admin/importar?eventId=${ev.id}`)} />
+            <ListRow icon="medkit" color={colors.warning} title="Desconfortos" subtitle="O que os corredores sentiram depois do treino, para ajustar o plano" onPress={() => router.push(`/admin/desconfortos?eventId=${ev.id}`)} />
             <ListRow icon="magnet" color={c} title="Leads (CRM)" subtitle="Funil, contatos, WhatsApp e exportação" onPress={() => router.push(`/admin/leads?eventId=${ev.id}`)} />
           </Card>
         </>

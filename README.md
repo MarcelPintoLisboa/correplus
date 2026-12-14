@@ -8,8 +8,8 @@ O [fluxo de uso do app](#fluxo-de-uso-do-app) está logo abaixo. O passo a passo
 |---|---|
 | Cria a conta e **entra sozinho na corrida que quiser** (o organizador também pode associar) | **Controle de acesso** (`corre_usuarios`): cadastra administradores pelo e-mail, ativa e desativa acessos |
 | Início com o **acumulado de km no app** (filtro por período e tipo), a corrida e a contagem regressiva | **Corridas de rua**: adicionar, editar (nome, logo, capa, cores, local, data) e excluir |
-| **Anamnese compacta** (objetivo, PAR-Q e termo) que gera o plano pessoal até a prova | **Gerar treinos**: planos por distância × nível até o dia da prova, editáveis |
-| **Treino guiado e corrida livre** com voz e GPS: a distância, o tempo e o pace vêm preenchidos; é só salvar | **Anamnese e plano pessoal** (respostas, triagem e termo aceito) |
+| **Anamnese e estratégia** (objetivo, ritmo, rotina, prazo, segurança e termo) que gera o plano pessoal só de corrida até a prova, revista a cada 15 dias | **Gerar treinos**: planos por distância × nível até o dia da prova, editáveis |
+| **Treino guiado e corrida livre** com voz e GPS: a distância, o tempo e o pace vêm preenchidos; é só salvar | **Anamnese e plano pessoal** (respostas, triagem e termo aceito) · **Desconfortos** relatados depois do treino |
 | Evolução (pace, km acumulado, km por semana) e **histórico das corridas livres** com horário | **Patrocinadores**: banners, cotas, cupons, material (link) e métricas |
 | **Post para o Instagram** com o mapa do percurso, km, tempo, pace e melhor km | Publicações (avisos, notícias, promoções), dicas e nutrição |
 | **Mural** interno da corrida (texto, foto, treino, curtidas) e ranking | Inscritos e nº de peito · **importar corredores por planilha** · CRM de leads |
@@ -28,10 +28,12 @@ flowchart TD
   E --> F{Está em alguma corrida?}
   F -- não --> G[Escolher corrida<br/>e a distância] --> H
   F -- sim --> H{Anamnese respondida?}
-  H -- não --> I[Anamnese<br/>Objetivo e foco → Saúde PAR-Q → Termo]
-  I --> J{Triagem liberada?}
-  J -- não --> L[Plano bloqueado<br/>até a liberação médica]
-  J -- sim --> K[Plano pessoal pronto<br/>até o dia da prova]
+  H -- não --> I[Anamnese<br/>Objetivo → Nível → Ritmo → Rotina → Prazo → Segurança → Revisão e termo]
+  I --> J{Segurança liberada?}
+  J -- não --> L[Plano bloqueado<br/>até a liberação de um profissional]
+  J -- sim --> K[Plano pessoal só de corrida<br/>até o dia da prova]
+  K -- a cada 15 dias --> K1[Hora de rever sua estratégia<br/>Refazer ou Agora não]
+  K1 -- Refazer --> I
   H -- sim --> M[Treino de hoje]
   K --> M
   E --> N[Corrida livre<br/>fora do plano]
@@ -41,6 +43,8 @@ flowchart TD
   R --> S[Evolução · acumulado · melhores marcas · plano marcado]
   R --> U[Registro da corrida<br/>arte com foto · mapa do traçado · indicadores · patrocinadores]
   U -- Concluir --> S
+  U --> Y[Como você terminou o treino?<br/>desconforto vai para a organização]
+  E -- 3, 7 e 14 dias sem abrir o app --> Q[Notificação: Estamos com saudades!]
   U -- publicar, opcional --> V[Stories · Feed · galeria · mural]
   U --> W[Lembrete: marcar o @<br/>da comunidade da corrida]
   W --> V[Stories · Feed · galeria · mural da corrida]
@@ -60,6 +64,7 @@ flowchart LR
   P -- Encerrar --> F
   F --> G[Salvar corrida]
   G --> H[Registro da corrida<br/>foto · indicadores · patrocinadores · mapa]
+  H --> Y[Sentiu desconforto?<br/>Não, estou bem ou Sim, senti]
   F -- Sair sem salvar --> X[Descarta, com confirmação]
 ```
 
@@ -67,8 +72,8 @@ flowchart LR
 
 | Onde | O que o corredor faz |
 |---|---|
-| **Início** | lê as **informações da corrida** no topo, vê o acumulado de km, a contagem até a prova, o treino de hoje e começa a corrida livre |
-| **Treino** | vê o plano semana a semana, marca os treinos feitos (✓) e troca o foco do plano |
+| **Início** | vê o cartão **Hora de rever sua estratégia** a cada 15 dias, lê as **informações da corrida** no topo, vê o acumulado de km, a contagem até a prova, o treino de hoje e começa a corrida livre |
+| **Treino** | vê o plano (só treinos de corrida) semana a semana, marca os treinos feitos (✓) e refaz a estratégia quando o app convida |
 | **Evolução** | começa uma corrida, vê gráficos, histórico, melhores marcas, e apaga ou publica uma corrida |
 | **Mural** | posta, curte e comenta só entre os corredores da mesma corrida |
 | **Corrida** | dados da prova, percurso, dicas e patrocinadores |
@@ -84,37 +89,25 @@ flowchart LR
 - O corredor entra sozinho em qualquer corrida aberta, escolhendo a distância (funções `corre_corridas_abertas` e `corre_entrar_corrida`). O organizador ainda pode associar pelo Admin.
 - Quem está em mais de uma corrida troca pela barra de corridas ("+ Outra corrida") ou pelo Perfil ("Entrar em outra corrida").
 
-### 3. Anamnese compacta
-Três etapas, para garantir o respaldo do app antes de liberar o plano:
-1. **Objetivo**: distância (só as **distâncias cadastradas naquela corrida**; a da inscrição já vem marcada e, se a corrida tem uma só, ela), resultado esperado, dias por semana, experiência, km por semana (opcional) e o **foco** do plano (baixar o pace, correr mais km ou completar bem).
-2. **Saúde**: as 7 perguntas do **PAR-Q**, dor no momento e liberação médica.
-3. **Termo e revisão**: o corredor lê e aceita o termo de responsabilidade (versão e data do aceite ficam gravadas: `termoAceitoEm`, `termoVersao`).
+### 3. Anamnese e estratégia
+A anamnese segue as regras do protótipo [correplus.com.br/demo.html](https://correplus.com.br/demo.html) ([estrategia.ts](mobile/src/lib/estrategia.ts)). São até 7 etapas, com a barra de progresso no topo:
+1. **Objetivo**: **Qual é o seu próximo passo?** (**Minha primeira corrida**, **Retomar o ritmo**, **Chegar mais longe**, **Chegar mais rápido** ou **Preparar uma prova**), a distância (a da inscrição já vem marcada) e, conforme o objetivo, a **meta para a prova** (completar ou bater um tempo) ou o tempo que quer bater.
+2. **Nível de corrida** (não aparece para quem vai à primeira corrida): iniciante, intermediário, avançado ou **Não sei**.
+3. **Seu ritmo**: quantas vezes correu por semana nas últimas 4 semanas, o treino mais longo, quanto tempo corre sem caminhar e, para quem quer mais velocidade, um tempo recente na distância.
+4. **Rotina**: quantos treinos cabem na semana, o tempo disponível por treino e a **maior dificuldade** (opcional).
+5. **Prazo**: a data da prova, quantas semanas faltam e o prazo recomendado para o perfil. Se faltar menos que o recomendado, aparece **Prazo mais curto que o recomendado** e o plano vai até a prova com uma progressão mais curta.
+6. **Segurança**: **Você tem algum sintoma, lesão, condição de saúde ou orientação médica que possa limitar a corrida?** Com **Sim**, a pessoa marca o que se aplica (dor ou lesão, cirurgia, condição de saúde, sintomas recentes, orientação médica, outra situação ou **dor forte no peito agora**) e responde como está cada uma. Sintoma agora → **Procure atendimento de urgência** com o botão do **SAMU 192**; situação não resolvida → **Confirme com um profissional antes de treinar** e o plano fica bloqueado.
+7. **Revisão**: **Seu ponto de partida** com todas as respostas, o **termo de responsabilidade** (versão e data do aceite ficam gravadas: `termoAceitoEm`, `termoVersao`) e **Gerar meu plano**.
 
-Com a triagem liberada, sai a tela **Plano pronto**: números do plano, tipos de treino e a primeira semana. Com a triagem apontando risco, o plano fica bloqueado até a liberação médica. Só a aba **Treino** exige a anamnese; o resto do app funciona sem ela. A opção de plano pela IA fica escondida (`MOSTRAR_IA = false` em `mobile/src/lib/anamnese.ts`).
+Com a segurança liberada, sai a tela **Plano pronto**: semanas, treinos por semana, total de sessões, o maior trecho contínuo e os avisos do protótipo (prazo curto, corrida final mais longa que o tempo por treino). O plano tem **só treinos de corrida** (sem fortalecimento): aquecimento, corrida (por tempo ou por distância, com caminhada nas fases de adaptação) e volta à calma, nos dias da semana que cabem na rotina, de hoje **até o dia da prova**, que fecha com a corrida da distância. Planos antigos também deixam de mostrar o fortalecimento. Com a segurança pedindo avaliação, a tela **Respostas salvas** explica que o plano fica bloqueado até a liberação. Só a aba **Treino** exige a anamnese; o resto do app funciona sem ela.
 
-### 3a. Foco do plano e ajuste semanal
-A 5ª pergunta da anamnese é o **foco**: **Baixar meu pace**, **Correr mais km** ou **Completar bem**. O foco muda os números do gerador ([planGenerator.ts](mobile/src/lib/planGenerator.ts)) e quais treinos do catálogo entram (coluna `objetivos`: `tempo`, `distancia`, `completar`):
+### 3a. Rever a estratégia a cada 15 dias
+- 15 dias depois de montar (ou refazer) a estratégia, o Início e a aba **Treino** mostram o cartão **Hora de rever sua estratégia**.
+- **Refazer** abre a anamnese com as respostas anteriores já marcadas (menos o termo, que se aceita de novo). Ao gerar, o plano troca **só os treinos de hoje em diante**: os já feitos e os dias que passaram ficam (`corre_reajustar_plano_pessoal`, com o motivo "Estratégia refeita em …").
+- **Agora não** esconde o cartão por mais 15 dias (`corre_anamneses.estrategia_aviso_dispensado_em`).
 
-| Parâmetro (tabela `corre_plano_focos`) | Baixar o pace | Aumentar os km | Completar bem |
-|---|---|---|---|
-| Aumento do volume por semana (`crescimento`) | 7% | 11% | 9% |
-| Volume no pico (`pico_fator`) | × 0,9 | × 1,25 | × 1 |
-| Treinos de qualidade por semana (`qualidade_max`) | até 2 | 1 | 1 |
-| Volume de cada treino de qualidade (`qualidade_frac`) | 20% | 15% | 18% |
-| Longão na semana (`longao_frac_poucos` / `longao_frac`) | 36% / 28% | 45% / 38% | 42% / 33% |
-| Teto do longão (`longao_teto_fator`) | × 0,95 | × 1,15 | × 1 |
-| Melhora do ritmo por bloco de 4 semanas / no ciclo (`melhora_bloco` / `melhora_max`) | 2% / 8% | 1% / 3% | 1% / 4% |
-
-A preferência de progressão multiplica o crescimento (Conservadora × 0,75, Desafiadora × 1,25) e lesão anterior reduz mais 20%. Para mudar os números, edite a linha do foco em `corre_plano_focos`: o app relê a tabela a cada 10 minutos, sem versão nova (valores fora de limites seguros são cortados no app). Sem conexão, vale a cópia em [focoPlano.ts](mobile/src/lib/focoPlano.ts).
-
-**Ritmos pelos treinos reais** ([condicionamento.ts](mobile/src/lib/condicionamento.ts)): com treinos de pelo menos 3 km nas últimas 6 semanas, o ritmo de prova atual sai do melhor deles pela fórmula de Riegel (T2 = T1 × (D2/D1)^1,06). O plano parte desse ritmo e evolui a cada bloco de 4 semanas até o ritmo final, sem passar da melhora segura do foco. Se a meta de tempo pedir mais do que isso, o plano mira uma meta intermediária e avisa. Com 3+ treinos nas últimas 3 semanas, o volume de partida é o real (média de km por semana). Treinos com distância estimada (sem GPS) não contam para o ritmo.
-
-**Ajuste semanal** (cartão **Foco do plano**, na aba Treino, só para o plano pessoal montado pelo app):
-- uma vez por semana (7 dias desde o último ajuste ou desde a anamnese), com treinos nas últimas 2 semanas, o plano se refaz sozinho de hoje em diante;
-- fez menos de 70% dos km planejados nas últimas 2 semanas → volume −10%; mais de 115% sem cansaço → +5%; sensação 1–2 de 5 nos últimos treinos → −10%;
-- os treinos já feitos (registro ou check) e os dias que passaram ficam; o motivo do ajuste aparece no cartão (`corre_training_plans.ajustado_em` e `ajuste_motivo`);
-- trocar o foco no cartão refaz as próximas semanas na hora; o app também **sugere o foco** (longão abaixo de 70% da prova → aumentar os km; volume constante e pace parado → baixar o pace);
-- "Ajustar agora pelos meus treinos" faz o ajuste na hora.
+### 3b. Saudades: lembrete para voltar
+Toda vez que o app é aberto, ele agenda no celular três lembretes (notificações locais, sem push) para **3, 7 e 14 dias** sem abrir o app: **"Estamos com saudades! 🏃"**, **"Seu plano sente a sua falta"** e **"Bora voltar a correr?"**, lembrando que o plano leva ao objetivo na corrida. Abrir o app de novo empurra os lembretes para a frente; sair da conta cancela.
 
 ### 4. Início
 
@@ -166,6 +159,10 @@ A arte tem:
 
 Antes dos botões de publicar aparece o cartão **Marque a corrida no post**, com o **@ da comunidade da corrida** (o Instagram cadastrado em Personalizar corrida) e o botão **Copiar**. Ao tocar em **Publicar nos Stories**, **Postar no Feed**, **Postar no Instagram** ou **Salvar imagem na galeria**, aparece sempre a mensagem para **marcar o @ do Instagram da corrida que vai correr**: "Marque a corrida: @…" (em **Marcar pessoas** no Feed ou com @ no texto dos Stories; o @ já vai na legenda copiada). Se a corrida ainda não tem o @ cadastrado, o cartão e a mensagem pedem para marcar o Instagram da corrida pelo nome ("Marque a corrida no Instagram"); o organizador cadastra o @ em Personalizar corrida. O mesmo vale para a arte do **Acumulado**.
 
+**Como você terminou o treino?** Logo abaixo do aviso "Corrida salva ✓" (e em qualquer treino seu dos últimos 3 dias que ainda não teve resposta), o app pergunta se a pessoa sentiu desconforto, dor ou mal-estar:
+- **Não, estou bem**: a resposta fica gravada e o cartão some;
+- **Sim, senti**: marca **onde foi** (joelho, tornozelo ou pé, canela, panturrilha, coxa, quadril, lombar, peito ou falta de ar, tontura, outro), a **intensidade** (leve, moderado, forte) e **descreve o que sentiu**. Peito, tontura ou dor forte mostram o alerta para parar e ligar para o **SAMU 192**. **Enviar para a organização** grava o relato (`corre_desconfortos`), que aparece para os administradores (passo 10).
+
 Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do app** vai a **arte inteira** (foto, mapa do percurso, km, tempo, pace, melhor km e patrocinadores), em JPG na pasta `posts/`. O mural mostra essa arte em 9:16, sem cortar.
 
 ### 8. Evolução e histórico
@@ -182,7 +179,9 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do
 - **Foto do perfil**: no Perfil, toque na foto (selo de câmera) ou em **Colocar foto** / **Trocar foto**. Escolha **Tirar foto agora** ou **Escolher da galeria**, recorte em quadrado e pronto: a foto aparece no Início, no mural e no ranking. **Remover foto** (com confirmação) volta às iniciais. Se a foto não carregar (ex.: link antigo), aparecem as iniciais no lugar.
 
 ### 10. Administrador
-Aba **Admin** (só administradores): corridas, distâncias, planos, corredores e anamneses, patrocinadores, publicações, dicas, verificação da corrida e controle de acesso. A **foto do perfil** aparece no topo da Administração (toque para abrir o Perfil), no menu lateral do computador e na lista **Corredores da corrida**.
+Aba **Admin** (só administradores): corridas, distâncias, planos, corredores e anamneses, **desconfortos**, patrocinadores, publicações, dicas, verificação da corrida e controle de acesso. A **foto do perfil** aparece no topo da Administração (toque para abrir o Perfil), no menu lateral do computador e na lista **Corredores da corrida**.
+
+**Desconfortos** (Admin → **Desconfortos**, ou dentro da corrida): os relatos que os corredores mandaram depois do treino, com foto, corrida, treino (toque para abrir), intensidade, locais e a descrição. Filtros **Novos**, **Resolvidos** e **Todos**. Em cada relato: **Ver anamnese** (respostas e plano da pessoa, para ajustar), **WhatsApp** para falar com o corredor e **Marcar como resolvido** com uma nota do que foi feito (**Reabrir** volta para os novos).
 
 **Informações para os corredores** (Admin → corrida → **Informações para os corredores**): toque em **+**, escreva o **Título** e a **Mensagem** e, se quiser, uma **Imagem**, o **Texto do botão** e o **Link do botão**. Marque **Importante** para o destaque em amarelo e escolha **Mostrar até** (vazio = até desativar). Ao salvar, o aviso aparece no topo do Início de todos os corredores associados àquela corrida. Para tirar antes, desligue **Aparecendo no Início** ou apague. A lista mostra se cada aviso está **No Início dos corredores** ou **Fora do Início**.
 
@@ -262,13 +261,15 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 32. Cole `supabase/migrations/20261212000037_corre_treinos_catalogo_mais.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Amplia o catálogo de 39 para **116 treinos** e cria três filtros novos ligados à anamnese: `unidades` (quem prefere treinar por **tempo** ou por **distância**), `progressoes` (evolução **conservadora**, **equilibrada** ou **desafiadora**) e `frequencia_min` (treino só para quem corre pelo menos N dias por semana). Entram também pirâmides, escadas, tiros por tempo (1 a 5 min), tiros na pista (400, 800 e 1.600 m), km alternado, longão em dois ritmos, longões com caminhada (2+1 a 7+1) e novos fortalecimentos (glúteo e quadril, posterior, pés e tornozelos, mobilidade, pliometria, core avançado). Numa simulação com 34.992 combinações de respostas da anamnese, nenhuma ficou sem treino e saíram 1.392 conjuntos diferentes de opções.
 33. Cole `supabase/migrations/20261213000038_corre_entrar_corrida.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). O corredor **entra sozinho** na corrida que quiser, pela tela **Escolher corrida**: `corre_corridas_abertas` lista as corridas publicadas e abertas, e `corre_entrar_corrida` inscreve o corredor na distância escolhida, sem precisar do organizador.
 34. Cole `supabase/migrations/20261213000039_corre_excluir_conta.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_excluir_minha_conta`, usada em **Perfil → Excluir minha conta** (exigência das lojas): apaga os dados `corre_*` da pessoa e o login, **menos** quando o login também é usado pelo app Estoque (aí só os dados do Corre+ saem). Administradores gerais não podem se excluir.
-35. Cole `supabase/migrations/20261213000040_corre_plano_foco.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_plano_focos` (os números do plano para cada foco: pace, km ou completar), as colunas `ajustado_em` e `ajuste_motivo` em `corre_training_plans` e a função `corre_reajustar_plano_pessoal`, que refaz só as próximas semanas do plano pessoal (troca de foco e ajuste semanal), mantendo os treinos já feitos. Veja a seção "Foco do plano e ajuste semanal".
+35. Cole `supabase/migrations/20261213000040_corre_plano_foco.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_plano_focos` (os números do plano para cada foco: pace, km ou completar), as colunas `ajustado_em` e `ajuste_motivo` em `corre_training_plans` e a função `corre_reajustar_plano_pessoal`, que refaz só as próximas semanas do plano pessoal (troca de foco e ajuste semanal), mantendo os treinos já feitos. Hoje a função é usada quando o corredor refaz a estratégia (passo 3a); o foco e o ajuste semanal saíram do app.
 36. Cole `supabase/migrations/20261213000041_corre_km_tres_casas.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). A distância do treino (`corre_workouts.distance_km`) e a do post do mural (`corre_community_posts.workout_km`) passam a guardar 3 casas (metros). O `avg_pace_seconds`, que é calculado, sai e volta com a mesma fórmula.
 37. Cole `supabase/migrations/20261213000042_corre_post_layout.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_workouts.post_layout` (jsonb), que guarda o enquadramento da foto e a posição e o tamanho do mapa na arte do post. Assim o post abre do jeito que a pessoa deixou.
 38. Cole `supabase/migrations/20261214000043_corre_importar_corredores.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Prepara a **importação de corredores por planilha** e a **desativação automática** dos importados: `corre_events.dias_desativar_importados` (dias depois da corrida; vazio = nunca), `corre_usuarios.importado_em` e `desativado_auto_em`, `corre_registrations.importado_em`; a função `corre_desativar_importados_vencidos`, chamada pelo job de hora em hora (`corre_fechar_corridas_vencidas`); e `corre_associar_corredor` passa a reativar quem foi desativado automaticamente. Depois, publique de novo a função `st-boas-vindas` (agora com `index.ts`, `template.ts` e `xlsx.ts`).
 39. Cole `supabase/migrations/20261214000044_corre_informacoes.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_informacoes`, os avisos gerais da corrida (**Informações para os corredores**) que aparecem no topo do Início. Quem lê: os corredores inscritos na corrida (só os avisos ativos e dentro do **Mostrar até**) e quem gerencia a corrida; quem escreve: só quem gerencia.
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0044 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+40. Cole `supabase/migrations/20261214000045_corre_estrategia_desconforto.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Acrescenta em `corre_anamneses` as colunas `estrategia_em` (quando a estratégia foi montada) e `estrategia_aviso_dispensado_em` (o **Agora não** do cartão de 15 dias) e cria `corre_desconfortos`, o relato **Como você terminou o treino?** (um por treino): o corredor grava e lê os seus; quem gerencia a corrida lê e marca como resolvido.
+
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0045 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -319,7 +320,7 @@ flowchart LR
 ```
 
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
-2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0042). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
+2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0045). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
 4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
 5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**

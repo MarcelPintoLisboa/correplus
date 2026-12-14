@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { cancelarSaudades } from '@/lib/saudades';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/types';
 import { t } from '@/i18n';
@@ -141,6 +142,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { needsConfirmation: !data.session };
     },
     async signOut() {
+      // quem saiu da conta não recebe as mensagens de saudades
+      await cancelarSaudades();
       await supabase.auth.signOut();
     },
   };

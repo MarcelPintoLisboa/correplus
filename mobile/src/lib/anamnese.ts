@@ -7,6 +7,8 @@
  * traduzidas só na exibição.
  */
 
+import { avaliarSeguranca, linhasEstrategia, VERSAO_ESTRATEGIA } from './estrategia';
+
 export type Answers = Record<string, string | string[] | undefined>;
 /** 'connected' só existe em anamneses antigas, de quando havia importação do relógio */
 export type Route = '' | 'connected' | 'manual';
@@ -132,6 +134,8 @@ const str = (v: Answers[string]) => (typeof v === 'string' ? v : '');
 export const list = (v: Answers[string]) => (Array.isArray(v) ? v : []);
 
 export function safetyState(a: Answers): SafetyState {
+  // estratégia (regra do protótipo): checagem de segurança dela
+  if (a.versao === VERSAO_ESTRATEGIA) return avaliarSeguranca(a).state;
   // compacta (PAR-Q): dor no peito agora = urgência; qualquer "Sim" exige a declaração de liberação médica
   if (a.versao === VERSAO_COMPACTA) {
     if (a.parq2 === 'Sim' && a.dorAgora === 'Sim') return 'urgency';
@@ -185,6 +189,7 @@ export function distanceOption(km?: number | null): { distance?: string; customD
 
 /** Linhas de resumo (rótulo → resposta) para a revisão e para o gestor */
 export function summaryRows(a: Answers, route: Route = 'manual', health?: HealthSummaryLegado | null): { label: string; value: string }[] {
+  if (a.versao === VERSAO_ESTRATEGIA) return linhasEstrategia(a);
   const rows: { label: string; value: string }[] = [];
   const add = (label: string, v?: string | string[]) => {
     const value = Array.isArray(v) ? v.join(', ') : v;

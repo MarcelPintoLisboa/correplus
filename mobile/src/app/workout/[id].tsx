@@ -7,6 +7,7 @@ import { Alert, Linking, Platform, Pressable, Switch, Text, useWindowDimensions,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 
+import { DesconfortoTreino } from '@/components/DesconfortoTreino';
 import { BackHeader } from '@/components/Header';
 import { arrobaDaCorrida, lembrarDeMarcar, LembreteMarcarCorrida } from '@/components/MarcarCorrida';
 import { AjusteFotoArea, AjusteMapaArea } from '@/components/AjusteFoto';
@@ -347,6 +348,8 @@ export default function WorkoutShare() {
           <Muted style={{ fontSize: 11 }}>{t('Já está no seu histórico e na Evolução. Coloque a foto, confira os indicadores, os patrocinadores e o mapa do traçado e publique se quiser.')}</Muted>
         </Card>
       ) : null}
+      {/* depois do treino: teve algum desconforto? (vai para a organização da corrida) */}
+      {!editando && session ? <DesconfortoTreino workout={workout} userId={session.user.id} accent={accent} /> : null}
 
       <View onLayout={(e) => setTopoArte(e.nativeEvent.layout.y)}>
       <FadeIn>
