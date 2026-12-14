@@ -6,6 +6,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, Switch, Text, View } 
 
 import { BackHeader } from '@/components/Header';
 import { RaceSwitcher, RaceTag } from '@/components/RaceSwitcher';
+import { PercursoSalvo } from '@/components/Trajeto';
 import { GradientButton, Input, Muted, Screen, SectionHeader } from '@/components/ui';
 import { DateTimeFields } from '@/components/DateTimeFields';
 import { formatPace, parseDateTimeBR, parseDuration, toDateInputBR, toTimeInput } from '@/lib/format';
@@ -138,6 +139,14 @@ export default function NewWorkout() {
         <BackHeader title="Registrar treino" />
         {/* o treino fica na corrida escolhida aqui (vindo de uma sessão do plano, a corrida é a do plano) */}
         {params.sessionId ? <RaceTag prefix="Treino da corrida" /> : <RaceSwitcher label="Para qual corrida é este treino?" />}
+
+        {/* percurso do GPS do treino feito com o app: vai junto e aparece no mapa da arte do post */}
+        {trajeto ? (
+          <View style={{ marginBottom: 16 }}>
+            <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800', marginBottom: 6 }}>{t('PERCURSO DO GPS (VAI PARA O POST)')}</Text>
+            <PercursoSalvo trajeto={trajeto} cor={accent} />
+          </View>
+        ) : null}
 
         <Pressable
           onPress={async () => {

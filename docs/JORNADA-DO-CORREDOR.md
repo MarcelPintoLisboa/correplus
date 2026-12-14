@@ -101,9 +101,11 @@ A distância de cada trecho vem da **velocidade medida pelo GPS** (Doppler) inte
 
 ## 6. Registro do treino
 
-`app/workout/new.tsx`
+No fim do treino guiado (do plano ou corrida livre), o caminho é o mesmo: **Salvar corrida** grava o treino com a distância, o tempo e o **percurso do GPS**, e **Publicar** / **Postar** abre a arte do post (`app/workout/[id].tsx`) com o **mapa** e o botão para colocar a foto. Vale também quando o treino do plano já tinha um registro e foi feito de novo: o novo registro é salvo e o antigo continua.
 
-- Distância, tempo e percurso vêm **preenchidos** pelo treino guiado, e o corredor pode editar.
+O formulário manual (`app/workout/new.tsx`, atalho **Registrar** do Início e da tela do treino) fica para quem correu sem salvar no fim:
+
+- Distância, tempo e percurso vêm **preenchidos** pelo último treino guiado daquela sessão (até 2 dias), e o corredor pode editar. Com percurso, o formulário mostra o **mapa** ("Percurso do GPS (vai para o post)"), que vai junto para a arte.
 - **Origem do treino:**
   - se ninguém editar, o treino fica marcado como medido por GPS (`source = 'gps'`);
   - se editar, passa a contar como registro manual.
@@ -112,7 +114,7 @@ A distância de cada trecho vem da **velocidade medida pelo GPS** (Doppler) inte
 
 Também dá para registrar sem o treino guiado (Evolução → **+ Treino**), digitando os dados do relógio ou de outro app.
 
-Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de novo**. O registro antigo continua salvo.
+Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de novo**. No fim aparece **Salvar corrida**, como na corrida livre; o registro antigo continua salvo.
 
 ## 7. Post do treino
 

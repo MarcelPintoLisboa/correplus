@@ -553,8 +553,8 @@ function TreinoGuiado() {
     const msg =
       fase === 'fim'
         ? s!.workout
-          ? t('O treino que você já registrou continua salvo. Este resultado será descartado se não for registrado.')
-          : t('Este resultado será descartado se não for registrado.')
+          ? t('O treino que você já registrou continua salvo. Este resultado será descartado se não for salvo.')
+          : t('Este resultado será descartado se não for salvo.')
         : t('O cronômetro, a distância e o percurso voltam para o zero.');
     Alert.alert(t(fase === 'fim' ? 'Fazer o treino de novo?' : 'Reiniciar o treino?'), msg, [
       { text: t('Cancelar'), style: 'cancel' },
@@ -620,8 +620,9 @@ function TreinoGuiado() {
   async function salvarTreino() {
     const res = resultado();
     const uid = session?.user.id;
-    // treino do plano já registrado antes (feito de novo): não grava outro
-    if (!uid || !res.km || res.km < 0.1 || (!livre && s!.workout)) return;
+    // treino do plano feito de novo (já tinha registro): grava este também, igual à corrida livre,
+    // para o percurso e a arte do post saírem desta corrida
+    if (!uid || !res.km || res.km < 0.1) return;
     setSalvo({ estado: 'salvando' });
     const nota =
       res.origem === 'estimado'
@@ -669,8 +670,9 @@ function TreinoGuiado() {
   }
 
   const { e, gps } = v;
-  // terminou com distância e ainda não salvou (treino do plano já registrado antes não grava outro)
-  const podeSalvar = fase === 'fim' && !salvo && !!fimKm?.km && fimKm.km >= 0.1 && (livre || !s.workout);
+  // terminou com distância e ainda não salvou: "Salvar corrida" no treino do plano e na corrida livre
+  // (o registro grava o percurso e o "Postar" abre a arte com o mapa e a foto)
+  const podeSalvar = fase === 'fim' && !salvo && !!fimKm?.km && fimKm.km >= 0.1;
   const idx = Math.min(v.idx, blocos.length - 1);
   const atual = blocos[idx];
   const meta = STEP_META[atual.kind] ?? STEP_META.run;
@@ -839,7 +841,7 @@ function TreinoGuiado() {
                 <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>{t(s.checked ? 'Marcado como feito ✓' : 'Marcar como feito no plano')}</Text>
               </Pressable>
             ) : null}
-            {livre ? null : <Muted style={{ fontSize: 11, marginTop: 14, textAlign: 'center' }}>
+            {livre || podeSalvar || salvo ? null : <Muted style={{ fontSize: 11, marginTop: 14, textAlign: 'center' }}>
               {t(medidoFim ? 'Registre o treino: a distância e o tempo medidos entram no ranking e no histórico.' : 'Registre o treino com a distância do seu relógio ou app de corrida para entrar no ranking e no histórico.')}
             </Muted>}
           </View>

@@ -2166,4 +2166,7 @@ export const en: Record<string, string> = {
   'Informação importante': "Important information",
   'Ver mais': "See more",
   'Ver menos': "See less",
+  'Este resultado será descartado se não for salvo.': "This result will be discarded if it is not saved.",
+  'O treino que você já registrou continua salvo. Este resultado será descartado se não for salvo.': "The workout you already logged stays saved. This result will be discarded if it is not saved.",
+  'PERCURSO DO GPS (VAI PARA O POST)': "GPS ROUTE (GOES INTO THE POST)",
 };
