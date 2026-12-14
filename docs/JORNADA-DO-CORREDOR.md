@@ -25,7 +25,9 @@ Convite / cadastro → confirma e-mail → login → associado a uma corrida
 A cada login, o banco roda `corre_minha_conta`. Essa função:
 - confere se o e-mail foi confirmado;
 - cria o cadastro em `corre_usuarios` ou liga a conta ao cadastro que o admin já tinha feito pelo e-mail;
-- devolve a situação da conta: `ok`, `nao_confirmado` ou `desativado`.
+- devolve a situação da conta: `ok`, `nao_confirmado`, `desativado` ou `removido`.
+
+**Removido do Corre+** (lixeira em Controle de acesso, `app/admin/users.tsx`, ou Perfil → Excluir minha conta): se o login é só do Corre+, ele é apagado e a pessoa só volta com um cadastro novo. Se o login fica (usado por outro sistema), ela entra em `corre_usuarios_removidos` e `corre_minha_conta` responde `removido`: o app mostra "Seu acesso ao Corre+ foi removido…" na tela de login e sai (`providers/AuthProvider.tsx`), sem recriar o cadastro. Um administrador cadastrar o e-mail de novo tira a pessoa da lista.
 
 ## 2. Associação a uma corrida
 
@@ -201,6 +203,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 | O quê | Tabela |
 |---|---|
 | Cadastro do corredor | `corre_usuarios` |
+| Quem foi removido com o login mantido | `corre_usuarios_removidos` |
 | Informações da corrida (avisos no Início) | `corre_informacoes` |
 | Associação à corrida | `corre_registrations` (`importado_em` = veio da planilha) |
 | Anamnese (com `estrategia_em` e `estrategia_aviso_dispensado_em`) | `corre_anamneses` |

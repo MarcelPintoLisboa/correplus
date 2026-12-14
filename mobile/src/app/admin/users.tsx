@@ -56,7 +56,7 @@ export default function UsersScreen() {
   }
 
   function remove(u: Profile) {
-    Alert.alert(t('Remover acesso?'), t('{email} deixa de acessar o Corre+.', { email: u.email ?? '' }), [
+    Alert.alert(t('Remover acesso?'), t('{email} deixa de acessar o Corre+ e não volta sozinho: só entra de novo fazendo um cadastro novo ou se um administrador cadastrar outra vez.', { email: u.email ?? '' }), [
       { text: t('Cancelar'), style: 'cancel' },
       {
         text: t('Remover'),

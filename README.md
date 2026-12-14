@@ -276,7 +276,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 
 41. Cole `supabase/migrations/20261214000046_corre_treinos_desafiadores.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Acrescenta **39 treinos de corrida** ao catálogo (fartlek, tiros, pirâmides, escadas, ritmo, ritmo de prova, subidas e longões), vários só para quem escolhe **Desafiadores** (`progressoes = {Desafiadora}`), e tira o fortalecimento do plano (`ativo = false` nas linhas de força). Fica com 143 treinos de corrida ativos.
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0046 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+42. Cole `supabase/migrations/20261214000047_corre_usuarios_removidos.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Quem foi removido do Corre+ **não volta sozinho**: cria `corre_usuarios_removidos` (login mantido de quem saiu), faz `corre_apagar_login_corre` anotar a remoção quando o login não é apagado, faz `corre_minha_conta` responder `removido` em vez de recriar o cadastro e libera a pessoa quando um administrador a cadastra de novo (gatilho `trg_corre_usuario_recadastrado`).
+
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0047 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -297,6 +299,7 @@ Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`
 - **Administrador geral fixo:** `mapl11@hotmail.com`, que é sempre admin e não pode ser desativado.
 - O admin cadastra outros acessos em **Controle de acesso**. A pessoa cria a conta com aquele e-mail e já entra com o papel definido.
 - Quem cria conta sozinho pelo app entra como **corredor**.
+- **Remover** (lixeira em **Controle de acesso**, com a confirmação "…não volta sozinho") tira a pessoa do Corre+ de vez. Se o login é só do Corre+, ele é apagado junto e a pessoa só volta fazendo o **cadastro completo** de novo. Se o login é usado por outro sistema do projeto e precisa ficar, a pessoa vai para `corre_usuarios_removidos`: ao tentar entrar, a tela de login mostra "Seu acesso ao Corre+ foi removido. Para voltar, peça para a organização da corrida cadastrar você de novo." e nada é recriado. Um administrador cadastrar o e-mail de novo (Controle de acesso ou planilha) libera a entrada. O mesmo vale para **Perfil → Excluir minha conta**.
 - Só administradores organizam corridas. Corredores veem apenas a área do corredor e o mural da corrida em que estão inscritos.
 
 ## 2. Rodar o app
@@ -327,7 +330,7 @@ flowchart LR
 ```
 
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
-2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0046). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
+2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0047). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
 4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
 5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**

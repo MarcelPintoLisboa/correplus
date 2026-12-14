@@ -45,7 +45,7 @@ function loginErrorCode(msg: string): LoginErrorCode {
 }
 
 interface MinhaConta {
-  situacao: 'ok' | 'desativado' | 'nao_confirmado';
+  situacao: 'ok' | 'desativado' | 'nao_confirmado' | 'removido';
   usuario: Profile;
   admin: boolean;
   admin_geral: boolean;
@@ -78,6 +78,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // os avisos aparecem na tela de login (funciona também no desktop, onde não há Alert)
     if (conta.situacao === 'nao_confirmado') {
       setAuthNotice(t('Abra o link que enviamos para o seu e-mail para ativar a conta e depois entre de novo.'));
+      await supabase.auth.signOut();
+      return;
+    }
+    // removido do Corre+: não volta sozinho; só com um cadastro novo ou se um admin cadastrar de novo
+    if (conta.situacao === 'removido') {
+      setAuthNotice(t('Seu acesso ao Corre+ foi removido. Para voltar, peça para a organização da corrida cadastrar você de novo.'));
       await supabase.auth.signOut();
       return;
     }
