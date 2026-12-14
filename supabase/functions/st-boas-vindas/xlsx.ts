@@ -5,7 +5,7 @@ const td = new TextDecoder();
 
 async function inflar(dados: Uint8Array) {
   const ds = new DecompressionStream('deflate-raw');
-  const stream = new Blob([dados]).stream().pipeThrough(ds);
+  const stream = new Blob([dados as Uint8Array<ArrayBuffer>]).stream().pipeThrough(ds);
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
