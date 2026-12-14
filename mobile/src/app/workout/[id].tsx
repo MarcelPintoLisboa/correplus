@@ -480,14 +480,14 @@ export default function WorkoutShare() {
       <LembreteMarcarCorrida event={event} />
       {storiesOk ? (
         <>
-          <GradientButton title="Publicar nos Stories" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={onStories} loading={busy === 'stories'} style={{ marginTop: 20 }} />
+          <GradientButton title="Publicar nos Stories" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={() => (arrobaDaCorrida(event) ? onStories() : lembrarDeMarcar(event, onStories))} loading={busy === 'stories'} style={{ marginTop: 20 }} />
           <Muted style={{ textAlign: 'center', marginTop: 6, fontSize: 10 }}>{t(marcacoesStories.length ? 'Abre o Instagram com a arte pronta e os @ copiados: cole no texto (Aa) para marcar os patrocinadores, que poderão repostar.' : 'Abre o Instagram com a arte pronta para você publicar.')}</Muted>
           <GradientButton title="Postar no Feed ou em outro app" icon="share-social" variant="ghost" colorsPair={['#F58529', '#DD2A7B']} onPress={() => lembrarDeMarcar(event, onShare)} loading={busy === 'share'} style={{ marginTop: 10 }} />
         </>
       ) : (
         <GradientButton title="Postar no Instagram" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={() => lembrarDeMarcar(event, onShare)} loading={busy === 'share'} style={{ marginTop: 20 }} />
       )}
-      <GradientButton title="Salvar imagem na galeria" icon="download" variant="ghost" colorsPair={[accent, accent2]} onPress={onSave} loading={busy === 'save'} style={{ marginTop: 10 }} />
+      <GradientButton title="Salvar imagem na galeria" icon="download" variant="ghost" colorsPair={[accent, accent2]} onPress={() => lembrarDeMarcar(event, onSave)} loading={busy === 'save'} style={{ marginTop: 10 }} />
       {workout.event_id ? (
         <GradientButton
           title={publicadoNoMural ? 'Publicado no mural ✓' : 'Publicar no mural da corrida'}

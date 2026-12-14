@@ -242,7 +242,7 @@ function AcumuladoScreen() {
           ) : (
             <GradientButton title="Postar no Instagram" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={() => lembrarDeMarcar(event, onShare)} loading={busy === 'share'} style={{ marginTop: 20 }} />
           )}
-          <GradientButton title="Salvar imagem na galeria" icon="download" variant="ghost" colorsPair={[accent, accent2]} onPress={onSave} loading={busy === 'save'} style={{ marginTop: 10 }} />
+          <GradientButton title="Salvar imagem na galeria" icon="download" variant="ghost" colorsPair={[accent, accent2]} onPress={() => lembrarDeMarcar(event, onSave)} loading={busy === 'save'} style={{ marginTop: 10 }} />
           {event ? (
             <GradientButton
               title={noMural[periodo] ? 'Publicado no mural ✓' : 'Publicar no mural da corrida'}
