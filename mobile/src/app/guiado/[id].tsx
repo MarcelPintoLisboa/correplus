@@ -605,7 +605,11 @@ function TreinoGuiado() {
     const st = r.current;
     const { km, origem } = distanciaFim();
     const gpsOk = origem === 'gps';
-    return { km, origem, segundos: Math.max(1, Math.round(st.fim)), gps: gpsOk, trajeto: gpsOk ? compactar(lerTrajeto()) : null };
+    // o desenho do percurso vai sempre que o GPS registrou um caminho (treino do plano ou livre),
+    // mesmo quando a distância veio do plano: é ele que aparece no mapa do registro e da publicação
+    const g = lerGps();
+    const trajeto = g.modo && !g.simulado ? compactar(lerTrajeto()) : null;
+    return { km, origem, segundos: Math.max(1, Math.round(st.fim)), gps: gpsOk, trajeto };
   }
 
   /**
@@ -640,7 +644,7 @@ function TreinoGuiado() {
         })
         .select('id')
         .single();
-    let { data, error } = await inserir(res.gps ? { source: 'gps', ...(res.trajeto ? { trajeto: res.trajeto } : {}) } : { notes: nota ?? undefined });
+    let { data, error } = await inserir({ ...(res.gps ? { source: 'gps' as const } : { notes: nota ?? undefined }), ...(res.trajeto ? { trajeto: res.trajeto } : {}) });
     // banco sem as migrations do GPS/trajeto: salva mesmo assim, sem o que ele ainda não aceita
     if (error && (error.code === 'PGRST204' || error.code === '42703' || error.code === '23514')) ({ data, error } = await inserir(nota ? { notes: nota } : {}));
     if (error || !data) return setSalvo({ estado: 'erro' });
