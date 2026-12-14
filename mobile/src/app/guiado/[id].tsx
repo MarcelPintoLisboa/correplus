@@ -6,13 +6,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Platform, Pressable, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, AppState, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ParciaisKm, TrajetoGrafico } from '@/components/Trajeto';
 import { exigeAnamnese } from '@/components/AnamneseObrigatoria';
 import { EmptyState, IconButton, Loading, Muted, Screen, type IconName } from '@/components/ui';
 import { useTraining } from '@/hooks/useTraining';
+import { useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { isEn, t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
 import { type EstadoGps, gpsEstavel, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
@@ -142,8 +143,7 @@ function TreinoGuiado() {
     setAvisoM(n);
     AsyncStorage.setItem(AVISO_CHAVE, String(n)).catch(() => {});
   };
-  const { width: larguraTela } = useWindowDimensions();
-  const larguraGrafico = Math.min(larguraTela, 720) - 32;
+  const larguraGrafico = Math.min(useLarguraConteudo(), 688);
   // percurso para o desenho: reduzido e só recalculado a cada poucos pontos novos
   const percurso = useMemo(() => decimar(lerTrajeto(), 400), [Math.floor(v.gps.pontos / 3), fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -823,7 +823,7 @@ function TreinoGuiado() {
             {gps.modo ? (
               <View style={{ alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingTop: 14, paddingBottom: 12, paddingHorizontal: 12, marginBottom: 12 }}>
                 <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 0.5 }}>{t('DISTÂNCIA PERCORRIDA')}</Text>
-                <Text style={{ color: gps.simulado ? colors.textDim : colors.text, fontSize: 64, lineHeight: 70, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
+                <Text style={{ color: gps.simulado ? colors.textDim : colors.text, fontSize: 64, lineHeight: 70, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
                   {formatKm(kmTotal, 3)}
                   <Text style={{ fontSize: 20, color: colors.textMuted }}> km</Text>
                 </Text>
@@ -846,7 +846,7 @@ function TreinoGuiado() {
             {livre && !gps.modo ? (
               <View style={{ alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingVertical: 24 }}>
                 <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 0.5 }}>{t('TEMPO')}</Text>
-                <Text style={{ color: colors.text, fontSize: 58, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{relogio(e)}</Text>
+                <Text style={{ color: colors.text, fontSize: 58, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{relogio(e)}</Text>
                 {fase === 'pausado' ? <Text style={{ color: colors.warning, fontWeight: '900' }}>{t('PAUSADO')}</Text> : null}
               </View>
             ) : null}
@@ -861,7 +861,7 @@ function TreinoGuiado() {
                 <Text style={{ color: meta.color, fontWeight: '900', letterSpacing: 0.5 }}>{nomeBloco(atual).toUpperCase()}</Text>
               </View>
               <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 6, textAlign: 'center' }}>{atual.titulo || acaoBloco(atual)}</Text>
-              <Text style={{ color: colors.text, fontSize: gps.modo ? 52 : 72, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 4 }}>
+              <Text style={{ color: colors.text, fontSize: gps.modo ? 52 : 72, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
                 {distAtual ? metrosTexto(alvoM - feitoM) : relogio(Math.ceil(Math.max(0, atual.segundos - dentro)))}
               </Text>
               <Muted style={{ fontSize: 11 }}>
@@ -1073,8 +1073,8 @@ function AvisoGps({ cor, icon, texto }: { cor: string; icon: IconName; texto: st
 function Total({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 10, alignItems: 'center' }}>
-      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] }}>{value}</Text>
-      <Muted style={{ fontSize: 9 }}>{label}</Muted>
+      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{value}</Text>
+      <Muted style={{ fontSize: 9, textAlign: 'center' }}>{label}</Muted>
     </View>
   );
 }
@@ -1082,9 +1082,9 @@ function Total({ label, value }: { label: string; value: string }) {
 function BotaoGrande({ icon, label, onPress, cores }: { icon: IconName; label: string; onPress: () => void; cores: [string, string] }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, borderRadius: 99, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
-      <LinearGradient colors={cores} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 17 }}>
+      <LinearGradient colors={cores} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 17, paddingHorizontal: 14 }}>
         <Ionicons name={icon} size={20} color={onColor(cores[0])} />
-        <Text style={{ color: onColor(cores[0]), fontWeight: '900', fontSize: 13 }}>{label}</Text>
+        <Text style={{ color: onColor(cores[0]), fontWeight: '900', fontSize: 13, flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{label}</Text>
       </LinearGradient>
     </Pressable>
   );
@@ -1098,7 +1098,7 @@ function BotaoContorno({ icon, label, onPress, cor }: { icon: IconName; label: s
       accessibilityRole="button"
       style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 15.5, borderRadius: 99, borderWidth: 1.5, borderColor: alpha(cor, 0.6), backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 })}>
       <Ionicons name={icon} size={20} color={cor} />
-      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 12, flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{label}</Text>
     </Pressable>
   );
 }
@@ -1120,7 +1120,7 @@ function BotaoRedondo({ icon, cor, onPress, disabled, rotulo }: { icon: IconName
 function Metrica({ label, value, destaque }: { label: string; value: string; destaque?: string }) {
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
-      <Text style={{ color: destaque ?? colors.text, fontWeight: '900', fontSize: 18, fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Text style={{ color: destaque ?? colors.text, fontWeight: '900', fontSize: 18, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{value}</Text>
       <Muted style={{ fontSize: 9 }}>{label}</Muted>
     </View>
   );

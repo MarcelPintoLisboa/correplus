@@ -3,7 +3,8 @@ import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Linking, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Linking, Pressable, Text, View } from 'react-native';
+import { useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 
 import { supabase } from '@/lib/supabase';
 import type { Sponsor } from '@/lib/types';
@@ -33,8 +34,8 @@ export async function copyCoupon(s: Sponsor) {
 
 /** Carrossel de banners com auto-play */
 export function SponsorCarousel({ sponsors, height = 170 }: { sponsors: Sponsor[]; height?: number }) {
-  const { width } = useWindowDimensions();
-  const itemW = width - 32;
+  // um banner por vez, na largura do conteúdo (no desktop sem passar do menu lateral)
+  const itemW = useLarguraConteudo();
   const ref = useRef<FlatList<Sponsor>>(null);
   const [index, setIndex] = useState(0);
   const items = sponsors.filter((s) => s.banner_url || s.logo_url);

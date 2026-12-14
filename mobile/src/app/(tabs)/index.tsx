@@ -44,7 +44,7 @@ export default function HomeScreen() {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 18 }}>
       <View style={{ flex: 1 }}>
         <Muted>Olá,</Muted>
-        <Text style={[font.h1, { color: colors.text }]}>{firstName} 👋</Text>
+        <Text style={[font.h1, { color: colors.text }]} numberOfLines={1}>{firstName} 👋</Text>
       </View>
       {/* iniciais/foto: abre o Perfil (cadastro + Configurações: idioma e tema claro/escuro) */}
       <Pressable onPress={() => router.push('/profile')} style={{ marginLeft: 2 }}>
@@ -165,7 +165,7 @@ export default function HomeScreen() {
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20, marginBottom: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-              <Text style={[font.h2, { color: colors.text }]}>{t('Atualizações da corrida')}</Text>
+              <Text style={[font.h2, { color: colors.text, flexShrink: 1 }]}>{t('Atualizações da corrida')}</Text>
               {updates.unread ? (
                 <View style={{ backgroundColor: colors.primary, borderRadius: 99, minWidth: 22, height: 22, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ color: onColor(colors.primary), fontWeight: '900', fontSize: 10 }}>{updates.unread}</Text>

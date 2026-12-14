@@ -84,7 +84,7 @@ function LivresScreen() {
 
       {dados.meses.map((m) => (
         <View key={m.chave} style={{ marginTop: 22 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
             <Text style={[font.h2, { color: colors.text }]}>{m.titulo}</Text>
             <Muted style={{ fontSize: 11 }}>{t('{n} corridas · {km} km', { n: m.itens.length, km: formatKm(m.km) })}</Muted>
           </View>

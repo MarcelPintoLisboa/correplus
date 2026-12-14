@@ -12,6 +12,7 @@ import { BackHeader } from '@/components/Header';
 import type { ShareCardRef } from '@/components/ShareCard';
 import { Card, Chip, EmptyState, FadeIn, GradientButton, Loading, Muted, Screen, Stat } from '@/components/ui';
 import { useTraining } from '@/hooks/useTraining';
+import { useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { t } from '@/i18n';
 import { calcularAcumulado, PERIODOS, type Periodo } from '@/lib/acumulado';
 import { daysUntil, formatDuration, formatKm, formatPace } from '@/lib/format';
@@ -33,7 +34,8 @@ const proximoQuadro = () => new Promise<void>((res) => requestAnimationFrame(() 
  * e uma arte para publicar nos Stories, no Feed, na galeria ou no mural da corrida.
  */
 function AcumuladoScreen() {
-  const { width } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const largura = useLarguraConteudo();
   const { profile } = useAuth();
   const { event, accent, accent2 } = useActiveEvent();
   const { workouts, loading } = useTraining();
@@ -63,7 +65,7 @@ function AcumuladoScreen() {
     );
   }
 
-  const cardWidth = Math.min(width - 64, 340);
+  const cardWidth = Math.round(Math.max(180, Math.min(largura - 32, 340, (height - 230) * (9 / 16))));
   const athleteName = profile?.instagram ?? profile?.full_name;
   const diasProva = event ? daysUntil(event.event_date) : null;
 
@@ -252,7 +254,7 @@ function AcumuladoScreen() {
           ) : null}
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', marginTop: 10 }}>
             <Ionicons name="copy-outline" size={14} color={colors.textMuted} />
-            <Muted style={{ fontSize: 10 }}>{t('A legenda com o resumo é copiada ao publicar.')}</Muted>
+            <Muted style={{ fontSize: 10, flexShrink: 1 }}>{t('A legenda com o resumo é copiada ao publicar.')}</Muted>
           </View>
           <View style={{ height: 30 }} />
         </>

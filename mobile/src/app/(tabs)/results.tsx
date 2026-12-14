@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { EvolutionChart, WeeklyBars } from '@/components/charts';
 import { Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen, SectionHeader, Stat, Title } from '@/components/ui';
 import { ComecarCorrida } from '@/components/ComecarCorrida';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useTraining } from '@/hooks/useTraining';
+import { CARD_INTERNO, useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { confirmarExcluirTreino } from '@/lib/excluirTreino';
 import { CATEGORIAS, calcularRanking, valorMarca } from '@/lib/melhoresMarcas';
 import { formatDateTime, formatDuration, formatKm, formatPace } from '@/lib/format';
@@ -19,7 +20,8 @@ import { t } from '@/i18n';
 
 
 function ResultsScreen() {
-  const { width } = useWindowDimensions();
+  // largura dentro do cartão (no desktop desconta o menu lateral e a largura máxima)
+  const larguraCard = useLarguraConteudo() - 2 * CARD_INTERNO;
   const { accent, accent2, event } = useActiveEvent();
   const { workouts, scheduled, loading, refreshing, refresh } = useTraining();
   const [mode, setMode] = useState<Mode>('pace');
@@ -68,10 +70,10 @@ function ResultsScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <View style={{ flex: 1 }}>
           <Title>Evolução</Title>
-          <Muted>{event ? t('Rumo à {name}', { name: event.name }) : t('Seus treinos')}</Muted>
+          <Muted numberOfLines={2}>{event ? t('Rumo à {name}', { name: event.name }) : t('Seus treinos')}</Muted>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <GradientButton small title="Treino" icon="add" onPress={() => router.push('/workout/new')} colorsPair={[accent, accent2]} />
@@ -110,7 +112,7 @@ function ResultsScreen() {
           <Chip label="Km acumulado" active={mode === 'km'} color={accent} onPress={() => setMode('km')} />
           <Chip label="Distância" active={mode === 'distance'} color={accent} onPress={() => setMode('distance')} />
         </View>
-        <EvolutionChart data={history} width={width - 66} height={190} color={accent} color2={accent2} invert={mode === 'pace'} formatY={fmtY} />
+        <EvolutionChart data={history} width={larguraCard} height={190} color={accent} color2={accent2} invert={mode === 'pace'} formatY={fmtY} />
         <Muted style={{ fontSize: 10, marginTop: 6 }}>
           {t(mode === 'pace' ? 'Quanto mais alto, mais rápido ⚡' : mode === 'km' ? 'Volume acumulado até a prova' : 'Distância de cada treino')}
         </Muted>
@@ -118,7 +120,7 @@ function ResultsScreen() {
 
       <Card delay={180}>
         <Text style={[font.h3, { color: colors.text, marginBottom: 12 }]}>{t('Km por semana')}</Text>
-        <WeeklyBars values={weekly} labels={weekly.map((_, i) => (i === 7 ? t('Atual') : `-${7 - i}`))} width={width - 66} color={accent} />
+        <WeeklyBars values={weekly} labels={weekly.map((_, i) => (i === 7 ? t('Atual') : `-${7 - i}`))} width={larguraCard} color={accent} />
       </Card>
 
       {recordes.length ? (
@@ -150,7 +152,7 @@ function ResultsScreen() {
             </View>
           )}
           <View style={{ flex: 1 }}>
-            <Text style={[font.h3, { color: colors.text }]}>{w.title ?? t('Treino')}</Text>
+            <Text style={[font.h3, { color: colors.text }]} numberOfLines={1}>{w.title ?? t('Treino')}</Text>
             <Muted style={{ fontSize: 10 }}>
               {formatDateTime(w.performed_at)}
             </Muted>

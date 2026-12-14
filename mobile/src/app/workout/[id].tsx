@@ -13,6 +13,7 @@ import { AJUSTE_PADRAO, instagramHandle, MAPA_PADRAO, MAX_SPONSORS_NO_POST, Shar
 import { PercursoSalvo } from '@/components/Trajeto';
 import { Card, Chip, FadeIn, GradientButton, IconButton, Loading, Muted, Screen, SectionHeader } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
+import { useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { api } from '@/lib/api';
 import { daysUntil, formatDuration, formatKm, formatPace } from '@/lib/format';
 import { buildHistory } from '@/lib/plan';
@@ -26,7 +27,8 @@ import { t, tn } from '@/i18n';
 
 export default function WorkoutShare() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const largura = useLarguraConteudo();
   const insets = useSafeAreaInsets();
   const { profile, session } = useAuth();
   const { registrations, accent, accent2 } = useActiveEvent();
@@ -94,7 +96,7 @@ export default function WorkoutShare() {
   // a arte cabe na tela: na largura e na altura (cabeçalho + botões; no ajuste, o painel com "Pronto",
   // porque a rolagem fica travada enquanto se arrasta). Celular pequeno: arte menor, botões à vista.
   const sobraAltura = height - insets.top - insets.bottom - (editando ? 290 : 190);
-  const cardWidth = Math.round(Math.max(180, Math.min(width - 64, 340, sobraAltura * (9 / 16))));
+  const cardWidth = Math.round(Math.max(180, Math.min(largura - 32, 340, sobraAltura * (9 / 16))));
 
   const caption = [
     `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')} — ${formatKm(workout.distance_km, 3)} km ${t('em')} ${formatDuration(workout.duration_seconds)} (${formatPace(workout.avg_pace_seconds)}/km)`,
@@ -388,7 +390,7 @@ export default function WorkoutShare() {
       <Card animated={false}>
         {toggles.map((tg) => (
           <View key={tg.key} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 }}>
-            <Text style={{ color: colors.text, fontWeight: '600' }}>{t(tg.label)}</Text>
+            <Text style={{ color: colors.text, fontWeight: '600', flex: 1, marginRight: 8 }}>{t(tg.label)}</Text>
             <Switch value={show[tg.key]} onValueChange={(v) => setShow({ ...escolha, [tg.key]: v })} trackColor={{ true: accent }} />
           </View>
         ))}

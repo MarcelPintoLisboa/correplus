@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
 import { ParqueFundo } from '@/components/ParqueFundo';
@@ -121,12 +122,12 @@ export function ParciaisKm({ pontos, cor = colors.primary }: { pontos: readonly 
 
 /** Percurso de um treino salvo: desenho do trajeto + pace de cada km */
 export function PercursoSalvo({ trajeto, cor }: { trajeto?: TrajetoSalvo | null; cor?: string }) {
-  const { width } = useWindowDimensions();
+  const largura = useLarguraConteudo();
   const pontos = useMemo(() => expandir(trajeto), [trajeto]);
   if (pontos.length < 2) return null;
   return (
     <View style={{ gap: 10 }}>
-      <TrajetoGrafico pontos={pontos} largura={Math.min(width, 720) - 32} altura={240} />
+      <TrajetoGrafico pontos={pontos} largura={Math.min(largura, 688)} altura={240} />
       <ParciaisKm pontos={pontos} cor={cor} />
     </View>
   );

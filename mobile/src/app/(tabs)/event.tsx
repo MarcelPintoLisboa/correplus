@@ -54,8 +54,8 @@ function EventScreen() {
         {/* Inscrição */}
         <FadeIn>
           <LinearGradient colors={[brand.pine, brand.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.lg, padding: 18, marginTop: 8 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+              <View style={{ flex: 1 }}>
                 <Text style={[font.tiny, { color: 'rgba(255,255,255,0.8)' }]}>{t('Minha inscrição')}</Text>
                 <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900' }}>{active.distance?.label ?? '—'}</Text>
                 <Text style={{ color: 'rgba(255,255,255,0.9)' }}>

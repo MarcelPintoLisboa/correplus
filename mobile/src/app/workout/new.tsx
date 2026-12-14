@@ -187,7 +187,7 @@ export default function NewWorkout() {
         ) : null}
 
         <View style={{ backgroundColor: alpha(accent, 0.12), borderRadius: radius.md, padding: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <Text style={{ color: colors.textMuted, fontWeight: '700' }}>{t('PACE MÉDIO')}</Text>
+          <Text style={{ color: colors.textMuted, fontWeight: '700', flexShrink: 1 }}>{t('PACE MÉDIO')}</Text>
           <Text style={{ color: accent, fontSize: 20, fontWeight: '900' }}>{formatPace(pace)} <Text style={{ fontSize: 12 }}>/km</Text></Text>
         </View>
 
@@ -196,14 +196,14 @@ export default function NewWorkout() {
         <SectionHeader title="Como você se sentiu?" />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
           {FEELINGS.map((f, i) => (
-            <Pressable key={f} onPress={() => setFeeling(i)} style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: feeling === i ? alpha(accent, 0.25) : colors.surface, borderWidth: 2, borderColor: feeling === i ? accent : 'transparent', transform: [{ scale: feeling === i ? 1.1 : 1 }] }}>
+            <Pressable key={f} onPress={() => setFeeling(i)} style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: feeling === i ? alpha(accent, 0.25) : colors.surface, borderWidth: 2, borderColor: feeling === i ? accent : 'transparent', transform: [{ scale: feeling === i ? 1.1 : 1 }] }}>
               <Text style={{ fontSize: 20 }}>{f}</Text>
             </Pressable>
           ))}
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 12 }}>
-          <View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 12, gap: 10 }}>
+          <View style={{ flex: 1 }}>
             <Text style={{ color: colors.text, fontWeight: '700' }}>{t('Foi uma prova oficial?')}</Text>
             <Muted style={{ fontSize: 10 }}>Provas preparatórias aparecem com troféu 🏆</Muted>
           </View>

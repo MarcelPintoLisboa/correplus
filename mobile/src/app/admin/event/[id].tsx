@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { WeeklyBars } from '@/components/charts';
 import { BackHeader } from '@/components/Header';
@@ -10,6 +10,7 @@ import { VerificacaoCorrida } from '@/components/VerificacaoCorrida';
 import { GeneratePlansCard } from '@/features/admin/GeneratePlansCard';
 import { resources } from '@/features/admin/resources';
 import { useAsync } from '@/hooks/useAsync';
+import { CARD_INTERNO, useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { api } from '@/lib/api';
 import { formatDateTime, formatKm } from '@/lib/format';
 import { supabase, unwrap } from '@/lib/supabase';
@@ -19,7 +20,7 @@ import { t } from '@/i18n';
 
 export default function AdminEvent() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { width } = useWindowDimensions();
+  const largura = useLarguraConteudo();
   const q = useAsync(async () => {
     const [event, metrics] = await Promise.all([api.event(id), supabase.rpc('corre_event_metrics', { p_event_id: id }).then(unwrap)]);
     return { event, metrics: metrics as EventMetrics };
@@ -46,7 +47,9 @@ export default function AdminEvent() {
     { label: 'Cliques patroc.', value: m.sponsor_clicks, icon: 'hand-left', color: colors.primary },
   ] as const;
 
-  const tileW = (width - 32 - 10) / 2;
+  // 2 colunas no celular; no computador cabem 4
+  const colunas = largura >= 700 ? 4 : 2;
+  const tileW = (largura - 10 * (colunas - 1)) / colunas;
   const menu = Object.values(resources).filter((r) => r.showInMenu !== false);
 
   return (
@@ -80,7 +83,7 @@ export default function AdminEvent() {
       {m.by_distance.length ? (
         <Card delay={300} style={{ marginTop: 12 }}>
           <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 10 }}>{t('Inscritos por distância')}</Text>
-          <WeeklyBars values={m.by_distance.map((d) => d.total)} labels={m.by_distance.map((d) => `${d.label} (${d.total})`)} width={width - 66} height={90} color={c} />
+          <WeeklyBars values={m.by_distance.map((d) => d.total)} labels={m.by_distance.map((d) => `${d.label} (${d.total})`)} width={largura - 2 * CARD_INTERNO} height={90} color={c} />
         </Card>
       ) : null}
 

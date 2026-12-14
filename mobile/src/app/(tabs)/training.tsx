@@ -70,7 +70,7 @@ function TrainingScreen() {
 
       <Card animated={false} style={{ padding: 0, overflow: 'hidden' }}>
         <LinearGradient colors={[alpha(accent, 0.35), alpha(accent2, 0.25)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 16 }}>
-          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
             <Badge label={active.distance?.label ?? 'Distância'} color={colors.lime} />
             <Badge label={plan.user_id ? t('Plano pessoal') : levelLabel[active.level]} color={colors.text} />
             <Badge label={tn(plan.weeks, '{n} semana', '{n} semanas')} color={colors.cyan} />
@@ -125,7 +125,7 @@ function MiniStat({ icon, label, value, color }: { icon: 'map' | 'checkmark-done
   return (
     <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.md, padding: 12, borderWidth: 1, borderColor: colors.border }}>
       <Ionicons name={icon} size={20} color={color} />
-      <View>
+      <View style={{ flex: 1 }}>
         <Text style={[font.tiny, { color: colors.textMuted, fontSize: 9 }]}>{t(label)}</Text>
         <Text style={{ color: colors.text, fontWeight: '900', fontSize: 12 }}>{value}</Text>
       </View>

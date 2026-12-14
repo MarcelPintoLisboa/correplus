@@ -119,7 +119,7 @@ const tr = (c: ReactNode) => (typeof c === 'string' ? t(c) : c);
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.sectionHeader}>
-      <Text style={[font.h2, { color: colors.text }]}>{t(title)}</Text>
+      <Text style={[font.h2, { color: colors.text, flexShrink: 1, marginRight: 8 }]} numberOfLines={2}>{t(title)}</Text>
       {action ? (
         <Pressable onPress={onAction} hitSlop={10}>
           <Text style={[font.small, { color: colors.textMuted }]}>{t(action)} ›</Text>
@@ -162,7 +162,7 @@ export function GradientButton({
       ) : (
         <>
           {icon ? <Ionicons name={icon} size={small ? 16 : 20} color={fg} /> : null}
-          <Text style={[styles.btnText, { color: fg }, small && { fontSize: 12 }]}>{t(title)}</Text>
+          <Text style={[styles.btnText, { color: fg, flexShrink: 1, textAlign: 'center' }, small && { fontSize: 12 }]}>{t(title)}</Text>
         </>
       )}
     </View>
@@ -347,8 +347,8 @@ export function Avatar({ uri, name, size = 44 }: { uri?: string | null; name?: s
 export function Stat({ label, value, unit, color = colors.text }: { label: string; value: string; unit?: string; color?: string }) {
   return (
     <View style={{ flex: 1 }}>
-      <Text style={[font.tiny, { color: colors.textMuted }]}>{t(label)}</Text>
-      <Text style={{ color, fontSize: 20, fontWeight: '900', marginTop: 2 }}>
+      <Text style={[font.tiny, { color: colors.textMuted }]} numberOfLines={1}>{t(label)}</Text>
+      <Text style={{ color, fontSize: 20, fontWeight: '900', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {value}
         {unit ? <Text style={{ fontSize: 11, color: colors.textMuted, fontWeight: '600' }}> {t(unit)}</Text> : null}
       </Text>
@@ -414,7 +414,7 @@ export function ListRow({ icon, title, subtitle, onPress, right, color = colors.
         </View>
       ) : null}
       <View style={{ flex: 1 }}>
-        <Text style={[font.h3, { color: colors.text }]}>{t(title)}</Text>
+        <Text style={[font.h3, { color: colors.text }]} numberOfLines={2}>{t(title)}</Text>
         {subtitle ? <Muted style={{ fontSize: 11, marginTop: 2 }} numberOfLines={2}>{t(subtitle)}</Muted> : null}
       </View>
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={colors.textDim} /> : null)}
@@ -440,7 +440,7 @@ export const styles = themed(() => StyleSheet.create({
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, alignSelf: 'flex-start' },
   empty: { alignItems: 'center', padding: spacing.xl, marginTop: spacing.lg },
   emptyIcon: { width: 76, height: 76, borderRadius: 38, backgroundColor: alpha(colors.primary, 0.15), alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
-  countBox: { backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: radius.md, paddingVertical: 8, minWidth: 62, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  countBox: { backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: radius.md, paddingVertical: 8, paddingHorizontal: 4, minWidth: 54, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   pulse: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
