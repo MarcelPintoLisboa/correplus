@@ -165,7 +165,7 @@ A arte tem:
 Antes dos botões de publicar aparece o cartão **Marque a corrida no post**, com o **@ da comunidade da corrida** (o Instagram cadastrado em Personalizar corrida) e o botão **Copiar**. Ao tocar em **Publicar nos Stories**, **Postar no Feed**, **Postar no Instagram** ou **Salvar imagem na galeria**, aparece sempre a mensagem para **marcar o @ do Instagram da corrida que vai correr**: "Marque a corrida: @…" (em **Marcar pessoas** no Feed ou com @ no texto dos Stories; o @ já vai na legenda copiada). Se a corrida ainda não tem o @ cadastrado, o cartão e a mensagem pedem para marcar o Instagram da corrida pelo nome ("Marque a corrida no Instagram"); o organizador cadastra o @ em Personalizar corrida. O mesmo vale para a arte do **Acumulado**.
 
 **Como você terminou o treino?** Logo abaixo do aviso "Corrida salva ✓" (e em qualquer treino seu dos últimos 3 dias que ainda não teve resposta), o app pergunta se a pessoa sentiu desconforto, dor ou mal-estar:
-- **Não, estou bem**: a resposta fica gravada e o cartão some;
+- **Não, estou bem**: a resposta fica gravada e o cartão vira "Você respondeu que terminou bem o treino." com o link **Senti algo: relatar**, para quem tocou sem querer ou sentiu algo depois (dá para trocar a resposta até a organização marcar como resolvido);
 - **Sim, senti**: marca **onde foi** (joelho, tornozelo ou pé, canela, panturrilha, coxa, quadril, lombar, peito ou falta de ar, tontura, outro), a **intensidade** (leve, moderado, forte) e **descreve o que sentiu**. Peito, tontura ou dor forte mostram o alerta para parar e ligar para o **SAMU 192**. **Enviar para a organização** grava o relato (`corre_desconfortos`), que aparece para os administradores (passo 10).
 
 Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do app** vai a **arte inteira** (foto, mapa do percurso, km, tempo, pace, melhor km e patrocinadores), em JPG na pasta `posts/`. O mural mostra essa arte em 9:16, sem cortar.
@@ -278,7 +278,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 
 42. Cole `supabase/migrations/20261214000047_corre_usuarios_removidos.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Quem foi removido do Corre+ **não volta sozinho**: cria `corre_usuarios_removidos` (login mantido de quem saiu), faz `corre_apagar_login_corre` anotar a remoção quando o login não é apagado, faz `corre_minha_conta` responder `removido` em vez de recriar o cadastro e libera a pessoa quando um administrador a cadastra de novo (gatilho `trg_corre_usuario_recadastrado`).
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0047 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+43. Cole `supabase/migrations/20261214000048_corre_responder_desconforto.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_responder_desconforto`, que grava ou troca a resposta de **Como você terminou o treino?** do próprio treino (enquanto não foi resolvida). Passar de "não" para "sim" faz o relato aparecer como novo na tela Desconfortos.
+
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0048 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -330,7 +332,7 @@ flowchart LR
 ```
 
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
-2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0047). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
+2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0048). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
 4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
 5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**

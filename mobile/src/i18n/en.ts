@@ -2509,4 +2509,6 @@ export const en: Record<string, string> = {
   'Longão com o último km mais firme': "Long run with a steadier last km",
   'Seu acesso ao Corre+ foi removido. Para voltar, peça para a organização da corrida cadastrar você de novo.': "Your Corre+ access was removed. To come back, ask the race organizers to register you again.",
   '{email} deixa de acessar o Corre+ e não volta sozinho: só entra de novo fazendo um cadastro novo ou se um administrador cadastrar outra vez.': "{email} will lose access to Corre+ and won't come back automatically: only with a new sign-up or if an administrator registers them again.",
+  'Você respondeu que terminou bem o treino.': "You said you finished the workout fine.",
+  'Senti algo: relatar': "I felt something: report",
 };

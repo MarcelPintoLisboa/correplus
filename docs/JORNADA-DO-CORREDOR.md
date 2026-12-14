@@ -138,7 +138,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 - **Patrocinadores:** os @ da corrida que vão na arte e na legenda; tocar liga ou desliga a faixa.
 - **Dados da corrida:** título, como se sentiu, prova oficial e anotações, gravados em `corre_workouts` com **Salvar dados da corrida**.
 - **Mapa do traçado:** o percurso do GPS com as parciais por km.
-- **Como você terminou o treino?** (`components/DesconfortoTreino.tsx`): em treino seu dos últimos 3 dias ainda sem resposta. **Não, estou bem** grava que não houve desconforto; **Sim, senti** pede onde foi, a intensidade e a descrição (peito, tontura ou dor forte mostram o alerta do SAMU 192) e **Enviar para a organização** grava em `corre_desconfortos`. Os administradores veem em Admin → **Desconfortos** (`app/admin/desconfortos.tsx`): filtros Novos, Resolvidos e Todos, **Ver anamnese**, **WhatsApp** e **Marcar como resolvido** com a nota do ajuste feito.
+- **Como você terminou o treino?** (`components/DesconfortoTreino.tsx`): em treino seu dos últimos 3 dias ainda sem resposta. **Não, estou bem** grava que não houve desconforto e deixa o link **Senti algo: relatar** para trocar a resposta (função `corre_responder_desconforto`, enquanto não foi resolvido); **Sim, senti** pede onde foi, a intensidade e a descrição (peito, tontura ou dor forte mostram o alerta do SAMU 192) e **Enviar para a organização** grava em `corre_desconfortos`. Os administradores veem em Admin → **Desconfortos** (`app/admin/desconfortos.tsx`): filtros Novos, Resolvidos e Todos, **Ver anamnese**, **WhatsApp** e **Marcar como resolvido** com a nota do ajuste feito.
 
 - **Arte 9:16:**
   - foto, distância, tempo e pace;
