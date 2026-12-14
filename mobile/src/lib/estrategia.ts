@@ -72,6 +72,24 @@ export const DESAFIOS = [
   'Saber o que treinar em cada sessão',
   SEM_DESAFIO,
 ];
+/** onde o corredor treina (filtra os treinos do catálogo: subidas, pista, esteira) */
+export const LOCAIS_TREINO = ['Rua', 'Esteira', 'Pista', 'Misto'];
+export const ROTULO_LOCAL: Record<string, string> = { Rua: 'Rua ou parque', Esteira: 'Esteira', Pista: 'Pista de atletismo', Misto: 'Mais de um lugar' };
+/** treinar pelo relógio ou pelo km */
+export const UNIDADES_TREINO = ['Tempo', 'Distância', 'Indiferente'];
+export const ROTULO_UNIDADE: Record<string, string> = { Tempo: 'Por tempo (minutos)', Distância: 'Por distância (km)', Indiferente: 'Tanto faz' };
+/**
+ * Maior dificuldade → tipos de treino (modelos do catálogo) que ganham mais espaço no rodízio.
+ * "Saber o que treinar em cada sessão" não muda a escolha: todo treino já vem com as etapas e o ritmo.
+ */
+export const FOCO_DA_DIFICULDADE: Record<string, string[]> = {
+  'Saber como começar ou voltar': ['acel', 'fartlek', 'longao_caminhada', 'longao_progressivo'],
+  'Encaixar os treinos na rotina': ['tiros_tempo', 'fartlek', 'piramide', 'subidas'],
+  'Correr sem precisar caminhar': ['progressivo', 'ritmo', 'longao_caminhada', 'longao_progressivo', 'km_alternado'],
+  'Controlar o ritmo e o esforço': ['progressivo', 'km_alternado', 'prova', 'blocos', 'longao_progressivo', 'longao_dois_ritmos', 'longao_final'],
+  'Aumentar a distância': ['blocos', 'ritmo', 'longao_final', 'longao_dois_ritmos', 'longao_variacoes', 'longao_progressivo'],
+  'Melhorar meu tempo': ['tiros', 'tiros_tempo', 'escada', 'piramide', 'prova', 'longao_final'],
+};
 export const LIMITES = ['20 min', '30 min', '45 min', '60 min', '90 min', 'Ainda não sei'];
 /** como o corredor quer os treinos: muda quantos treinos fortes entram e quais */
 export const INTENSIDADES_TREINO = [
@@ -239,6 +257,8 @@ export function validarEtapa(etapa: Etapa, a: Answers): string {
   if (etapa === 'rotina') {
     if (!FREQUENCIAS.includes(str(a.frequency))) return 'Escolha quantos treinos cabem na semana.';
     if (!LIMITES.includes(str(a.sessionLimit))) return 'Informe o tempo disponível ou escolha Ainda não sei.';
+    if (!LOCAIS_TREINO.includes(str(a.surface))) return 'Escolha onde você costuma treinar.';
+    if (!UNIDADES_TREINO.includes(str(a.unit))) return 'Escolha se prefere treinar por tempo ou por distância.';
     if (!INTENSIDADES_TREINO.some((x) => x.nome === a.intensity)) return 'Escolha como você quer que os treinos sejam.';
   }
   if (etapa === 'seguranca') {
@@ -293,6 +313,8 @@ export function linhasEstrategia(a: Answers): { label: string; value: string }[]
   add('Maior dificuldade', str(a.challenge));
   add('Treinos por semana', str(a.frequency));
   add('Tempo por treino', str(a.sessionLimit));
+  add('Onde treina', ROTULO_LOCAL[str(a.surface)] ?? '');
+  add('Treina por', ROTULO_UNIDADE[str(a.unit)] ?? '');
   add('Como quer os treinos', str(a.intensity));
   add('Algo que limite a corrida', str(a.health));
   for (const k of lista(a.healthTopics)) {
@@ -479,13 +501,20 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
   const meta = metaDeTempo(a) ? segundos(a.targetTime) : 0;
 
   // ------------------------------------------------ sessões do app
+  // prefere treinar por tempo: os trechos por distância viram minutos no ritmo leve da pessoa
+  const porTempo = a.unit === 'Tempo';
+  const ritmoLeve = ritmosDe(a).easy;
+  const minutosDe = (metros: number) => Math.max(0.5, Math.round(((metros / 1000) * ritmoLeve) / 30) / 2);
+  const naEsteira = a.surface === 'Esteira' || a.surface === 'Misto';
   const passos = (b: SessaoBase): SessionStep[] => [
     { kind: 'warmup', title: t('Aquecimento: caminhada ou trote leve'), duration_min: AQUECIMENTO },
     ...b.blocos.map((x): SessionStep =>
       x.recuperacao
         ? { kind: 'walk', title: t(x.rotulo), duration_min: x.minutos }
-        : x.metros !== undefined
+        : x.metros !== undefined && !(porTempo && !b.final)
           ? { kind: 'run', title: t(x.rotulo), distance_km: x.metros / 1000 }
+          : x.metros !== undefined
+          ? { kind: 'run', title: t(x.rotulo), duration_min: minutosDe(x.metros) }
           : { kind: 'run', title: t(x.rotulo), duration_min: x.minutos },
     ),
     { kind: 'cooldown', title: t('Volta à calma: caminhada leve'), duration_min: AQUECIMENTO },
@@ -496,6 +525,13 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
     const metros = b.blocos.map(metrosCorrendo);
     const temDistancia = b.blocos.some((x) => x.metros !== undefined);
     if (!temDistancia) return t('Alterne trote leve e caminhada. Corra num ritmo em que dá para conversar.');
+    if (porTempo) {
+      const mins = b.blocos.filter((x) => !x.recuperacao).map((x) => (x.metros !== undefined ? minutosDe(x.metros) : x.minutos ?? 0));
+      return t('Corrida no bloco principal: {total} min. Maior trecho contínuo: {maior} min. Ritmo de conversa.', {
+        total: String(Math.round(mins.reduce((s, m) => s + m, 0) * 2) / 2).replace('.', ','),
+        maior: String(Math.max(...mins)).replace('.', ','),
+      });
+    }
     return t('Corrida no bloco principal: {total}. Maior trecho contínuo: {maior}. Ritmo de conversa.', {
       total: formatarMetros(metros.reduce((s, m) => s + m, 0)),
       maior: formatarMetros(Math.max(...metros)),
@@ -513,7 +549,7 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
     description: descricao(b),
     warmup: t('5 min de caminhada ou trote leve.'),
     steps: passos(b),
-    treadmill_notes: null,
+    treadmill_notes: naEsteira ? t('Na esteira, use 1% de inclinação. As velocidades em km/h aparecem na aba Esteira.') : null,
   });
 
   const treinos = vagas.map((v, i) => ({ v, b: treino(i) }));
@@ -528,6 +564,9 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
     lesao: lista(a.healthTopics).includes('injury'),
     progressao: intensidade === 'Desafiadores' ? 'Desafiadora' : intensidade === 'Equilibrados' ? 'Equilibrada' : 'Conservadora',
     frequencia: freq,
+    local: str(a.surface),
+    unidade: str(a.unit) || 'Indiferente',
+    foco: FOCO_DA_DIFICULDADE[str(a.challenge)] ?? [],
   };
   const desafio = intensidade === 'Desafiadores';
   const dowLongo = dowDe(0);
@@ -554,14 +593,16 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
       const fase: FaseTreino = (daSemana[0].i + 1) / Math.max(1, preparacao) <= 0.35 ? 'base' : (daSemana[0].i + 1) / Math.max(1, preparacao) <= 0.75 ? 'build' : 'specific';
       // longão do catálogo no dia mais longo da semana
       const longo = freq >= 2 ? daSemana.find((x) => x.v.dow === dowLongo) : undefined;
-      const querLongao = longo && (desafio ? freq >= 2 : freq >= 3 && semana % 2 === 1);
+      // quer aumentar a distância: longão com variação toda semana também no Equilibrados
+      const maisLonge = a.challenge === 'Aumentar a distância';
+      const querLongao = longo && (desafio ? freq >= 2 : freq >= 3 && (maisLonge || semana % 2 === 1));
       if (longo && querLongao && pronto(longo.i, 2000)) {
         // o longão parte do maior treino que a pessoa já faz e cresce até a prova
         const kmBase = Math.max(alvos(longo.i)[0] / 1000, kmHabitual * (0.8 + 0.5 * ((longo.i + 1) / Math.max(1, preparacao))));
-        const km = Math.round(Math.min(kmBase * (desafio ? 1.1 : 1), (limite * 60) / (ritmos.easy + 20)) * 10) / 10;
+        const km = Math.round(Math.min(kmBase * (desafio ? 1.1 : 1) * (maisLonge ? 1.1 : 1), (limite * 60) / (ritmos.easy + 20)) * 10) / 10;
         const r = km >= 3 ? escolher(opcoesEstrategia(catalogo, 'longao', perfil, fase).filter((x) => km >= Number(x.parametros?.km_min ?? 0) && x.modelo !== 'longao'), rodadaL++, semanaLeve, usadosL) : undefined;
         if (r) {
-          montados.set(longo.i, montarLongao(r, ritmos, km));
+          montados.set(longo.i, montarLongao(r, ritmos, km, a.unit === 'Tempo'));
           usadosL.push(r);
           longoes++;
         }
@@ -595,7 +636,7 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
     description: m.description,
     warmup: m.warmup,
     steps: m.steps,
-    treadmill_notes: null,
+    treadmill_notes: naEsteira ? t('Na esteira, use 1% de inclinação. As velocidades em km/h aparecem na aba Esteira.') : null,
   });
 
   const sessions = [

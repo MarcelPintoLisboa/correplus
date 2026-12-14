@@ -49,7 +49,7 @@ Sem distância cadastrada na corrida (`corre_event_distances`), a anamnese não 
 1. **Objetivo**: **Qual é o seu próximo passo?** (primeira corrida, retomar, chegar mais longe, chegar mais rápido ou preparar uma prova), a distância (só os km cadastrados na corrida; a da inscrição já vem marcada) e a meta (completar ou bater um tempo).
 2. **Nível de corrida**: some para quem vai à primeira corrida.
 3. **Seu ritmo**: corridas por semana nas últimas 4 semanas, treino mais longo, tempo correndo sem caminhar e tempo recente na distância (para quem quer velocidade).
-4. **Rotina**: treinos por semana, tempo por treino e **Como você quer que os treinos sejam?** (Leves, Equilibrados ou Desafiadores).
+4. **Rotina**: treinos por semana, tempo por treino, **Onde você costuma treinar?** (filtra `locais` do catálogo), **Prefere treinar por tempo ou por distância?** (filtra `unidades` e mostra as corridas em minutos ou km) e **Como você quer que os treinos sejam?** (Leves, Equilibrados ou Desafiadores). A **maior dificuldade** (etapa Seu ritmo) dá peso 3 no rodízio aos tipos de treino que ajudam nela (`FOCO_DA_DIFICULDADE` em `lib/estrategia.ts`).
 5. **Prazo**: data da prova, semanas que faltam e o prazo recomendado (`faixaDeSemanas`); prazo curto mostra o aviso **Prazo mais curto que o recomendado**.
 6. **Segurança** (`avaliarSeguranca`): Não → liberado; Sim → marca as situações e responde como está cada uma. Sintoma agora → **Procure atendimento de urgência** (SAMU 192); situação não resolvida → **Confirme com um profissional antes de treinar** e o plano fica bloqueado (`safety_state` diferente de `eligible`).
 7. **Revisão**: **Seu ponto de partida**, termo de responsabilidade e **Gerar meu plano**.

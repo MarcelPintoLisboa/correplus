@@ -32,6 +32,12 @@ export interface PerfilEstrategia {
   /** Conservadora (Leves), Equilibrada ou Desafiadora */
   progressao: string;
   frequencia: number;
+  /** Rua, Esteira, Pista ou Misto (vazio = não filtra) */
+  local?: string;
+  /** Tempo, Distância ou Indiferente */
+  unidade?: string;
+  /** modelos que ganham mais espaço (pela maior dificuldade) */
+  foco?: string[];
 }
 
 export interface TreinoMontado {
@@ -68,6 +74,10 @@ function serve(r: TreinoCatalogo, p: PerfilEstrategia, fase: FaseTreino) {
   if (p.lesao && !r.permite_lesao) return false;
   if (r.progressoes?.length && !r.progressoes.includes(p.progressao)) return false;
   if (r.frequencia_min != null && p.frequencia < Number(r.frequencia_min)) return false;
+  // onde treina: "Mais de um lugar" aceita todos; rua não recebe treino só de pista ou esteira, pista não recebe subida
+  if (p.local && p.local !== 'Misto' && r.locais?.length && !r.locais.includes(p.local)) return false;
+  // por tempo ou por distância (Tanto faz aceita os dois)
+  if (p.unidade && p.unidade !== 'Indiferente' && r.unidades?.length && !r.unidades.includes(p.unidade)) return false;
   return true;
 }
 
@@ -88,7 +98,8 @@ export function opcoesEstrategia(catalogo: TreinoCatalogo[], categoria: Categori
     }
   }
   return lista.flatMap((r) => {
-    const peso = Math.max(1, Math.min(5, Math.round(r.peso || 1))) * (p.progressao === 'Desafiadora' && r.intensidade >= 3 ? 2 : 1);
+    // os tipos que ajudam na maior dificuldade do corredor contam 3 vezes no rodízio
+    const peso = Math.max(1, Math.min(5, Math.round(r.peso || 1))) * (p.progressao === 'Desafiadora' && r.intensidade >= 3 ? 2 : 1) * (p.foco?.includes(r.modelo) ? 3 : 1);
     return Array.from({ length: peso }, () => r);
   });
 }
@@ -276,9 +287,10 @@ export function montarQualidade(r: TreinoCatalogo, ritmos: Ritmos, dist: number,
 }
 
 /** longão do catálogo (contínuo, progressivo, final forte, variações, dois ritmos, com caminhada) */
-export function montarLongao(r: TreinoCatalogo, ritmos: Ritmos, km: number): TreinoMontado {
+export function montarLongao(r: TreinoCatalogo, ritmos: Ritmos, km: number, porTempo = false): TreinoMontado {
   const { easy, tempo: tempoPace, race: racePace } = ritmos;
-  const nome = kmLabel(km);
+  // quem treina por tempo vê o longão em minutos
+  const nome = porTempo ? t('{n} min', { n: Math.round((km * (easy + 25)) / 60) }) : kmLabel(km);
   const desc = t(r.descricao || 'Treino longo em ritmo confortável');
   const mk = (p1: number, p2: number, title: string, steps: SessionStep[]): TreinoMontado => ({
     title,
@@ -344,7 +356,7 @@ export function montarLongao(r: TreinoCatalogo, ritmos: Ritmos, km: number): Tre
       ]);
     }
     default:
-      return mk(easy + 10, easy + 40, t('Longão de {km}', { km: nome }), [
+      return mk(easy + 10, easy + 40, porTempo ? t('{n} min de longão', { n: Math.round((km * (easy + 25)) / 60) }) : t('Longão de {km}', { km: nome }), [
         { kind: 'run', title: t('{km} em ritmo de conversa', { km: nome }), distance_km: km, pace: range(easy + 10, easy + 40), note: t('Hidrate-se a cada 20–30 min. Termine com a sensação de que conseguiria correr mais.') },
       ]);
   }
