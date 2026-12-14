@@ -2527,4 +2527,5 @@ export const en: Record<string, string> = {
   'Por tempo, as corridas aparecem em minutos; por distância, em km.': "By time, runs are shown in minutes; by distance, in km.",
   'O plano dá mais espaço aos treinos que ajudam nisso.': "The plan gives more room to workouts that help with it.",
   'Corrida no bloco principal: {total} min. Maior trecho contínuo: {maior} min. Ritmo de conversa.': "Running in the main block: {total} min. Longest continuous stretch: {maior} min. Conversational pace.",
+  'Corrida leve contínua': "Continuous easy run",
 };
