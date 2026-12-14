@@ -158,7 +158,8 @@ jobs:
     name: iOS (IPA)
     needs: versao
     if: needs.versao.outputs.gerar == 'true'
-    runs-on: macos-latest
+    # macos-15 fixo: em 12/2026 o GitHub deixou de entregar a macos-latest ("job was not acquired by Runner") duas vezes seguidas
+    runs-on: macos-15
     timeout-minutes: 120
     env:
       P12_B64: ${{ secrets.IOS_P12_BASE64 }}
