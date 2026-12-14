@@ -1,4 +1,5 @@
 import { File } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Alert, Platform } from 'react-native';
 
@@ -44,6 +45,35 @@ export async function pickImage(aspect?: [number, number]) {
   return result.assets[0];
 }
 
+/** maior lado da imagem enviada, por pasta (foto de perfil é pequena na tela) */
+const LADO_MAX: Record<string, number> = { avatars: 512, admin: 1200 };
+const LADO_PADRAO = 1080;
+
+/**
+ * Reduz a imagem antes de enviar: no máximo 1080 px no maior lado (512 na foto de perfil) e JPEG 75%.
+ * Uma foto de câmera de 3 a 20 MB fica com uns 150 a 350 KB, sem perda visível no celular.
+ * Logos em PNG do admin continuam PNG (para manter o fundo transparente), só que menores.
+ * Se não conseguir reduzir, envia a original.
+ */
+async function reduzir(localUri: string, folder: string, contentType: string): Promise<{ uri: string; tipo: string }> {
+  try {
+    const max = LADO_MAX[folder] ?? LADO_PADRAO;
+    const ctx = ImageManipulator.manipulate(localUri);
+    const original = await ctx.renderAsync();
+    const { width, height } = original;
+    let img = original;
+    if (Math.max(width, height) > max) {
+      ctx.resize(width >= height ? { width: max } : { height: max });
+      img = await ctx.renderAsync();
+    }
+    const png = contentType === 'image/png' && folder === 'admin';
+    const salvo = await img.saveAsync(png ? { format: SaveFormat.PNG } : { format: SaveFormat.JPEG, compress: 0.75 });
+    return { uri: salvo.uri, tipo: png ? 'image/png' : 'image/jpeg' };
+  } catch {
+    return { uri: localUri, tipo: contentType };
+  }
+}
+
 /** Lê a imagem escolhida: no celular é um arquivo; no desktop/web é um blob: ou data: */
 async function lerImagem(localUri: string): Promise<{ buffer: ArrayBuffer; tipo?: string }> {
   if (Platform.OS === 'web') {
@@ -62,8 +92,11 @@ export async function uploadImage(localUri: string, folder: string, mimeType?: s
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) throw new Error(t('Faça login para enviar imagens'));
 
-  const { buffer, tipo } = await lerImagem(localUri);
-  const contentType = mimeType || tipo || 'image/jpeg';
+  const tipoInformado = mimeType || 'image/jpeg';
+  if (!tipoInformado.startsWith('image/')) throw new Error(t('Escolha um arquivo de imagem (JPG ou PNG).'));
+  const reduzida = await reduzir(localUri, folder, tipoInformado);
+  const { buffer, tipo } = await lerImagem(reduzida.uri);
+  const contentType = reduzida.uri !== localUri ? reduzida.tipo : mimeType || tipo || 'image/jpeg';
   if (!contentType.startsWith('image/')) throw new Error(t('Escolha um arquivo de imagem (JPG ou PNG).'));
   const ext = contentType.split('/')[1]?.replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '') || 'jpg';
   const path = `${auth.user.id}/${folder}/${Date.now()}.${ext}`;
