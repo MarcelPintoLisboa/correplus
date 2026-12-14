@@ -124,6 +124,7 @@ O formulário manual (`app/workout/new.tsx`, atalho **Registrar** do Início e d
   - se ninguém editar, o treino fica marcado como medido por GPS (`source = 'gps'`);
   - se editar, passa a contar como registro manual.
 - **Campos:** título, foto, sensação e anotações.
+- **Fotos menores:** toda imagem enviada passa por `reduzir` em `lib/upload.ts` (expo-image-manipulator): no máximo 1080 px no maior lado (512 px em `avatars/`, 1200 px em `admin/`) e JPEG 75%. Logos PNG do admin continuam PNG. Se a redução falhar, vai a original.
 - **Salvar e gerar post** abre direto o **Registro da corrida** (seção 7).
 
 Também dá para registrar sem o treino guiado (Evolução → **+ Treino**), digitando os dados do relógio ou de outro app.
@@ -138,7 +139,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 - **Patrocinadores:** os @ da corrida que vão na arte e na legenda; tocar liga ou desliga a faixa.
 - **Dados da corrida:** título, como se sentiu, prova oficial e anotações, gravados em `corre_workouts` com **Salvar dados da corrida**.
 - **Mapa do traçado:** o percurso do GPS com as parciais por km.
-- **Como você terminou o treino?** (`components/DesconfortoTreino.tsx`): em treino seu dos últimos 3 dias ainda sem resposta. **Não, estou bem** grava que não houve desconforto e deixa o link **Senti algo: relatar** para trocar a resposta (função `corre_responder_desconforto`, enquanto não foi resolvido); **Sim, senti** pede onde foi, a intensidade e a descrição (peito, tontura ou dor forte mostram o alerta do SAMU 192) e **Enviar para a organização** grava em `corre_desconfortos`. Os administradores veem em Admin → **Desconfortos** (`app/admin/desconfortos.tsx`): filtros Novos, Resolvidos e Todos, **Ver anamnese**, **WhatsApp** e **Marcar como resolvido** com a nota do ajuste feito.
+- **Como você terminou o treino?** (`components/DesconfortoTreino.tsx`): em treino seu dos últimos 3 dias ainda sem resposta. **Não, estou bem** grava que não houve desconforto e deixa o link **Senti algo: relatar** para trocar a resposta (função `corre_responder_desconforto`, enquanto não foi resolvido); **Sim, senti** (ou **Senti algo: relatar**) abre a tela **O que você sentiu?** (um `Modal` no mesmo componente): onde foi, a intensidade, a descrição e o **telefone para contato** (vem de `corre_usuarios.phone`; obrigatório, com DDD). Peito, tontura ou dor forte mostram o alerta do SAMU 192. **Enviar para a organização** grava em `corre_desconfortos` (com `telefone`, migração 0049) e fecha a tela. Os administradores veem em Admin → **Desconfortos** (`app/admin/desconfortos.tsx`): nome, **Relatado em** (dia e hora), **Corrida**, **Treino** (com dia e hora), locais, intensidade, descrição e **Telefone**; filtros Novos, Resolvidos e Todos, **Ver anamnese**, **Ligar**, **WhatsApp** e **Marcar como resolvido** com a nota do ajuste feito.
 
 - **Arte 9:16:**
   - foto, distância, tempo e pace;

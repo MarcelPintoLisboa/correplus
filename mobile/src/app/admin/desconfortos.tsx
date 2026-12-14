@@ -7,7 +7,7 @@ import { BackHeader } from '@/components/Header';
 import { Avatar, Badge, Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { t } from '@/i18n';
-import { formatDate, formatKm } from '@/lib/format';
+import { formatDate, formatDateTime, formatKm } from '@/lib/format';
 import { supabase, unwrap } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 import { alpha, colors, radius } from '@/theme';
@@ -20,6 +20,8 @@ interface Desconforto {
   locais: string[];
   intensidade: 'leve' | 'moderado' | 'forte' | null;
   descricao: string | null;
+  /** telefone informado no relato (0049); sem ele, o do cadastro */
+  telefone?: string | null;
   status: 'novo' | 'resolvido';
   nota_gestor: string | null;
   resolvido_em: string | null;
@@ -121,27 +123,38 @@ export default function DesconfortosAdmin() {
       {lista.map((d) => {
         const p = pessoas.get(d.user_id);
         const w = d.workout_id ? treinos.get(d.workout_id) : undefined;
-        const fone = (p?.phone ?? '').replace(/\D/g, '');
+        const fone = (d.telefone || p?.phone || '').replace(/\D/g, '');
+        const foneTxt = fone.length === 11 ? `(${fone.slice(0, 2)}) ${fone.slice(2, 7)}-${fone.slice(7)}` : fone.length === 10 ? `(${fone.slice(0, 2)}) ${fone.slice(2, 6)}-${fone.slice(6)}` : fone;
+        const corrida = d.event_id ? corridas.get(d.event_id) : null;
         return (
           <Card key={d.id} animated={false} style={d.status === 'novo' ? { borderColor: d.intensidade === 'forte' ? colors.danger : colors.warning } : undefined}>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <Avatar uri={p?.avatar_url} name={p?.full_name ?? p?.email} size={40} />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontWeight: '800' }} numberOfLines={1}>{p?.full_name || p?.email || t('Corredor')}</Text>
-                <Muted style={{ fontSize: 10 }} numberOfLines={1}>
-                  {[d.event_id ? corridas.get(d.event_id) : null, formatDate(d.criado_em)].filter(Boolean).join(' · ')}
-                </Muted>
+                <Muted style={{ fontSize: 11 }} numberOfLines={1}>{t('Relatado em {d}', { d: formatDateTime(d.criado_em) })}</Muted>
               </View>
               {d.status === 'resolvido' ? <Badge label="Resolvido" color={colors.success} /> : <Badge label="Novo" color={colors.warning} />}
             </View>
 
+            {corrida ? (
+              <Text style={{ color: colors.text, fontSize: 12, marginTop: 8 }}>
+                <Text style={{ fontWeight: '800' }}>{t('Corrida:')} </Text>
+                {corrida}
+              </Text>
+            ) : null}
             {w ? (
               <Pressable onPress={() => router.push(`/workout/${w.id}`)}>
-                <Muted style={{ fontSize: 11, marginTop: 8 }}>
-                  {t('Treino: {titulo} · {km} km · {data}', { titulo: w.title ?? t('Treino'), km: formatKm(w.distance_km, 2), data: formatDate(w.performed_at) })}
-                </Muted>
+                <Text style={{ color: colors.text, fontSize: 12, marginTop: 4 }}>
+                  <Text style={{ fontWeight: '800' }}>{t('Treino:')} </Text>
+                  {t('{titulo} · {km} km · {data}', { titulo: w.title ?? t('Treino'), km: formatKm(w.distance_km, 2), data: formatDateTime(w.performed_at) })}
+                </Text>
               </Pressable>
             ) : null}
+            <Text style={{ color: colors.text, fontSize: 12, marginTop: 4 }}>
+              <Text style={{ fontWeight: '800' }}>{t('Telefone:')} </Text>
+              {foneTxt || t('não informado')}
+            </Text>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
               {d.intensidade ? <Badge label={NOME_INTENSIDADE[d.intensidade]} color={COR_INTENSIDADE[d.intensidade]} /> : null}
@@ -168,6 +181,12 @@ export default function DesconfortosAdmin() {
                 <Pressable onPress={() => router.push(`/admin/anamnese?eventId=${d.event_id}&userId=${d.user_id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Ionicons name="document-text-outline" size={16} color={colors.primary} />
                   <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>{t('Ver anamnese')}</Text>
+                </Pressable>
+              ) : null}
+              {fone.length >= 10 ? (
+                <Pressable onPress={() => Linking.openURL(`tel:${fone}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Ionicons name="call-outline" size={16} color={colors.primary} />
+                  <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>{t('Ligar')}</Text>
                 </Pressable>
               ) : null}
               {fone.length >= 10 ? (

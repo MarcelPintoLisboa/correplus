@@ -66,6 +66,7 @@ flowchart LR
   F --> G[Salvar corrida]
   G --> H[Registro da corrida<br/>foto · indicadores · patrocinadores · mapa]
   H --> Y[Sentiu desconforto?<br/>Não, estou bem ou Sim, senti]
+  Y -- Sim, senti --> Z[Tela O que você sentiu?<br/>onde · intensidade · descrição · telefone]
   F -- Sair sem salvar --> X[Descarta, com confirmação]
 ```
 
@@ -156,7 +157,7 @@ Ao tocar em **Salvar corrida** (corrida livre ou treino do plano) ou em **Salvar
 
 A arte tem:
 - o **mapa do percurso** do GPS (parque, trechos pelo ritmo, largada e chegada), que dá para **mover e redimensionar** na arte (botão **Mover mapa**: arrastar e pinçar). Em **Salvar**, a posição do mapa e o enquadramento da foto ficam gravados no treino (`post_layout`) e o post abre igual da próxima vez;
-- a **foto**: ao colocar foto (no registro, no post, no mural ou no acumulado), o app pergunta **Tirar foto agora** (abre a câmera, para a foto da hora da corrida) ou **Escolher da galeria**. No computador, só a galeria. Depois dá para ajustar o enquadramento (**Ajustar foto**);
+- a **foto**: ao colocar foto (no registro, no post, no mural ou no acumulado), o app pergunta **Tirar foto agora** (abre a câmera, para a foto da hora da corrida) ou **Escolher da galeria**. No computador, só a galeria. Depois dá para ajustar o enquadramento (**Ajustar foto**). Antes de enviar, o app **reduz a foto** para no máximo 1080 px (512 px na foto de perfil) em JPEG: uma foto de câmera de 3 a 20 MB vai com uns 150 a 350 KB, e o mural abre rápido no 4G;
 - distância (com 3 casas, em metros, como em todo o app), tempo, pace e o **melhor km**; no topo, o nome da corrida com a **distância da prova** em que a pessoa está inscrita (ex.: "· 10 km"), que também vai na legenda;
 - gráfico de evolução e patrocinadores (opcionais; com o mapa, o gráfico começa desligado).
 
@@ -166,7 +167,7 @@ Antes dos botões de publicar aparece o cartão **Marque a corrida no post**, co
 
 **Como você terminou o treino?** Logo abaixo do aviso "Corrida salva ✓" (e em qualquer treino seu dos últimos 3 dias que ainda não teve resposta), o app pergunta se a pessoa sentiu desconforto, dor ou mal-estar:
 - **Não, estou bem**: a resposta fica gravada e o cartão vira "Você respondeu que terminou bem o treino." com o link **Senti algo: relatar**, para quem tocou sem querer ou sentiu algo depois (dá para trocar a resposta até a organização marcar como resolvido);
-- **Sim, senti**: marca **onde foi** (joelho, tornozelo ou pé, canela, panturrilha, coxa, quadril, lombar, peito ou falta de ar, tontura, outro), a **intensidade** (leve, moderado, forte) e **descreve o que sentiu**. Peito, tontura ou dor forte mostram o alerta para parar e ligar para o **SAMU 192**. **Enviar para a organização** grava o relato (`corre_desconfortos`), que aparece para os administradores (passo 10).
+- **Sim, senti** (ou **Senti algo: relatar**, depois de ter respondido "Não, estou bem"): abre a tela **O que você sentiu?**. Nela a pessoa marca **onde foi** (joelho, tornozelo ou pé, canela, panturrilha, coxa, quadril, lombar, peito ou falta de ar, tontura, outro), a **intensidade** (leve, moderado, forte), **descreve o que sentiu** e confirma o **telefone para contato** (já vem o do cadastro; com DDD é obrigatório). Peito, tontura ou dor forte mostram o alerta para parar e ligar para o **SAMU 192**. **Enviar para a organização** grava o relato (`corre_desconfortos`) e fecha a tela; o cartão passa a mostrar **Recebido ✓**. O relato aparece para os administradores (passo 10). Se o cadastro não tinha telefone, o informado fica gravado nele também.
 
 Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do app** vai a **arte inteira** (foto, mapa do percurso, km, tempo, pace, melhor km e patrocinadores), em JPG na pasta `posts/`. O mural mostra essa arte em 9:16, sem cortar.
 
@@ -186,7 +187,7 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do
 ### 10. Administrador
 Aba **Admin** (só administradores): corridas, distâncias, planos, corredores e anamneses, **desconfortos**, patrocinadores, publicações, dicas, verificação da corrida e controle de acesso. A **foto do perfil** aparece no topo da Administração (toque para abrir o Perfil), no menu lateral do computador e na lista **Corredores da corrida**.
 
-**Desconfortos** (Admin → **Desconfortos**, ou dentro da corrida): os relatos que os corredores mandaram depois do treino, com foto, corrida, treino (toque para abrir), intensidade, locais e a descrição. Filtros **Novos**, **Resolvidos** e **Todos**. Em cada relato: **Ver anamnese** (respostas e plano da pessoa, para ajustar), **WhatsApp** para falar com o corredor e **Marcar como resolvido** com uma nota do que foi feito (**Reabrir** volta para os novos).
+**Desconfortos** (Admin → **Desconfortos**, ou dentro da corrida): os relatos que os corredores mandaram depois do treino. Cada relato mostra o **nome** e a foto da pessoa, **Relatado em** (dia e hora), a **Corrida**, o **Treino** (título, km, dia e hora; toque para abrir), a intensidade, os locais, a **descrição** do que sentiu e o **Telefone** (o informado no relato ou o do cadastro). Filtros **Novos**, **Resolvidos** e **Todos**. Em cada relato: **Ver anamnese** (respostas e plano da pessoa, para ajustar), **Ligar**, **WhatsApp** e **Marcar como resolvido** com uma nota do que foi feito (**Reabrir** volta para os novos).
 
 **Informações para os corredores** (Admin → corrida → **Informações para os corredores**): toque em **+**, escreva o **Título** e a **Mensagem** e, se quiser, uma **Imagem**, o **Texto do botão** e o **Link do botão**. Marque **Importante** para o destaque em amarelo e escolha **Mostrar até** (vazio = até desativar). Ao salvar, o aviso aparece no topo do Início de todos os corredores associados àquela corrida. Para tirar antes, desligue **Aparecendo no Início** ou apague. A lista mostra se cada aviso está **No Início dos corredores** ou **Fora do Início**.
 
@@ -279,8 +280,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 42. Cole `supabase/migrations/20261214000047_corre_usuarios_removidos.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Quem foi removido do Corre+ **não volta sozinho**: cria `corre_usuarios_removidos` (login mantido de quem saiu), faz `corre_apagar_login_corre` anotar a remoção quando o login não é apagado, faz `corre_minha_conta` responder `removido` em vez de recriar o cadastro e libera a pessoa quando um administrador a cadastra de novo (gatilho `trg_corre_usuario_recadastrado`).
 
 43. Cole `supabase/migrations/20261214000048_corre_responder_desconforto.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_responder_desconforto`, que grava ou troca a resposta de **Como você terminou o treino?** do próprio treino (enquanto não foi resolvida). Passar de "não" para "sim" faz o relato aparecer como novo na tela Desconfortos.
+44. Cole `supabase/migrations/20261214000049_corre_desconforto_telefone.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_desconfortos.telefone` e troca `corre_responder_desconforto` por uma versão com `p_telefone`: o telefone para contato informado na tela **O que você sentiu?** fica no relato e, se o cadastro não tinha telefone, vai para `corre_usuarios.phone`.
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0048 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0049 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -332,7 +334,7 @@ flowchart LR
 ```
 
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
-2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0048). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
+2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0049). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
 4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
 5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**
