@@ -36,7 +36,7 @@ export function ForcePasswordChange() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 24, paddingTop: insets.top + 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 24, paddingTop: insets.top + 40, paddingBottom: insets.bottom + 40 }}>
         <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: alpha(colors.primary, 0.18), alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
           <Ionicons name="key" size={30} color={colors.primary} />
         </View>

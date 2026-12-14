@@ -4,7 +4,7 @@ import { router, usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { IconName } from '@/components/ui';
+import { Avatar, type IconName } from '@/components/ui';
 import { t } from '@/i18n';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent, useSemCorrida } from '@/providers/EventProvider';
@@ -71,13 +71,14 @@ export function DesktopSidebar() {
       </ScrollView>
 
       <View style={s.footer}>
-        <View style={[s.avatar, { backgroundColor: alpha(accent, 0.2) }]}>
-          <Text style={[s.avatarText, { color: accent }]}>{(profile?.full_name || profile?.email || '?').trim().charAt(0).toUpperCase()}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={s.userName} numberOfLines={1}>{profile?.full_name || t('Minha conta')}</Text>
-          <Text style={s.userEmail} numberOfLines={1}>{profile?.email ?? ''}</Text>
-        </View>
+        {/* foto do perfil (ou as iniciais): toca para abrir o perfil */}
+        <Pressable onPress={() => router.push('/profile')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityLabel={t('Meu perfil')}>
+          <Avatar uri={profile?.avatar_url} name={profile?.full_name || profile?.email} size={34} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.userName} numberOfLines={1}>{profile?.full_name || t('Minha conta')}</Text>
+            <Text style={s.userEmail} numberOfLines={1}>{profile?.email ?? ''}</Text>
+          </View>
+        </Pressable>
         <Pressable onPress={() => signOut()} hitSlop={8} accessibilityLabel={t('Sair')}>
           <Ionicons name="log-out-outline" size={20} color={colors.textDim} />
         </Pressable>
@@ -123,8 +124,6 @@ const s = themed(() => StyleSheet.create({
   indicator: { position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: 2 },
   itemText: { fontSize: 12, fontWeight: '600' },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, paddingHorizontal: 6, borderTopWidth: 1, borderTopColor: colors.border },
-  avatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 12, fontWeight: '800' },
   userName: { color: colors.text, fontSize: 11, fontWeight: '700' },
   userEmail: { color: colors.textDim, fontSize: 9 },
 }));

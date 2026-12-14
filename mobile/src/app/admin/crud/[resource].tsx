@@ -116,7 +116,7 @@ export default function CrudScreen() {
 
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={{ padding: 16, paddingTop: Platform.OS === 'ios' ? 20 : insets.top + 12, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={{ padding: 16, paddingTop: Platform.OS === 'ios' ? 20 : insets.top + 12, paddingBottom: insets.bottom + 60 }} keyboardShouldPersistTaps="handled">
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
               <Text style={[font.h2, { color: colors.text, flex: 1 }]}>{t(editing ? 'Editar' : 'Novo')} · {t(cfg.title)}</Text>
               {editing ? <IconButton icon="trash-outline" color={colors.textMuted} onPress={() => onDelete(editing)} /> : null}

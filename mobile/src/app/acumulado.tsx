@@ -9,6 +9,7 @@ import { captureRef } from 'react-native-view-shot';
 
 import { AcumuladoCard } from '@/components/AcumuladoCard';
 import { BackHeader } from '@/components/Header';
+import { lembrarDeMarcar, LembreteMarcarCorrida } from '@/components/MarcarCorrida';
 import type { ShareCardRef } from '@/components/ShareCard';
 import { Card, Chip, EmptyState, FadeIn, GradientButton, Loading, Muted, Screen, Stat } from '@/components/ui';
 import { useTraining } from '@/hooks/useTraining';
@@ -231,13 +232,15 @@ function AcumuladoScreen() {
             </View>
           </FadeIn>
 
+          {/* antes de publicar: marcar a corrida (o @ da comunidade dela) */}
+          <LembreteMarcarCorrida event={event} />
           {storiesOk ? (
             <>
-              <GradientButton title="Publicar nos Stories" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={onStories} loading={busy === 'stories'} style={{ marginTop: 20 }} />
-              <GradientButton title="Postar no Feed ou em outro app" icon="share-social" variant="ghost" colorsPair={['#F58529', '#DD2A7B']} onPress={onShare} loading={busy === 'share'} style={{ marginTop: 10 }} />
+              <GradientButton title="Publicar nos Stories" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={() => lembrarDeMarcar(event, onStories)} loading={busy === 'stories'} style={{ marginTop: 20 }} />
+              <GradientButton title="Postar no Feed ou em outro app" icon="share-social" variant="ghost" colorsPair={['#F58529', '#DD2A7B']} onPress={() => lembrarDeMarcar(event, onShare)} loading={busy === 'share'} style={{ marginTop: 10 }} />
             </>
           ) : (
-            <GradientButton title="Postar no Instagram" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={onShare} loading={busy === 'share'} style={{ marginTop: 20 }} />
+            <GradientButton title="Postar no Instagram" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={() => lembrarDeMarcar(event, onShare)} loading={busy === 'share'} style={{ marginTop: 20 }} />
           )}
           <GradientButton title="Salvar imagem na galeria" icon="download" variant="ghost" colorsPair={[accent, accent2]} onPress={onSave} loading={busy === 'save'} style={{ marginTop: 10 }} />
           {event ? (

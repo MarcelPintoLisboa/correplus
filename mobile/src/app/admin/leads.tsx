@@ -3,10 +3,10 @@ import { File, Paths } from 'expo-file-system';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, Text, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
-import { Badge, Card, EmptyState, GradientButton, IconButton, Input, Loading, Muted, Screen } from '@/components/ui';
+import { Badge, JanelaScroll, Card, EmptyState, GradientButton, IconButton, Input, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { formatDate, leadStatusColor, leadStatusLabel } from '@/lib/format';
 import { supabase, unwrap } from '@/lib/supabase';
@@ -130,7 +130,7 @@ export default function LeadsScreen() {
       </Screen>
 
       <Modal visible={adding} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setAdding(false)}>
-        <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16, paddingTop: 24 }}>
+        <JanelaScroll>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
             <Text style={[font.h2, { color: colors.text, flex: 1 }]}>{t('Novo lead')}</Text>
             <IconButton icon="close" onPress={() => setAdding(false)} />
@@ -144,7 +144,7 @@ export default function LeadsScreen() {
             <Ionicons name="information-circle" size={18} color={colors.cyan} />
             <Muted style={{ fontSize: 10, flex: 1 }}>Use para leads captados em feiras, stands de patrocinadores ou eventos presenciais.</Muted>
           </View>
-        </ScrollView>
+        </JanelaScroll>
       </Modal>
     </View>
   );

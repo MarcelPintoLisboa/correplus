@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { IconName } from '@/components/ui';
 
-import { Badge, Card, Chip, EmptyState, FadeIn, GradientButton, ListRow, Loading, Muted, Screen, SectionHeader, Title } from '@/components/ui';
+import { Avatar, Badge, Card, Chip, EmptyState, FadeIn, GradientButton, ListRow, Loading, Muted, Screen, SectionHeader, Title } from '@/components/ui';
 import { resources } from '@/features/admin/resources';
 import { useAsync } from '@/hooks/useAsync';
 import { formatDate } from '@/lib/format';
@@ -23,7 +23,7 @@ async function count(table: string) {
 
 /** Menu do administrador: todas as funções de gestão, visível só para admins */
 export default function GestaoScreen() {
-  const { isAdmin, isAdminGeral } = useAuth();
+  const { isAdmin, isAdminGeral, profile } = useAuth();
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState<'fill' | 'clear' | null>(null);
   const { reload: reloadEvents } = useActiveEvent();
@@ -96,6 +96,11 @@ export default function GestaoScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Title>Administração</Title>
         <Badge label={isAdminGeral ? 'Admin geral' : 'Admin'} color={colors.lime} />
+        <View style={{ flex: 1 }} />
+        {/* foto do perfil: toca para abrir o perfil e trocar a foto */}
+        <Pressable onPress={() => router.push('/profile')} hitSlop={6} accessibilityLabel={t('Meu perfil')}>
+          <Avatar uri={profile?.avatar_url} name={profile?.full_name || profile?.email} size={44} />
+        </Pressable>
       </View>
       <Muted style={{ marginBottom: 14 }}>{t(isAdminGeral ? 'Você vê todas as corridas de todos os gestores.' : 'Suas corridas, o conteúdo delas e os corredores associados.')}</Muted>
 
@@ -154,6 +159,7 @@ export default function GestaoScreen() {
           <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, marginBottom: 8, marginTop: 4 }}>{t('PARTICIPANTES E MARKETING')}</Text>
           <Card animated={false}>
             <ListRow icon="people" color={c} title="Corredores da corrida" subtitle="Associar corredores cadastrados e nº de peito" onPress={() => router.push(`/admin/registrations?eventId=${ev.id}`)} />
+            <ListRow icon="cloud-upload" color={c} title="Importar corredores" subtitle="Planilha com nome, e-mail, telefone, Instagram e corrida" onPress={() => router.push(`/admin/importar?eventId=${ev.id}`)} />
             <ListRow icon="magnet" color={c} title="Leads (CRM)" subtitle="Funil, contatos, WhatsApp e exportação" onPress={() => router.push(`/admin/leads?eventId=${ev.id}`)} />
           </Card>
         </>

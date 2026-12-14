@@ -25,7 +25,7 @@ const distancia = (e: GestureResponderEvent) => {
  * Ajuste da foto de fundo do post: com `ativo`, arrastar move a foto e pinçar (dois dedos) dá zoom;
  * embaixo, botões de zoom, clarear/escurecer, centralizar e concluir.
  */
-export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altura, cor, onPronto, children }: {
+export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altura, cor, onPronto, onAlturaPainel, children }: {
   ativo: boolean;
   ajuste: AjusteFoto;
   onAjuste: (a: AjusteFoto) => void;
@@ -34,6 +34,8 @@ export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altu
   altura: number;
   cor: string;
   onPronto: () => void;
+  /** altura real do painel de controles (a tela encolhe a arte para o botão Salvar caber acima da barra do celular) */
+  onAlturaPainel?: (h: number) => void;
   children: ReactNode;
 }) {
   // início do gesto: ajuste de partida, distância entre os dedos (pinça) e posição do dedo (arrasto)
@@ -74,7 +76,7 @@ export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altu
         ) : null}
       </View>
       {ativo ? (
-        <View style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 10 }}>
+        <View onLayout={(e) => onAlturaPainel?.(e.nativeEvent.layout.height)} style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 10 }}>
           <Text style={{ color: colors.textMuted, fontSize: 11, textAlign: 'center' }}>{t('Arraste a foto para posicionar e pince com dois dedos para dar zoom.')}</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
             <Controle icon="remove" rotulo={t('Menos zoom')} onPress={() => mudar({ escala: ajuste.escala / 1.15 })} />
@@ -112,7 +114,7 @@ function normalizarMapa(p: PosicaoMapa): PosicaoMapa {
  * Mover o mapa do percurso no post: com `ativo`, arrastar leva o mapa para onde a pessoa quiser na arte
  * e pinçar (dois dedos) muda o tamanho; embaixo, botões de tamanho, posição original e concluir.
  */
-export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPronto, children }: {
+export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPronto, onAlturaPainel, children }: {
   ativo: boolean;
   pos: PosicaoMapa;
   onPos: (p: PosicaoMapa) => void;
@@ -120,6 +122,8 @@ export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPron
   altura: number;
   cor: string;
   onPronto: () => void;
+  /** altura real do painel de controles (a tela encolhe a arte para o botão Salvar caber acima da barra do celular) */
+  onAlturaPainel?: (h: number) => void;
   children: ReactNode;
 }) {
   const inicio = useRef({ p: pos, dist: 0, px: 0, py: 0 });
@@ -152,7 +156,7 @@ export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPron
         ) : null}
       </View>
       {ativo ? (
-        <View style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 10 }}>
+        <View onLayout={(e) => onAlturaPainel?.(e.nativeEvent.layout.height)} style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 10 }}>
           <Text style={{ color: colors.textMuted, fontSize: 11, textAlign: 'center' }}>{t('Arraste para mover o mapa e pince com dois dedos para mudar o tamanho.')}</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
             <Controle icon="remove" rotulo={t('Menor')} onPress={() => mudar({ escala: pos.escala / 1.12 })} />

@@ -700,7 +700,7 @@ function TreinoGuiado() {
         </View>
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 140 }} showsVerticalScrollIndicator={false}>
         {fase === 'gps' ? (
           <EsperaGps precisao={gps.precisao} sinal={!!gps.sinalEm && !semSinal} segundos={(Date.now() - esperaDesde) / 1000} cor={accent} />
         ) : fase === 'pronto' || fase === 'iniciando' ? (

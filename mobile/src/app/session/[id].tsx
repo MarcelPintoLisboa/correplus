@@ -64,7 +64,7 @@ export default function SessionScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: s.workout ? 190 : 130 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + (s.workout ? 190 : 130) }}>
         {/* Cabeçalho na cor do tipo de treino */}
         <LinearGradient colors={[alpha(meta.color, 0.55), alpha(meta.color, 0.12), colors.bg]} style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

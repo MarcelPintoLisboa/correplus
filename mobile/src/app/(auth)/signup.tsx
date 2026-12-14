@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthHero } from '@/components/AuthHero';
 import { FadeIn, GradientButton, Input } from '@/components/ui';
@@ -14,6 +15,7 @@ import { t } from '@/i18n';
  * clica no link enviado para o e-mail (confirmação do Supabase Auth + trava em corre_minha_conta).
  */
 export default function SignupScreen() {
+  const insets = useSafeAreaInsets();
   const { signUp } = useAuth();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -55,7 +57,7 @@ export default function SignupScreen() {
 
   if (sentTo) {
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
         <AuthHero title="Confirme seu e-mail" subtitle="Falta só um passo para entrar no Corre+." />
         <View style={{ paddingHorizontal: 24 }}>
           <FadeIn delay={300}>
@@ -82,7 +84,7 @@ export default function SignupScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
         <AuthHero title="Crie sua conta" subtitle="Vamos confirmar seu e-mail antes de liberar o acesso." />
         <View style={{ paddingHorizontal: 24 }}>
           <FadeIn delay={350}>

@@ -32,6 +32,7 @@ import { api } from '@/lib/api';
 import { carregarFocos, FOCO_OPCOES, NOME_FOCO } from '@/lib/focoPlano';
 import { checkRaceAccess, type RaceAccess } from '@/lib/raceAccess';
 import { supabase } from '@/lib/supabase';
+import type { EventDistance } from '@/lib/types';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, onColor, radius, themed } from '@/theme';
@@ -49,6 +50,8 @@ export default function AnamneseScreen() {
   const { event, active, accent, reload } = useActiveEvent();
   const [stage, setStage] = useState(1);
   const [data, setData] = useState<Answers>({});
+  /** distâncias cadastradas NESTA corrida: são as únicas opções da pergunta de distância */
+  const [distEvento, setDistEvento] = useState<EventDistance[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<'save' | null>(null);
   /** plano recém-gerado: mostrado na tela de resultado (em vez de um alerta) */
@@ -84,22 +87,31 @@ export default function AnamneseScreen() {
   // retoma a anamnese anterior (refazer) ou pré-preenche com a inscrição
   useEffect(() => {
     if (!event || !session) return;
-    supabase
-      .from('corre_anamneses')
-      .select('answers')
-      .eq('event_id', event.id)
-      .eq('user_id', session.user.id)
-      .maybeSingle()
-      .then(({ data: row }) => {
+    Promise.all([
+      supabase.from('corre_anamneses').select('answers').eq('event_id', event.id).eq('user_id', session.user.id).maybeSingle(),
+      api.distances(event.id).catch(() => [] as EventDistance[]),
+    ])
+      .then(([{ data: row }, dists]) => {
+        setDistEvento(dists);
         // refazendo: aproveita distância, meta e dias da anamnese anterior; a triagem e o termo são respondidos de novo
         const antes = (row?.answers ?? {}) as Answers;
         const reaproveita: Answers = {};
         for (const k of ['distance', 'customDistance', 'outcome', 'targetTime', 'frequency', 'experiencia', 'weeklyKm', 'notes']) if (antes[k]) reaproveita[k] = antes[k];
         if (antes.versao === VERSAO_COMPACTA) for (const q of PARQ) if (antes[q.k]) reaproveita[q.k] = antes[q.k];
         if (antes.versao === VERSAO_COMPACTA && antes.liberacaoMedica) reaproveita.liberacaoMedica = antes.liberacaoMedica;
+        // corrida com distâncias cadastradas: só valem elas (a da inscrição já vem marcada; se houver uma só, ela)
+        let distancia: Answers = distanceOption(active?.distance?.distance_km);
+        if (dists.length) {
+          delete reaproveita.customDistance;
+          const daInscricao = dists.find((d) => d.id === active?.distance?.id);
+          const anterior = dists.find((d) => d.label === reaproveita.distance);
+          const escolhida = daInscricao ?? anterior ?? (dists.length === 1 ? dists[0] : undefined);
+          delete reaproveita.distance;
+          distancia = escolhida ? { distance: escolhida.label, distanceKm: String(escolhida.distance_km) } : {};
+        }
         setData({
-          ...distanceOption(active?.distance?.distance_km),
           ...reaproveita,
+          ...distancia,
           versao: VERSAO_COMPACTA,
         });
         setLoaded(true);
@@ -115,6 +127,12 @@ export default function AnamneseScreen() {
   function set(key: string, value: string | string[]) {
     setData((prev) => {
       const next: Answers = { ...prev, [key]: value };
+      // distância da corrida: guarda os km cadastrados (é o que o plano usa)
+      if (key === 'distance') {
+        const d = distEvento.find((x) => x.label === value);
+        if (d) next.distanceKm = String(d.distance_km);
+        else delete next.distanceKm;
+      }
       if (DEPENDENT[key] && prev[key] !== value) delete next[DEPENDENT[key]];
       // quem nunca correu não tem km por semana
       if (key === 'experiencia' && value === 'Nunca corri') delete next.weeklyKm;
@@ -276,7 +294,7 @@ export default function AnamneseScreen() {
     content = (
       <>
         <Title h="Seu objetivo" p="Cinco perguntas rápidas para montar o seu plano até o dia da prova." />
-        <Options k="distance" label="1 · Qual distância você vai correr?" values={OPT.distance} />
+        <Options k="distance" label="1 · Qual distância você vai correr?" values={distEvento.length ? distEvento.map((d) => d.label) : OPT.distance} />
         {data.distance === 'Outra' ? <Sub><Field k="customDistance" label="Distância em km" numeric /></Sub> : null}
         <Options k="outcome" label="2 · Qual é a sua meta na prova?" values={OPT.outcome} />
         {data.outcome === 'Atingir um tempo específico' ? (

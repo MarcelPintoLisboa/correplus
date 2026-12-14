@@ -80,6 +80,8 @@ function calendario(eventDate: string) {
 }
 
 function distanciaKm(a: Answers) {
+  const km = Number(str(a.distanceKm));
+  if (km > 0) return km;
   if (a.distance === 'Outra') return Number(str(a.customDistance).replace(',', '.')) || 5;
   const n = parseFloat(str(a.distance));
   return n === 21 ? 21.1 : n === 42 ? 42.2 : n || 5;

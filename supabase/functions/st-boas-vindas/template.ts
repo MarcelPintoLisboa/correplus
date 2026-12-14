@@ -15,6 +15,8 @@ export interface WelcomeData {
   secondary: string;
   websiteUrl: string | null;
   hasAccount: boolean;
+  /** senha provisória do login criado na importação (vai no corpo do e-mail; o app pede a troca no 1º acesso) */
+  password?: string | null;
 }
 
 // Paleta Corre+
@@ -45,6 +47,7 @@ function daysUntil(iso: string) {
 }
 
 export function welcomeSubject(d: WelcomeData) {
+  if (d.password) return `Seu acesso ao Corre+ para a ${d.raceName} 🏃`;
   return `Bem-vindo(a) à ${d.raceName}! Sua jornada começa agora 🏃`;
 }
 
@@ -123,6 +126,21 @@ export function welcomeHtml(d: WelcomeData) {
           </table>
         </td></tr>
 
+        ${d.password ? `
+        <!-- dados de acesso (login criado na importação) -->
+        <tr><td style="background:#ffffff;padding:8px 30px 8px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:2px solid ${C.pine};border-radius:16px;">
+            <tr><td style="padding:18px 20px;">
+              <div style="font:800 11px ${FONT};letter-spacing:2px;color:${C.pine};margin-bottom:10px;">SEU ACESSO AO APP</div>
+              <div style="font:800 11px ${FONT};letter-spacing:1.4px;text-transform:uppercase;color:${C.muted};">E-mail</div>
+              <div style="font:700 16px ${FONT};color:${C.ink};margin:3px 0 12px;">${esc(d.runnerEmail)}</div>
+              <div style="font:800 11px ${FONT};letter-spacing:1.4px;text-transform:uppercase;color:${C.muted};">Senha provisória</div>
+              <div style="font:900 22px 'Courier New',monospace;letter-spacing:2px;color:${C.ink};background:${C.paper};border-radius:8px;padding:10px 12px;margin-top:4px;display:inline-block;">${esc(d.password)}</div>
+              <p style="font:13px/1.5 ${FONT};color:${C.muted};margin:12px 0 0;">No primeiro login o app pede para você criar a sua própria senha. A corrida já aparece na tela inicial.</p>
+            </td></tr>
+          </table>
+        </td></tr>` : ''}
+
         <!-- mensagem acolhedora -->
         <tr><td style="background:#ffffff;padding:18px 30px 26px;">
           <p style="font:15px/1.65 ${FONT};color:${C.muted};margin:0;">
@@ -136,7 +154,9 @@ export function welcomeHtml(d: WelcomeData) {
         <tr><td style="background:${C.night};padding:26px 30px 22px;">
           <div style="font:800 11px ${FONT};letter-spacing:2px;color:${C.lime};margin-bottom:6px;">SEUS PRÓXIMOS PASSOS</div>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-            ${step('1', d.hasAccount ? 'Abra o app Corre+' : 'Baixe o app Corre+', d.hasAccount ? 'Entre com o seu e-mail: a corrida já aparece na tela inicial.' : `Entre ou crie sua conta com este e-mail: <strong style="color:${C.lime};">${esc(d.runnerEmail)}</strong>`)}
+            ${d.password
+              ? step('1', 'Baixe o app Corre+ e entre', `Use o e-mail <strong style="color:${C.lime};">${esc(d.runnerEmail)}</strong> e a senha provisória acima. Em seguida, crie a sua senha.`)
+              : step('1', d.hasAccount ? 'Abra o app Corre+' : 'Baixe o app Corre+', d.hasAccount ? 'Entre com o seu e-mail: a corrida já aparece na tela inicial.' : `Entre ou crie sua conta com este e-mail: <strong style="color:${C.lime};">${esc(d.runnerEmail)}</strong>`)}
             ${step('2', 'Responda a anamnese (5 min)', 'Com ela montamos um plano de treino feito para o seu objetivo e a sua rotina.')}
             ${step('3', 'Treine e registre sua evolução', 'Siga o plano até o dia da prova e gere um post pronto para o Instagram a cada treino.')}
             ${step('4', 'Retire seu kit', 'Locais, datas, horários e documentos ficam no app. Aí é só largar!')}
@@ -174,9 +194,12 @@ export function welcomeText(d: WelcomeData) {
     `Data e largada: ${date} · ${time}`,
     d.location || d.city ? `Local: ${[d.location, d.city].filter(Boolean).join(' · ')}` : '',
     d.distance ? `Sua distância: ${d.distance}` : '',
+    ...(d.password
+      ? ['', 'SEU ACESSO AO APP', `E-mail: ${d.runnerEmail}`, `Senha provisória: ${d.password}`, 'No primeiro login o app pede para você criar a sua própria senha.']
+      : []),
     '',
     'Seus próximos passos:',
-    `1. ${d.hasAccount ? 'Abra o app Corre+ e entre com o seu e-mail' : `Baixe o app Corre+ e entre (ou crie sua conta) com o e-mail ${d.runnerEmail}`}`,
+    `1. ${d.password ? 'Baixe o app Corre+ e entre com o e-mail e a senha provisória acima' : d.hasAccount ? 'Abra o app Corre+ e entre com o seu e-mail' : `Baixe o app Corre+ e entre (ou crie sua conta) com o e-mail ${d.runnerEmail}`}`,
     '2. Responda a anamnese (5 min) para receber seu plano de treino',
     '3. Treine e registre sua evolução',
     '4. Retire seu kit (locais e horários no app)',

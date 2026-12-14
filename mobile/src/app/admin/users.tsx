@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Alert, Linking, Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
-import { Avatar, Badge, Card, Chip, EmptyState, GradientButton, IconButton, Input, Loading, Muted, Screen } from '@/components/ui';
+import { Avatar, Badge, JanelaScroll, Card, Chip, EmptyState, GradientButton, IconButton, Input, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { generatePassword } from '@/lib/password';
 import { supabase, unwrap } from '@/lib/supabase';
@@ -152,7 +152,8 @@ export default function UsersScreen() {
                   <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
                     {geral ? <Badge label="Admin geral" color={colors.lime} /> : null}
                     {!u.user_id ? <Badge label="Aguardando 1º acesso" color={colors.warning} /> : null}
-                    {!u.ativo ? <Badge label="Desativado" color={colors.textMuted} /> : null}
+                    {!u.ativo ? <Badge label={u.desativado_auto_em ? 'Desativado após a corrida' : 'Desativado'} color={colors.textMuted} /> : null}
+                    {u.importado_em ? <Badge label="Importado" color={colors.cyan} /> : null}
                   </View>
                 </View>
                 <Pressable onPress={() => setEditing(u)} hitSlop={10} accessibilityLabel={t('Editar')} style={{ marginRight: geral ? 0 : 14 }}>
@@ -186,7 +187,7 @@ export default function UsersScreen() {
       </Screen>
 
       <Modal visible={adding} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setAdding(false)}>
-        <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16, paddingTop: 24 }} keyboardShouldPersistTaps="handled">
+        <JanelaScroll>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
             <Text style={[font.h2, { color: colors.text, flex: 1 }]}>{t('Cadastrar acesso')}</Text>
             <IconButton icon="close" onPress={() => setAdding(false)} />
@@ -225,7 +226,7 @@ export default function UsersScreen() {
           </View>
           <Muted style={{ fontSize: 10, marginBottom: 20 }}>{t(ROLES.find((r) => r.value === form.role)?.help ?? '')}</Muted>
           <GradientButton title="Cadastrar" icon="checkmark" onPress={add} loading={saving} />
-        </ScrollView>
+        </JanelaScroll>
       </Modal>
 
       <Modal visible={!!editing} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setEditing(null)}>
@@ -291,7 +292,7 @@ function EditUser({ user, canEditRole, onClose, onSaved }: {
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16, paddingTop: 24, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <JanelaScroll>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
         <Text style={[font.h2, { color: colors.text, flex: 1 }]}>{t('Editar cadastro')}</Text>
         <IconButton icon="close" onPress={onClose} />
@@ -325,7 +326,7 @@ function EditUser({ user, canEditRole, onClose, onSaved }: {
         </>
       ) : null}
       <GradientButton title="Salvar" icon="checkmark" onPress={save} loading={saving} style={{ marginTop: 8 }} />
-    </ScrollView>
+    </JanelaScroll>
   );
 }
 
@@ -348,7 +349,7 @@ function CreatedAccess({ access, onClose }: { access: { email: string; password:
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16, paddingTop: 24, paddingBottom: 40 }}>
+    <JanelaScroll>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
         <Text style={[font.h2, { color: colors.text, flex: 1 }]}>{t('Acesso criado ✓')}</Text>
         <IconButton icon="close" onPress={onClose} />
@@ -387,7 +388,7 @@ function CreatedAccess({ access, onClose }: { access: { email: string; password:
       <Text onPress={onClose} style={{ color: colors.textMuted, textAlign: 'center', marginTop: 20 }}>
         {t('Concluir')}
       </Text>
-    </ScrollView>
+    </JanelaScroll>
   );
 }
 

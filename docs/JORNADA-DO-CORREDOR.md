@@ -20,6 +20,7 @@ Convite / cadastro → confirma e-mail → login → associado a uma corrida
 | Confirmação | O link do e-mail abre o app em `streetrunning://email-confirmado`. | `app/(auth)/email-confirmado.tsx` |
 | Login | E-mail e senha. Depois do primeiro login, pode guardar a entrada com Face ID ou digital. | `app/(auth)/login.tsx` |
 | Senha provisória | Quem foi cadastrado pelo organizador entra com uma senha provisória e precisa criar a própria. | `components/ForcePasswordChange.tsx` |
+| Importado pela planilha | Recebe o e-mail "Seu acesso ao Corre+" com o e-mail de acesso e a **senha provisória** no corpo. Entra com eles, cria a própria senha e já encontra a corrida da planilha no Início. Quem já tinha login recebe só as boas-vindas. | `app/admin/importar.tsx`, função `st-boas-vindas` |
 
 A cada login, o banco roda `corre_minha_conta`. Essa função:
 - confere se o e-mail foi confirmado;
@@ -33,13 +34,15 @@ O corredor só usa o app dentro de uma corrida, e quem associa é o organizador 
 - **Ainda sem corrida:** enquanto o admin não associa a pessoa a uma corrida, ela vê só o Início (boas-vindas, com **Corrida livre**, **Registrar treino** e **Minha evolução**), o registro de treino e a Evolução. As abas Treino, Stories e Corrida (e, no desktop, Ranking, Atualizações, Dicas e Patrocinadores) ficam escondidas (`useSemCorrida` em `providers/EventProvider.tsx`). Os treinos registrados nesse período ficam sem corrida e continuam na Evolução depois. Admin e organizadores veem tudo.
 - **Mais de uma corrida:** o corredor escolhe qual está ativa pelo seletor de corrida (`components/RaceSwitcher.tsx`). Planos, treinos, mural e ranking seguem a corrida escolhida.
 - **Fim do acesso:** a corrida fecha algumas horas depois da largada, conforme `acesso_horas_apos`. Depois disso, ela vai para "corridas encerradas" (`components/ClosedRaces.tsx`, `lib/raceAccess.ts`).
+- **Importação por planilha** (Admin → **Importar corredores**, `app/admin/importar.tsx`, `lib/planilha.ts`): o organizador escolhe a planilha (.xlsx ou .csv) ou cola as células, com as colunas Nome, E-mail, Telefone, Instagram, Corrida e Distância (opcional). Na conferência, a corrida é casada pelo nome e a distância só pode ser uma das cadastradas naquela corrida; o que não casou é escolhido na hora. **Importar** cria o login com senha provisória, associa à corrida e manda o e-mail com o acesso.
+- **Desativação dos importados:** com **Desativar corredores importados (dias após a corrida)** preenchido em Personalizar corrida (`corre_events.dias_desativar_importados`), o job de hora em hora desativa o corredor importado esse número de dias depois da corrida, se ele não estiver em outra corrida que ainda vale (`corre_desativar_importados_vencidos`). Ao entrar, o app mostra a conta como desativada. Ser associado a uma corrida nova reativa o acesso.
 
 ## 3. Anamnese (obrigatória)
 
 Enquanto a anamnese não é respondida, as abas Treino, Evolução, Stories e Corrida ficam com cadeado. O Início mostra só o convite para responder (`components/AnamneseObrigatoria.tsx`).
 
 A anamnese tem 5 etapas (`app/anamnese.tsx`, `lib/anamnese.ts`):
-1. **Objetivo**: distância e meta na prova.
+1. **Objetivo**: distância e meta na prova. As opções de distância são **só as cadastradas naquela corrida** (`corre_event_distances`); a da inscrição já vem marcada, e corrida com uma distância só já vem com ela. O plano usa os km exatos do cadastro (`distanceKm`).
 2. **Saúde e segurança**: triagem de saúde.
    - Respostas que pedem avaliação médica, ou respondidas com "Não sei", **bloqueiam o plano** até a triagem ser liberada.
    - A organização da corrida vê as respostas.
@@ -120,7 +123,9 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
   - logo da corrida, contagem até a prova e patrocinadores.
 
   Cada item pode ser ligado ou desligado.
-- **Publicar nos Stories:** abre o Instagram direto no editor. Os @ dos patrocinadores vão copiados para marcar.
+- **Marque a corrida no post** (`components/MarcarCorrida.tsx`): antes dos botões de publicar, um cartão mostra o **@ da comunidade da corrida** (`corre_events.instagram_handle`) com o botão **Copiar**. Ao tocar em publicar (Stories, Feed ou Instagram), o app lembra de novo de marcar a corrida; o @ já vai na legenda copiada. Vale também para a arte do Acumulado.
+- **Ajustar foto / Mover mapa:** a tela volta ao topo e a arte encolhe para o painel com o botão **Salvar** caber inteiro acima da barra do celular.
+- **Publicar nos Stories:** abre o Instagram direto no editor. Os @ dos patrocinadores e da corrida vão copiados para marcar.
 - **Também dá para:**
   - postar no Feed ou em outro app;
   - salvar na galeria (a legenda é copiada);
@@ -175,7 +180,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 | O quê | Tabela |
 |---|---|
 | Cadastro do corredor | `corre_usuarios` |
-| Associação à corrida | `corre_registrations` |
+| Associação à corrida | `corre_registrations` (`importado_em` = veio da planilha) |
 | Anamnese | `corre_anamneses` |
 | Plano e sessões | `corre_training_plans`, `corre_training_sessions` |
 | Check "feito no plano" | `corre_treinos_feitos` |

@@ -26,6 +26,10 @@ export interface Profile {
   role: UserRole;
   /** cadastrado com senha provisória: precisa criar a própria senha no 1º acesso */
   trocar_senha?: boolean;
+  /** login criado pela importação de planilha (sujeito à desativação automática da corrida) */
+  importado_em?: string | null;
+  /** desativado automaticamente pelo prazo da corrida (não pelo gestor) */
+  desativado_auto_em?: string | null;
 }
 
 export interface RaceEvent {
@@ -34,6 +38,8 @@ export interface RaceEvent {
   name: string;
   /** horas após a largada em que os corredores perdem o acesso (null = nunca fecha) */
   acesso_horas_apos?: number | null;
+  /** dias depois da corrida para desativar os corredores importados por planilha (null = nunca) */
+  dias_desativar_importados?: number | null;
   slug: string | null;
   tagline: string | null;
   description: string | null;

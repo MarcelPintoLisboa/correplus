@@ -12,7 +12,7 @@ O [fluxo de uso do app](#fluxo-de-uso-do-app) está logo abaixo. O passo a passo
 | **Treino guiado e corrida livre** com voz e GPS: a distância, o tempo e o pace vêm preenchidos; é só salvar | **Anamnese e plano pessoal** (respostas, triagem e termo aceito) |
 | Evolução (pace, km acumulado, km por semana) e **histórico das corridas livres** com horário | **Patrocinadores**: banners, cotas, cupons, material (link) e métricas |
 | **Post para o Instagram** com o mapa do percurso, km, tempo, pace e melhor km | Publicações (avisos, notícias, promoções), dicas e nutrição |
-| **Mural** interno da corrida (texto, foto, treino, curtidas) e ranking | Inscritos e nº de peito · CRM de leads |
+| **Mural** interno da corrida (texto, foto, treino, curtidas) e ranking | Inscritos e nº de peito · **importar corredores por planilha** · CRM de leads |
 
 ## Fluxo de uso do app
 
@@ -20,6 +20,8 @@ O caminho do corredor, da instalação ao post do treino. O detalhe de cada etap
 
 ```mermaid
 flowchart TD
+  Z[Organizador importa a planilha] --> Z1[E-mail com o acesso<br/>e a senha provisória]
+  Z1 --> Z2[Login com a senha provisória] --> Z3[Criar a própria senha] --> E
   A[Instalar e abrir o app] --> B{Tem conta?}
   B -- não --> C[Cadastro<br/>e-mail e senha] --> E
   B -- sim --> D[Login] --> E[Início]
@@ -40,7 +42,8 @@ flowchart TD
   R --> T{Publicar?}
   T -- agora não --> S
   T -- sim --> U[Arte do post<br/>foto · mapa · km · tempo · pace]
-  U --> V[Stories · Feed · galeria · mural da corrida]
+  U --> W[Lembrete: marcar o @<br/>da comunidade da corrida]
+  W --> V[Stories · Feed · galeria · mural da corrida]
 ```
 
 **Durante a corrida** (treino do plano ou corrida livre):
@@ -72,6 +75,7 @@ flowchart LR
 
 ### 1. Entrada
 - **Login ou cadastro** com e-mail e senha. Quem cria a conta pelo app entra como corredor.
+- **Corredor importado pela planilha** (passo 10): recebe um e-mail com o e-mail de acesso e a **senha provisória** no corpo. Entra com eles e o app pede na hora para **criar a própria senha**; depois disso a corrida da planilha já aparece no Início. Quem já tinha login recebe só as boas-vindas e continua com a senha dele.
 - O Início mostra o aviso de **nova versão** quando há uma Release mais nova no GitHub (no Android, com o link do APK; "Depois" adia por 3 dias).
 
 ### 2. Escolher a corrida
@@ -81,7 +85,7 @@ flowchart LR
 
 ### 3. Anamnese compacta
 Três etapas, para garantir o respaldo do app antes de liberar o plano:
-1. **Objetivo**: distância, resultado esperado, dias por semana, experiência, km por semana (opcional) e o **foco** do plano (baixar o pace, correr mais km ou completar bem).
+1. **Objetivo**: distância (só as **distâncias cadastradas naquela corrida**; a da inscrição já vem marcada e, se a corrida tem uma só, ela), resultado esperado, dias por semana, experiência, km por semana (opcional) e o **foco** do plano (baixar o pace, correr mais km ou completar bem).
 2. **Saúde**: as 7 perguntas do **PAR-Q**, dor no momento e liberação médica.
 3. **Termo e revisão**: o corredor lê e aceita o termo de responsabilidade (versão e data do aceite ficam gravadas: `termoAceitoEm`, `termoVersao`).
 
@@ -149,6 +153,10 @@ O post é **opcional**: depois de salvar, o app pergunta se quer publicar agora 
 - distância (com 3 casas, em metros, como em todo o app), tempo, pace e o **melhor km**; no topo, o nome da corrida com a **distância da prova** em que a pessoa está inscrita (ex.: "· 10 km"), que também vai na legenda;
 - gráfico de evolução e patrocinadores (opcionais; com o mapa, o gráfico começa desligado).
 
+- **Ajustar foto** e **Mover mapa**: a tela volta ao topo e a arte encolhe para o painel com o botão **Salvar** caber inteiro acima da barra do celular, em qualquer tamanho de tela.
+
+Antes dos botões de publicar aparece o cartão **Marque a corrida no post**, com o **@ da comunidade da corrida** (o Instagram cadastrado em Personalizar corrida) e o botão **Copiar**. Ao tocar em **Publicar nos Stories**, **Postar no Feed** ou **Postar no Instagram**, o app lembra de novo: "Marque a corrida: @…" (em **Marcar pessoas** no Feed ou com @ no texto dos Stories; o @ já vai na legenda copiada). O mesmo vale para a arte do **Acumulado**.
+
 Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do app** vai a **arte inteira** (foto, mapa do percurso, km, tempo, pace, melhor km e patrocinadores), em JPG na pasta `posts/`. O mural mostra essa arte em 9:16, sem cortar.
 
 ### 8. Evolução e histórico
@@ -165,7 +173,16 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do
 - **Foto do perfil**: no Perfil, toque na foto (selo de câmera) ou em **Colocar foto** / **Trocar foto**. Escolha **Tirar foto agora** ou **Escolher da galeria**, recorte em quadrado e pronto: a foto aparece no Início, no mural e no ranking. **Remover foto** (com confirmação) volta às iniciais. Se a foto não carregar (ex.: link antigo), aparecem as iniciais no lugar.
 
 ### 10. Administrador
-Aba **Admin** (só administradores): corridas, distâncias, planos, corredores e anamneses, patrocinadores, publicações, dicas, verificação da corrida e controle de acesso.
+Aba **Admin** (só administradores): corridas, distâncias, planos, corredores e anamneses, patrocinadores, publicações, dicas, verificação da corrida e controle de acesso. A **foto do perfil** aparece no topo da Administração (toque para abrir o Perfil), no menu lateral do computador e na lista **Corredores da corrida**.
+
+**Importar corredores** (Admin → **Importar corredores**, ou o link **Importar corredores de uma planilha** em **Corredores da corrida**):
+1. Monte a planilha com as colunas **Nome, E-mail, Telefone, Instagram, Corrida** e, se quiser, **Distância** (a 1ª linha é o cabeçalho; **Copiar modelo da planilha** dá o modelo).
+2. Toque em **Escolher planilha (.xlsx ou .csv)** ou cole as células copiadas do Excel/Google Planilhas em **Ou cole as linhas da planilha** → **Conferir**.
+3. Na conferência, cada linha mostra a corrida e a distância encontradas. A corrida é casada pelo nome cadastrado; a distância só pode ser **uma das cadastradas naquela corrida** (corrida com uma distância só já vem marcada). O que não casou aparece em amarelo para escolher na hora; e-mail inválido e linha repetida ficam de fora.
+4. **Importar N corredores** → confirmação. Para cada um: cria o login com **senha provisória**, associa à corrida (com telefone e Instagram no cadastro) e envia o e-mail com o acesso e a senha. No 1º login o app obriga a criar a própria senha.
+5. O resultado mostra quantos logins foram criados, quem já tinha login e os erros. Se o e-mail de alguém falhar, a senha provisória aparece ali com o botão de copiar, para repassar.
+
+**Desativação automática dos importados**: em **Personalizar corrida → Desativar corredores importados (dias após a corrida)**, o gestor define quantos dias depois da data da corrida os corredores **que entraram pela planilha** são desativados no sistema (vazio = nunca). O job de hora em hora desativa só essas pessoas, e só se não estiverem em outra corrida que ainda vale; gestores e quem se cadastrou de outro jeito não são tocados. Em **Controle de acesso** elas aparecem com os selos **Importado** e **Desativado após a corrida**. Associar a pessoa a uma corrida nova (planilha ou **Corredores da corrida**) reativa o acesso.
 
 ## Estrutura
 
@@ -237,8 +254,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 35. Cole `supabase/migrations/20261213000040_corre_plano_foco.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_plano_focos` (os números do plano para cada foco: pace, km ou completar), as colunas `ajustado_em` e `ajuste_motivo` em `corre_training_plans` e a função `corre_reajustar_plano_pessoal`, que refaz só as próximas semanas do plano pessoal (troca de foco e ajuste semanal), mantendo os treinos já feitos. Veja a seção "Foco do plano e ajuste semanal".
 36. Cole `supabase/migrations/20261213000041_corre_km_tres_casas.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). A distância do treino (`corre_workouts.distance_km`) e a do post do mural (`corre_community_posts.workout_km`) passam a guardar 3 casas (metros). O `avg_pace_seconds`, que é calculado, sai e volta com a mesma fórmula.
 37. Cole `supabase/migrations/20261213000042_corre_post_layout.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_workouts.post_layout` (jsonb), que guarda o enquadramento da foto e a posição e o tamanho do mapa na arte do post. Assim o post abre do jeito que a pessoa deixou.
+38. Cole `supabase/migrations/20261214000043_corre_importar_corredores.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Prepara a **importação de corredores por planilha** e a **desativação automática** dos importados: `corre_events.dias_desativar_importados` (dias depois da corrida; vazio = nunca), `corre_usuarios.importado_em` e `desativado_auto_em`, `corre_registrations.importado_em`; a função `corre_desativar_importados_vencidos`, chamada pelo job de hora em hora (`corre_fechar_corridas_vencidas`); e `corre_associar_corredor` passa a reativar quem foi desativado automaticamente. Depois, publique de novo a função `st-boas-vindas` (agora com `index.ts`, `template.ts` e `xlsx.ts`).
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0042 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0043 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -252,6 +270,9 @@ Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`
 | `role` | `athlete` = corredor · `admin` = administrador, que organiza as corridas e vê tudo |
 | `ativo` | `false` bloqueia o acesso |
 | `user_id` | ligado automaticamente no primeiro login |
+| `trocar_senha` | `true` = entrou com senha provisória e precisa criar a própria senha no 1º login |
+| `importado_em` | login criado pela importação de planilha (sujeito à desativação automática da corrida) |
+| `desativado_auto_em` | desativado pelo prazo da corrida (não pelo gestor) |
 
 - **Administrador geral fixo:** `mapl11@hotmail.com`, que é sempre admin e não pode ser desativado.
 - O admin cadastra outros acessos em **Controle de acesso**. A pessoa cria a conta com aquele e-mail e já entra com o papel definido.
@@ -389,12 +410,14 @@ O script `npm run setup:ios` / `setup:android`, em `mobile/`, gera os builds pel
 
 Quando o gestor associa um corredor a uma corrida, o app chama a Edge Function `st-boas-vindas`, que envia um e-mail com o logo, o nome, as cores, a data e o local da corrida. Sem configurar, a associação funciona normalmente e o app só avisa que o e-mail não saiu.
 
+A mesma função faz a **importação por planilha**: cria o login com senha provisória (service role), associa à corrida com as permissões do gestor e manda o e-mail com o bloco **Seu acesso ao app** (e-mail e senha provisória). Ela também lê o `.xlsx` (`xlsx.ts`, sem biblioteca externa), porque o app não tem leitor de Excel. No projeto atual o envio é por **SMTP** (segredos `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`).
+
 1. Crie uma conta grátis em [resend.com](https://resend.com), adicione e verifique o **seu domínio** (ex.: `streetrunning.com.br`) e crie uma **API key**.
    Sem domínio verificado, o Resend só envia para o e-mail da própria conta (bom para testar).
 2. No Supabase, em **Edge Functions → Secrets**, cadastre:
    - `RESEND_API_KEY` = a chave do Resend
    - `EMAIL_FROM` = o remetente no domínio verificado (ex.: `corridas@streetrunning.com.br`)
-3. Em **Edge Functions → Deploy a new function → Via editor**, use o nome `st-boas-vindas` e cole os arquivos de `supabase/functions/st-boas-vindas/` (`index.ts` e `template.ts`).
+3. Em **Edge Functions → Deploy a new function → Via editor**, use o nome `st-boas-vindas` e cole os arquivos de `supabase/functions/st-boas-vindas/` (`index.ts`, `template.ts` e `xlsx.ts`).
    Ou pelo terminal: `npx supabase login` e depois `npx supabase functions deploy st-boas-vindas --project-ref gchvpknsxvxozbfmsplf`.
 4. Associe um corredor em **Admin → Corredores da corrida**. O alerta confirma se o e-mail foi enviado.
 

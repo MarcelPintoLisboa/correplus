@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, Text, TextInput, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
-import { Avatar, Badge, Card, Chip, EmptyState, GradientButton, IconButton, Input, Loading, Muted, Screen } from '@/components/ui';
+import { Avatar, Badge, JanelaScroll, Card, Chip, EmptyState, GradientButton, IconButton, Input, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { api } from '@/lib/api';
 import { levelLabel } from '@/lib/format';
@@ -19,7 +19,7 @@ interface Row {
   bib_number: string | null;
   shirt_size: string | null;
   level: string;
-  profile: { full_name: string | null; email: string | null; phone: string | null; role: string } | null;
+  profile: { full_name: string | null; email: string | null; phone: string | null; role: string; avatar_url: string | null } | null;
   distance: { label: string } | null;
   anamnese?: string | null;
 }
@@ -60,8 +60,8 @@ export default function RegistrationsScreen() {
     // nomes vêm do controle de acesso (corre_usuarios)
     const ids = regs.map((r) => r.user_id);
     const users = ids.length
-      ? (unwrap(await supabase.from('corre_usuarios').select('user_id,full_name,email,phone,role').in('user_id', ids)) as {
-          user_id: string; full_name: string | null; email: string | null; phone: string | null; role: string;
+      ? (unwrap(await supabase.from('corre_usuarios').select('user_id,full_name,email,phone,role,avatar_url').in('user_id', ids)) as {
+          user_id: string; full_name: string | null; email: string | null; phone: string | null; role: string; avatar_url: string | null;
         }[])
       : [];
     const byId = new Map(users.map((u) => [u.user_id, u]));
@@ -114,7 +114,11 @@ export default function RegistrationsScreen() {
           {t('{n} inscritos', { n: all.length })}{q.data.pending.length ? ` · ${t('{n} aguardando 1º acesso', { n: q.data.pending.length })}` : ''}
         </Muted>
 
-        <GradientButton title="Associar corredor cadastrado" icon="person-add" onPress={() => setAdding(true)} style={{ marginBottom: 14 }} />
+        <GradientButton title="Associar corredor cadastrado" icon="person-add" onPress={() => setAdding(true)} style={{ marginBottom: 8 }} />
+        <Pressable onPress={() => router.push(`/admin/importar?eventId=${eventId}`)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, marginBottom: 8 }}>
+          <Ionicons name="cloud-upload-outline" size={18} color={colors.primary} />
+          <Text style={{ color: colors.primary, fontWeight: '800' }}>{t('Importar corredores de uma planilha')}</Text>
+        </Pressable>
 
         {q.data.pending.length ? (
           <Card animated={false} style={{ borderColor: colors.warning }}>
@@ -141,6 +145,7 @@ export default function RegistrationsScreen() {
         {rows.map((r) => (
           <Card key={r.id} animated={false}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Avatar uri={r.profile?.avatar_url} name={r.profile?.full_name || r.profile?.email} size={40} />
               <View style={{ flex: 1 }}>
                 <Text style={[font.h3, { color: colors.text }]}>{r.profile?.full_name || '—'}</Text>
                 <Muted style={{ fontSize: 10 }}>{r.profile?.email}</Muted>
@@ -267,7 +272,7 @@ function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, 
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
-      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16, paddingTop: 24 }} keyboardShouldPersistTaps="handled">
+      <JanelaScroll>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
           <Text style={[font.h2, { color: colors.text, flex: 1 }]}>{t('Associar corredor')}</Text>
           <IconButton icon="close" onPress={close} />
@@ -349,7 +354,7 @@ function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, 
             {distances.length > 0 && !distanceId ? <Muted style={{ fontSize: 10, marginTop: 8, textAlign: 'center' }}>Escolha a distância</Muted> : null}
           </>
         )}
-      </ScrollView>
+      </JanelaScroll>
     </Modal>
   );
 }

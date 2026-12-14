@@ -1,0 +1,393 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Platform, Pressable, Text, TextInput, View } from 'react-native';
+
+import { BackHeader } from '@/components/Header';
+import { Badge, Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen } from '@/components/ui';
+import { useAsync } from '@/hooks/useAsync';
+import { acharCorrida, acharDistancia, lerTexto, mapearColunas, MODELO_CSV, type Coluna } from '@/lib/planilha';
+import { supabase, unwrap } from '@/lib/supabase';
+import type { EventDistance } from '@/lib/types';
+import { useAuth } from '@/providers/AuthProvider';
+import { colors, font, radius } from '@/theme';
+import { t } from '@/i18n';
+
+interface Corrida {
+  id: string;
+  name: string;
+  slug: string | null;
+  event_date: string;
+  dias_desativar_importados: number | null;
+}
+
+interface Linha {
+  chave: string;
+  nome: string;
+  email: string;
+  telefone: string;
+  instagram: string;
+  corridaTexto: string;
+  distanciaTexto: string;
+  /** escolhas feitas na tela (corrigem o que a planilha não casou) */
+  eventId: string | null;
+  distanceId: string | null;
+}
+
+interface Resultado {
+  email: string;
+  event_id?: string;
+  status: 'criado' | 'ja_tinha_conta' | 'erro';
+  enviado: boolean;
+  senha?: string;
+  erro?: string;
+}
+
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const LOTE = 20;
+
+/** base64 de um ArrayBuffer (no computador o arquivo vem como File do navegador) */
+function paraBase64(buf: ArrayBuffer) {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** motivo devolvido pela função (o supabase-js só diz "non-2xx") */
+async function motivo(error: unknown) {
+  try {
+    const ctx = (error as { context?: Response }).context;
+    const body = await ctx?.json();
+    return body?.error ?? (error as Error).message;
+  } catch {
+    return (error as Error).message;
+  }
+}
+
+/** Importar corredores por planilha: cria o login com senha provisória, associa à corrida da planilha e envia o e-mail de acesso */
+export default function ImportarCorredoresScreen() {
+  const { eventId: corridaPadrao } = useLocalSearchParams<{ eventId?: string }>();
+  const { isAdmin, isAdminGeral } = useAuth();
+  const [linhas, setLinhas] = useState<Linha[] | null>(null);
+  const [colado, setColado] = useState('');
+  const [arquivo, setArquivo] = useState('');
+  const [lendo, setLendo] = useState(false);
+  const [importando, setImportando] = useState('');
+  const [resultados, setResultados] = useState<Resultado[] | null>(null);
+
+  // corridas que esta pessoa gerencia e as distâncias cadastradas em cada uma
+  const q = useAsync(async () => {
+    const todas = unwrap(
+      await supabase.from('corre_events').select('id,name,slug,event_date,dias_desativar_importados').order('event_date', { ascending: false }),
+    ) as Corrida[];
+    const minhas = isAdminGeral
+      ? todas
+      : (await Promise.all(todas.map(async (c) => ((await supabase.rpc('corre_can_manage_event', { p_event_id: c.id })).data ? c : null)))).filter(
+          (c): c is Corrida => !!c,
+        );
+    const dists = minhas.length
+      ? (unwrap(await supabase.from('corre_event_distances').select('*').in('event_id', minhas.map((c) => c.id)).order('sort_order')) as EventDistance[])
+      : [];
+    return { corridas: minhas, dists };
+  }, [isAdminGeral]);
+
+  if (!isAdmin) {
+    return (
+      <Screen bottomInset={false}>
+        <BackHeader title="Importar corredores" />
+        <EmptyState icon="lock-closed" title="Acesso restrito" message="Somente administradores podem gerenciar acessos." />
+      </Screen>
+    );
+  }
+  if (q.loading || !q.data) return <Loading />;
+  const { corridas, dists } = q.data;
+  const distanciasDe = (id: string | null) => (id ? dists.filter((d) => d.event_id === id) : []);
+
+  /** linhas da planilha → prévia, já casando corrida e distância com o cadastro */
+  function montar(tabela: string[][]) {
+    const { mapa, temCabecalho } = mapearColunas(tabela);
+    const val = (l: string[], c: Coluna) => (mapa[c] != null ? (l[mapa[c]!] ?? '').trim() : '');
+    const corpo = temCabecalho ? tabela.slice(1) : tabela;
+    const prontas = corpo
+      .map((l, i): Linha => {
+        const corridaTexto = val(l, 'corrida');
+        const corrida = corridaTexto ? acharCorrida(corridaTexto, corridas) : corridas.find((c) => c.id === corridaPadrao) ?? null;
+        const distanciaTexto = val(l, 'distancia');
+        const distancia = corrida ? acharDistancia(distanciaTexto, distanciasDe(corrida.id)) : null;
+        return {
+          chave: `${i}`,
+          nome: val(l, 'nome'),
+          email: val(l, 'email').toLowerCase(),
+          telefone: val(l, 'telefone'),
+          instagram: val(l, 'instagram'),
+          corridaTexto,
+          distanciaTexto,
+          eventId: corrida?.id ?? null,
+          distanceId: distancia?.id ?? null,
+        };
+      })
+      .filter((l) => l.email || l.nome);
+    if (!prontas.length) return Alert.alert(t('Planilha vazia'), t('Não achei nenhum corredor. Confira se a planilha tem as colunas Nome, E-mail, Telefone, Instagram e Corrida.'));
+    setResultados(null);
+    setLinhas(prontas);
+  }
+
+  async function escolherArquivo() {
+    const r = await DocumentPicker.getDocumentAsync({
+      type: ['text/csv', 'text/comma-separated-values', 'text/plain', 'text/tab-separated-values', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel', '*/*'],
+      copyToCacheDirectory: true,
+      base64: false,
+    });
+    if (r.canceled || !r.assets?.[0]) return;
+    const a = r.assets[0];
+    setLendo(true);
+    try {
+      const xlsx = /\.xlsx$/i.test(a.name) || a.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      if (/\.xls$/i.test(a.name)) throw new Error(t('Arquivo .xls antigo: salve a planilha como .xlsx ou CSV e tente de novo.'));
+      if (xlsx) {
+        const b64 = Platform.OS === 'web' && a.file ? paraBase64(await a.file.arrayBuffer()) : await new File(a.uri).base64();
+        const { data, error } = await supabase.functions.invoke('st-boas-vindas', { body: { planilha_xlsx: b64 } });
+        if (error) throw new Error(await motivo(error));
+        montar((data as { linhas: string[][] }).linhas);
+      } else {
+        const texto = Platform.OS === 'web' && a.file ? await a.file.text() : await new File(a.uri).text();
+        montar(lerTexto(texto));
+      }
+      setArquivo(a.name);
+    } catch (e) {
+      Alert.alert(t('Não foi possível ler a planilha'), (e as Error).message);
+    } finally {
+      setLendo(false);
+    }
+  }
+
+  function mudar(chave: string, patch: Partial<Linha>) {
+    setLinhas((ls) => (ls ?? []).map((l) => (l.chave === chave ? { ...l, ...patch } : l)));
+  }
+
+  // ------------------------------------------------ validação da prévia
+  const vistos = new Set<string>();
+  const problemas = new Map<string, string>();
+  for (const l of linhas ?? []) {
+    const ds = distanciasDe(l.eventId);
+    const chaveDup = `${l.email}|${l.eventId}`;
+    const p = !EMAIL_RE.test(l.email)
+      ? 'E-mail inválido'
+      : !l.eventId
+        ? l.corridaTexto
+          ? 'Corrida não encontrada: escolha abaixo'
+          : 'Escolha a corrida'
+        : ds.length && !l.distanceId
+          ? 'Escolha a distância desta corrida'
+          : vistos.has(chaveDup)
+            ? 'Repetido na planilha'
+            : '';
+    vistos.add(chaveDup);
+    if (p) problemas.set(l.chave, p);
+  }
+  const validas = (linhas ?? []).filter((l) => !problemas.has(l.chave));
+
+  async function importar() {
+    if (!validas.length) return;
+    setImportando(t('Importando {n} de {total}…', { n: 0, total: validas.length }));
+    const todos: Resultado[] = [];
+    for (let i = 0; i < validas.length; i += LOTE) {
+      const lote = validas.slice(i, i + LOTE);
+      setImportando(t('Importando {n} de {total}…', { n: Math.min(i + LOTE, validas.length), total: validas.length }));
+      const { data, error } = await supabase.functions.invoke('st-boas-vindas', {
+        body: {
+          corredores: lote.map((l) => ({ event_id: l.eventId, email: l.email, nome: l.nome, telefone: l.telefone, instagram: l.instagram, distance_id: l.distanceId })),
+        },
+      });
+      if (error) {
+        const m = await motivo(error);
+        lote.forEach((l) => todos.push({ email: l.email, event_id: l.eventId ?? undefined, status: 'erro', enviado: false, erro: m }));
+      } else todos.push(...(data as { resultados: Resultado[] }).resultados);
+    }
+    setImportando('');
+    setResultados(todos);
+    setLinhas(null);
+    setColado('');
+  }
+
+  const nomeCorrida = (id?: string | null) => corridas.find((c) => c.id === id)?.name ?? '';
+
+  // ------------------------------------------------ resultado da importação
+  if (resultados) {
+    const criados = resultados.filter((r) => r.status === 'criado');
+    const jaTinham = resultados.filter((r) => r.status === 'ja_tinha_conta');
+    const erros = resultados.filter((r) => r.status === 'erro');
+    const semEmail = resultados.filter((r) => r.status !== 'erro' && !r.enviado);
+    return (
+      <Screen bottomInset={false}>
+        <BackHeader title="Importar corredores" />
+        <Card animated={false} style={{ borderColor: colors.success }}>
+          <Text style={[font.h3, { color: colors.text, marginBottom: 6 }]}>{t('Importação concluída')}</Text>
+          <Muted>{t('{n} logins novos: a senha provisória foi no e-mail de cada um.', { n: criados.filter((r) => r.enviado).length })}</Muted>
+          {jaTinham.length ? <Muted>{t('{n} já tinham login: receberam só as boas-vindas e continuam com a senha deles.', { n: jaTinham.length })}</Muted> : null}
+          {erros.length ? <Muted style={{ color: colors.danger }}>{t('{n} com erro (veja abaixo).', { n: erros.length })}</Muted> : null}
+          <Muted style={{ fontSize: 10, marginTop: 8 }}>No primeiro login o app pede para a pessoa criar a própria senha. A corrida já aparece para ela.</Muted>
+        </Card>
+
+        {semEmail.length ? (
+          <Card animated={false} style={{ borderColor: colors.warning }}>
+            <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 4 }}>{t('E-mail não enviado')}</Text>
+            <Muted style={{ fontSize: 10, marginBottom: 8 }}>O acesso foi criado, mas o e-mail falhou. Passe a senha provisória para a pessoa.</Muted>
+            {semEmail.map((r) => (
+              <View key={`${r.email}${r.event_id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>{r.email}</Text>
+                  <Muted style={{ fontSize: 10 }}>{r.senha ? `${t('Senha provisória')}: ${r.senha}` : r.erro}</Muted>
+                </View>
+                {r.senha ? (
+                  <Pressable hitSlop={8} onPress={() => Clipboard.setStringAsync(`${r.email}\n${r.senha}`)} accessibilityLabel={t('Copiar')}>
+                    <Ionicons name="copy-outline" size={20} color={colors.primary} />
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
+        {erros.length ? (
+          <Card animated={false} style={{ borderColor: colors.danger }}>
+            <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 4 }}>{t('Não importados')}</Text>
+            {erros.map((r, i) => (
+              <View key={`${r.email}${i}`} style={{ paddingVertical: 5 }}>
+                <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>{r.email || '—'}</Text>
+                <Muted style={{ fontSize: 10 }}>{[nomeCorrida(r.event_id), t(r.erro ?? '')].filter(Boolean).join(' · ')}</Muted>
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
+        <GradientButton title="Importar outra planilha" icon="cloud-upload-outline" onPress={() => setResultados(null)} />
+      </Screen>
+    );
+  }
+
+  // ------------------------------------------------ prévia
+  if (linhas) {
+    return (
+      <Screen bottomInset={false}>
+        <BackHeader title="Conferir importação" />
+        <Muted style={{ marginTop: -8, marginBottom: 12 }}>
+          {[arquivo, t('{n} corredores', { n: linhas.length }), problemas.size ? t('{n} para corrigir', { n: problemas.size }) : ''].filter(Boolean).join(' · ')}
+        </Muted>
+        {linhas.map((l) => {
+          const problema = problemas.get(l.chave);
+          const ds = distanciasDe(l.eventId);
+          const corrida = corridas.find((c) => c.id === l.eventId);
+          return (
+            <Card key={l.chave} animated={false} style={problema ? { borderColor: colors.warning } : undefined}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontWeight: '800' }} numberOfLines={1}>{l.nome || '—'}</Text>
+                  <Muted style={{ fontSize: 10 }} numberOfLines={1}>{[l.email, l.telefone, l.instagram && `@${l.instagram.replace(/^@+/, '')}`].filter(Boolean).join(' · ')}</Muted>
+                </View>
+                <Pressable hitSlop={8} onPress={() => setLinhas(linhas.filter((x) => x.chave !== l.chave))} accessibilityLabel={t('Remover')}>
+                  <Ionicons name="close-circle" size={22} color={colors.textDim} />
+                </Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                {corrida ? <Badge label={corrida.name} color={colors.primary} /> : null}
+                {ds.length === 1 && l.distanceId ? <Badge label={ds[0].label} color={colors.cyan} /> : null}
+              </View>
+              {/* corrida que a planilha não casou: escolhe entre as corridas que você gerencia */}
+              {!corrida ? (
+                <View style={{ marginTop: 8 }}>
+                  {l.corridaTexto ? <Muted style={{ fontSize: 10, marginBottom: 6 }}>{t('Na planilha: "{c}"', { c: l.corridaTexto })}</Muted> : null}
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                    {corridas.map((c) => (
+                      <Chip key={c.id} label={c.name} onPress={() => mudar(l.chave, { eventId: c.id, distanceId: acharDistancia(l.distanciaTexto, distanciasDe(c.id))?.id ?? null })} />
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              {/* distância: só as cadastradas nesta corrida */}
+              {corrida && ds.length > 1 ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
+                  {ds.map((d) => (
+                    <Chip key={d.id} label={d.label} active={l.distanceId === d.id} onPress={() => mudar(l.chave, { distanceId: d.id })} />
+                  ))}
+                </View>
+              ) : null}
+              {problema ? <Text style={{ color: colors.warning, fontSize: 11, fontWeight: '700', marginTop: 6 }}>{t(problema)}</Text> : null}
+            </Card>
+          );
+        })}
+        <GradientButton
+          title={importando || t('Importar {n} corredores', { n: validas.length })}
+          icon="cloud-upload-outline"
+          loading={!!importando}
+          disabled={!validas.length || !!importando}
+          onPress={() =>
+            Alert.alert(
+              t('Importar {n} corredores?', { n: validas.length }),
+              t('Cada um recebe um e-mail com o acesso ao app (e-mail e senha provisória) e já fica associado à corrida.') +
+                (problemas.size ? `\n\n${t('{n} linhas com pendência ficam de fora.', { n: problemas.size })}` : ''),
+              [
+                { text: t('Cancelar'), style: 'cancel' },
+                { text: t('Importar'), onPress: importar },
+              ],
+            )
+          }
+        />
+        <Pressable onPress={() => setLinhas(null)} style={{ alignSelf: 'center', padding: 14 }}>
+          <Text style={{ color: colors.textMuted, fontWeight: '700' }}>{t('Escolher outra planilha')}</Text>
+        </Pressable>
+      </Screen>
+    );
+  }
+
+  // ------------------------------------------------ escolher a planilha
+  const padrao = corridas.find((c) => c.id === corridaPadrao);
+  return (
+    <Screen bottomInset={false}>
+      <BackHeader title="Importar corredores" />
+      <Muted style={{ marginTop: -8, marginBottom: 14 }}>
+        Cada corredor da planilha ganha um login com senha provisória, fica associado à corrida e recebe um e-mail com o acesso. No primeiro login o app pede para criar a própria senha.
+      </Muted>
+
+      <Card animated={false}>
+        <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 6 }}>{t('Colunas da planilha')}</Text>
+        <Muted style={{ fontSize: 11 }}>Nome · E-mail · Telefone · Instagram · Corrida · Distância</Muted>
+        <Muted style={{ fontSize: 10, marginTop: 6 }}>
+          A 1ª linha é o cabeçalho. A corrida é pelo nome, igual ao cadastrado no app. A distância é opcional quando a corrida tem uma só; ela precisa ser uma das distâncias cadastradas naquela corrida.
+        </Muted>
+        {padrao ? <Muted style={{ fontSize: 10, marginTop: 6 }}>{t('Linhas sem corrida entram em: {c}', { c: padrao.name })}</Muted> : null}
+        <Pressable onPress={() => Clipboard.setStringAsync(MODELO_CSV).then(() => Alert.alert(t('Modelo copiado'), t('Cole numa planilha nova (Excel ou Google Planilhas) e preencha uma linha por corredor.')))} style={{ marginTop: 10 }}>
+          <Text style={{ color: colors.primary, fontWeight: '800' }}>{t('Copiar modelo da planilha')}</Text>
+        </Pressable>
+      </Card>
+
+      <GradientButton title={lendo ? 'Lendo a planilha…' : 'Escolher planilha (.xlsx ou .csv)'} icon="document-attach-outline" loading={lendo} disabled={lendo} onPress={escolherArquivo} style={{ marginBottom: 14 }} />
+
+      <Card animated={false}>
+        <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 6 }}>{t('Ou cole as linhas da planilha')}</Text>
+        <Muted style={{ fontSize: 10, marginBottom: 8 }}>Selecione as células no Excel ou no Google Planilhas (com o cabeçalho), copie e cole aqui.</Muted>
+        <TextInput
+          value={colado}
+          onChangeText={setColado}
+          multiline
+          placeholder={'Nome\tE-mail\tTelefone\tInstagram\tCorrida'}
+          placeholderTextColor={colors.textDim}
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={{ minHeight: 120, maxHeight: 260, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bgElevated, color: colors.text, padding: 10, fontSize: 12, textAlignVertical: 'top' }}
+        />
+        <GradientButton small title="Conferir" icon="checkmark" disabled={!colado.trim()} onPress={() => { setArquivo(''); montar(lerTexto(colado)); }} style={{ marginTop: 10 }} />
+      </Card>
+
+      {corridas.some((c) => c.dias_desativar_importados != null) ? (
+        <Muted style={{ fontSize: 10, marginTop: 4 }}>
+          Corredores importados são desativados automaticamente depois da corrida, no prazo configurado em Personalizar corrida.
+        </Muted>
+      ) : null}
+    </Screen>
+  );
+}

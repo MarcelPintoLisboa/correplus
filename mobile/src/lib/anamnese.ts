@@ -167,6 +167,9 @@ export function validate(stage: number, a: Answers): string {
 
 /** distância-alvo em km */
 export function targetKm(a: Answers) {
+  // distância escolhida entre as cadastradas na corrida: km exatos do cadastro
+  const km = Number(str(a.distanceKm));
+  if (km > 0) return km;
   if (a.distance === 'Outra') return Number(str(a.customDistance).replace(',', '.')) || 5;
   const n = parseFloat(str(a.distance));
   return n === 21 ? 21.1 : n === 42 ? 42.2 : n || 5;

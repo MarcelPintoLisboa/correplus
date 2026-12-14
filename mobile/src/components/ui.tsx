@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -13,6 +13,7 @@ import {
   Text,
   TextInput,
   View,
+  type ScrollViewInstance,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
@@ -48,6 +49,7 @@ export function Screen({
   bottomInset = true,
   pullToRefresh = true,
   scrollEnabled = true,
+  scrollRef,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -61,6 +63,8 @@ export function Screen({
   pullToRefresh?: boolean;
   /** false enquanto um gesto da tela (ex.: ajustar a foto) não pode rolar a página */
   scrollEnabled?: boolean;
+  /** para a tela rolar sozinha (ex.: voltar ao topo ao entrar no ajuste da foto) */
+  scrollRef?: Ref<ScrollViewInstance>;
 }) {
   const insets = useSafeAreaInsets();
   const isDesktop = useIsDesktop();
@@ -82,10 +86,11 @@ export function Screen({
   // desktop: conteúdo centralizado com largura máxima e sem espaço para a barra de abas de baixo
   const content = isDesktop
     ? [padded && { paddingHorizontal: spacing.xl }, { paddingBottom: 40, width: '100%' as const, maxWidth: 1100, alignSelf: 'center' as const }, style]
-    : [padded && { paddingHorizontal: spacing.md }, { paddingBottom: bottomInset ? 120 : 24 }, style];
+    : [padded && { paddingHorizontal: spacing.md }, { paddingBottom: bottomInset ? 120 : 24 + insets.bottom }, style];
   if (!scroll) return <View style={[styles.screen, content]}>{children}</View>;
   return (
     <ScrollView
+      ref={scrollRef}
       style={styles.screen}
       contentContainerStyle={[{ paddingTop: isDesktop ? 28 : insets.top + 8 }, content]}
       showsVerticalScrollIndicator={false}
@@ -96,6 +101,22 @@ export function Screen({
           <RefreshControl refreshing={pulling || !!refreshing} onRefresh={pull} tintColor={colors.text} colors={[colors.primary]} progressBackgroundColor={colors.surface} />
         ) : undefined
       }>
+      {children}
+    </ScrollView>
+  );
+}
+
+/**
+ * Conteúdo rolável das janelas de tela cheia (Modal pageSheet). No Android a janela vai da barra de
+ * status até a barra de navegação: o topo e o último botão ficam sempre na área visível de qualquer celular.
+ */
+export function JanelaScroll({ children, keyboardShouldPersistTaps = 'handled' }: { children: ReactNode; keyboardShouldPersistTaps?: 'handled' | 'always' | 'never' }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ padding: 16, paddingTop: Platform.OS === 'ios' ? 24 : insets.top + 12, paddingBottom: insets.bottom + 40 }}
+      keyboardShouldPersistTaps={keyboardShouldPersistTaps}>
       {children}
     </ScrollView>
   );

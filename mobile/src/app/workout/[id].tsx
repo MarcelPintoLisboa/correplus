@@ -3,11 +3,12 @@ import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Platform, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Linking, Platform, Switch, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 
 import { BackHeader } from '@/components/Header';
+import { arrobaDaCorrida, lembrarDeMarcar, LembreteMarcarCorrida } from '@/components/MarcarCorrida';
 import { AjusteFotoArea, AjusteMapaArea } from '@/components/AjusteFoto';
 import { AJUSTE_PADRAO, instagramHandle, MAPA_PADRAO, MAX_SPONSORS_NO_POST, ShareCard, type AjusteFoto, type PosicaoMapa, type ShareCardRef, type ShareMetric, type TamanhoFoto } from '@/components/ShareCard';
 import { PercursoSalvo } from '@/components/Trajeto';
@@ -50,6 +51,14 @@ export default function WorkoutShare() {
   const [layoutSalvo, setLayoutSalvo] = useState<'ok' | 'erro' | null>(null);
   const [movendoMapa, setMovendoMapa] = useState(false);
   const editando = ajustando || movendoMapa;
+  // no ajuste a rolagem trava: a tela volta ao topo e a arte encolhe para o painel (com o Salvar)
+  // caber inteiro acima da barra do celular. Mede o topo da arte e a altura real do painel.
+  const rolagem = useRef<ScrollViewInstance>(null);
+  const [topoArte, setTopoArte] = useState(0);
+  const [alturaPainel, setAlturaPainel] = useState(230);
+  useEffect(() => {
+    if (editando) rolagem.current?.scrollTo({ y: 0, animated: false });
+  }, [editando]);
   const [busy, setBusy] = useState<'stories' | 'share' | 'save' | 'feed' | null>(null);
   const [postedToFeed, setPostedToFeed] = useState(false);
   /** Instagram instalado + Facebook App ID configurado: abre direto no editor de Stories */
@@ -95,8 +104,10 @@ export default function WorkoutShare() {
   const provaTexto = provaKm ? ` (${formatKm(provaKm, Number.isInteger(provaKm) ? 0 : 1)} km)` : '';
   // a arte cabe na tela: na largura e na altura (cabeçalho + botões; no ajuste, o painel com "Pronto",
   // porque a rolagem fica travada enquanto se arrasta). Celular pequeno: arte menor, botões à vista.
-  const sobraAltura = height - insets.top - insets.bottom - (editando ? 290 : 190);
-  const cardWidth = Math.round(Math.max(180, Math.min(largura - 32, 340, sobraAltura * (9 / 16))));
+  const sobraAltura = editando
+    ? height - (topoArte || insets.top + 80) - 12 - alturaPainel - insets.bottom - 16
+    : height - insets.top - insets.bottom - 190;
+  const cardWidth = Math.round(Math.max(editando ? 110 : 180, Math.min(largura - 32, 340, sobraAltura * (9 / 16))));
 
   const caption = [
     `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')} — ${formatKm(workout.distance_km, 3)} km ${t('em')} ${formatDuration(workout.duration_seconds)} (${formatPace(workout.avg_pace_seconds)}/km)`,
@@ -144,7 +155,7 @@ export default function WorkoutShare() {
   function onStories() {
     if (!marcacoesStories.length) return abrirStories();
     Alert.alert(
-      t('Marque os patrocinadores'),
+      t(arrobaDaCorrida(event) ? 'Marque a corrida e os patrocinadores' : 'Marque os patrocinadores'),
       t('Copiamos {arrobas}. No Instagram, toque em Aa, cole e os @ viram marcações: as marcas são avisadas e podem repostar o seu story.', { arrobas: marcacoesStories.join(' ') }),
       [
         { text: t('Cancelar'), style: 'cancel' },
@@ -293,11 +304,13 @@ export default function WorkoutShare() {
   ];
 
   return (
-    <Screen bottomInset={false} scrollEnabled={!editando}>
+    <Screen bottomInset={false} scrollEnabled={!editando} scrollRef={rolagem}>
       <BackHeader title="Post do treino" right={<IconButton icon="trash-outline" color={colors.textMuted} onPress={onDelete} />} />
 
+      <View onLayout={(e) => setTopoArte(e.nativeEvent.layout.y)}>
       <FadeIn>
         <AjusteMapaArea
+          onAlturaPainel={setAlturaPainel}
           ativo={movendoMapa}
           pos={posMapa}
           onPos={setPosMapa}
@@ -316,6 +329,7 @@ export default function WorkoutShare() {
           largura={cardWidth}
           altura={cardWidth * (16 / 9)}
           cor={accent}
+          onAlturaPainel={setAlturaPainel}
           onPronto={() => {
             setAjustando(false);
             void salvarLayout();
@@ -341,6 +355,7 @@ export default function WorkoutShare() {
         </AjusteFotoArea>
         </AjusteMapaArea>
       </FadeIn>
+      </View>
 
       {/* foto de fundo: escolher (sem recorte fixo) e ajustar na própria arte */}
       {/* telas estreitas: os botões quebram em duas linhas em vez de espremer o texto */}
@@ -362,14 +377,16 @@ export default function WorkoutShare() {
         </View>
       ) : null}
 
+      {/* antes de publicar: marcar a corrida (o @ da comunidade dela) */}
+      <LembreteMarcarCorrida event={event} />
       {storiesOk ? (
         <>
           <GradientButton title="Publicar nos Stories" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={onStories} loading={busy === 'stories'} style={{ marginTop: 20 }} />
           <Muted style={{ textAlign: 'center', marginTop: 6, fontSize: 10 }}>{t(marcacoesStories.length ? 'Abre o Instagram com a arte pronta e os @ copiados: cole no texto (Aa) para marcar os patrocinadores, que poderão repostar.' : 'Abre o Instagram com a arte pronta para você publicar.')}</Muted>
-          <GradientButton title="Postar no Feed ou em outro app" icon="share-social" variant="ghost" colorsPair={['#F58529', '#DD2A7B']} onPress={onShare} loading={busy === 'share'} style={{ marginTop: 10 }} />
+          <GradientButton title="Postar no Feed ou em outro app" icon="share-social" variant="ghost" colorsPair={['#F58529', '#DD2A7B']} onPress={() => lembrarDeMarcar(event, onShare)} loading={busy === 'share'} style={{ marginTop: 10 }} />
         </>
       ) : (
-        <GradientButton title="Postar no Instagram" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={onShare} loading={busy === 'share'} style={{ marginTop: 20 }} />
+        <GradientButton title="Postar no Instagram" icon="logo-instagram" colorsPair={['#F58529', '#DD2A7B']} onPress={() => lembrarDeMarcar(event, onShare)} loading={busy === 'share'} style={{ marginTop: 20 }} />
       )}
       <GradientButton title="Salvar imagem na galeria" icon="download" variant="ghost" colorsPair={[accent, accent2]} onPress={onSave} loading={busy === 'save'} style={{ marginTop: 10 }} />
       {workout.event_id ? (

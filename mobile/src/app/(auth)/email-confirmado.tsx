@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthHero } from '@/components/AuthHero';
 import { FadeIn, GradientButton } from '@/components/ui';
@@ -32,6 +33,7 @@ function lerParametros(url: string | null) {
  * o servidor devolve um erro, que é mostrado com o caminho para pedir outro e-mail.
  */
 export default function EmailConfirmed() {
+  const insets = useSafeAreaInsets();
   const url = Linking.useURL();
   const [estado, setEstado] = useState<Estado>('verificando');
   const [erro, setErro] = useState('');
@@ -100,7 +102,7 @@ export default function EmailConfirmed() {
 
   const ok = estado === 'confirmado';
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
       <AuthHero title={ok ? 'E-mail confirmado!' : 'Link inválido'} subtitle={ok ? 'Sua conta no Corre+ está pronta.' : 'Não foi possível confirmar o e-mail.'} />
       <View style={{ paddingHorizontal: 24 }}>
         <FadeIn delay={300}>
