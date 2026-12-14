@@ -780,6 +780,10 @@ function TreinoGuiado() {
               </View>
             ) : null}
             {gps.simulado ? <AvisoGps cor={colors.danger} icon="warning" texto={t('Localização simulada detectada: a distância do GPS não foi considerada.')} /> : null}
+            {/* trecho em velocidade de veículo (acima de 43 km/h): descartado de propósito; avisa para não parecer GPS travado */}
+            {gps.metrosVeiculo >= 300 ? (
+              <AvisoGps cor={colors.warning} icon="car" texto={t('{d} km foram feitos acima de 43 km/h (velocidade de carro, ônibus ou moto) e não contaram. O Corre+ mede só corrida a pé.', { d: formatKm(gps.metrosVeiculo / 1000, 2) })} />
+            ) : null}
             {/* a corrida só entra no histórico e na Evolução quando a pessoa toca em "Salvar corrida" */}
             {podeSalvar ? <AvisoGps cor={colors.cyan} icon="save" texto={t('Toque em "Salvar corrida" para guardar no histórico e na Evolução. Depois você decide se publica.')} /> : null}
             {salvo?.estado === 'salvando' ? <AvisoGps cor={colors.cyan} icon="cloud-upload" texto={t(livre ? 'Salvando a corrida na sua Evolução…' : 'Registrando o treino…')} /> : null}

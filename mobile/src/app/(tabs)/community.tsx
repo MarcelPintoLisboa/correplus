@@ -103,7 +103,8 @@ function CommunityScreen() {
               ) : null}
             </View>
             {p.body ? <Text style={{ color: colors.text, paddingHorizontal: 14, paddingBottom: 10, fontSize: 12, lineHeight: 17 }}>{p.body}</Text> : null}
-            {p.image_url ? <Image source={p.image_url} style={{ width: '100%', aspectRatio: 4 / 5 }} contentFit="cover" transition={250} /> : null}
+            {/* arte do treino (pasta posts/, 9:16) inteira, com o mapa e os números; foto comum: 4:5 */}
+            {p.image_url ? <Image source={p.image_url} style={{ width: '100%', aspectRatio: p.image_url.includes('/posts/') ? 9 / 16 : 4 / 5 }} contentFit="cover" transition={250} /> : null}
             {p.workout_km ? (
               <View style={{ flexDirection: 'row', margin: 14, marginBottom: 0, backgroundColor: alpha(accent, 0.12), borderRadius: radius.md, padding: 12 }}>
                 <Metric label="KM" value={formatKm(p.workout_km, 3)} color={accent} />

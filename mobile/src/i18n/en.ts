@@ -2082,4 +2082,5 @@ export const en: Record<string, string> = {
   'Ainda não': 'Not yet',
   'Posição da foto e do mapa salva ✓': 'Photo and map position saved ✓',
   'Não foi possível salvar a posição. Toque em Salvar de novo.': 'Could not save the position. Tap Save again.',
+  '{d} km foram feitos acima de 43 km/h (velocidade de carro, ônibus ou moto) e não contaram. O Corre+ mede só corrida a pé.': '{d} km were covered above 43 km/h (car, bus or motorbike speed) and did not count. Corre+ only measures running.',
 };

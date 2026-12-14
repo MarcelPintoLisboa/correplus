@@ -15,7 +15,8 @@ import type { PontoTrajeto } from './trajeto';
  *
  * Filtros para a distância ser confiável:
  *  - pontos com precisão pior que 30 m são ignorados;
- *  - saltos acima de 12 m/s (43 km/h) são ignorados (erro de GPS, carro, ônibus);
+ *  - saltos acima de 12 m/s (43 km/h) são ignorados (erro de GPS, carro, ônibus); o que foi andado
+ *    nessa velocidade fica em metrosVeiculo e a tela do fim avisa que não contou;
  *  - deslocamentos menores que o ruído do GPS não somam (parado não acumula km);
  *  - localização simulada (app de GPS falso) não conta e fica marcada.
  */
@@ -47,9 +48,11 @@ export interface EstadoGps {
   paceAtual?: number | null;
   /** quantos pontos o trajeto tem (muda quando o desenho precisa atualizar) */
   pontos: number;
+  /** metros andados acima de 43 km/h (carro, ônibus, moto): não contam na corrida, mas o app avisa */
+  metrosVeiculo: number;
 }
 
-const estado: EstadoGps = { ativo: false, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false, pontos: 0 };
+const estado: EstadoGps = { ativo: false, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false, pontos: 0, metrosVeiculo: 0 };
 let ultimo: Ponto | null = null;
 let rejeitados = 0;
 let assinatura: Location.LocationSubscription | null = null;
@@ -110,6 +113,9 @@ function receber(locs: Location.LocationObject[]) {
     if (d / ((p.t - ultimo.t) / 1000) > VELOCIDADE_MAX) {
       // vários saltos seguidos: o ponto antigo é que estava errado, recomeça dele
       if (++rejeitados >= 5) {
+        // 5 saltos seguidos acima de 43 km/h: deslocamento de veículo, não corrida. Não soma, mas fica registrado
+        // para o aviso no fim (senão parece que o GPS travou)
+        estado.metrosVeiculo += d;
         ultimo = p;
         trajeto.push({ lat: p.lat, lon: p.lon, t: p.t, m: estado.metros, quebra: true });
         rejeitados = 0;
@@ -191,7 +197,7 @@ export async function iniciarGps(segundoPlano: boolean): Promise<EstadoGps['modo
 
 /** Zera distância, percurso, pace e sinal (começo de treino: nada do treino anterior aparece) */
 export function zerarGps() {
-  Object.assign(estado, { ativo: false, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false, pontos: 0 });
+  Object.assign(estado, { ativo: false, pausado: false, modo: null, metros: 0, precisao: null, sinalEm: 0, simulado: false, pontos: 0, metrosVeiculo: 0 });
   trajeto = [];
   ultimo = null;
   rejeitados = 0;

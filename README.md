@@ -98,6 +98,8 @@ O Início não tem atalho de registrar treino: no fim da corrida, um toque em **
 - O GPS mede a distância também com a tela bloqueada e desenha o **percurso** colorido pelo ritmo, sobre um parque ilustrado.
 
 ### 6. Fim do treino: distância automática
+O GPS descarta deslocamentos acima de 43 km/h (carro, ônibus, moto). Se a corrida tiver mais de 300 m nessa velocidade, a tela do fim avisa quantos km não contaram, para não parecer que o GPS travou.
+
 O corredor não digita os km. A distância vem, nesta ordem:
 1. **GPS** medido;
 2. sem GPS, no treino do plano: a **distância planejada**;
@@ -112,7 +114,7 @@ O post é **opcional**: depois de salvar, o app pergunta se quer publicar agora 
 - distância (com 3 casas, em metros, como em todo o app), tempo, pace e o **melhor km**; no topo, o nome da corrida com a **distância da prova** em que a pessoa está inscrita (ex.: "· 10 km"), que também vai na legenda;
 - gráfico de evolução e patrocinadores (opcionais; com o mapa, o gráfico começa desligado).
 
-Daí sai para os Stories, o Feed, a galeria ou o mural da corrida.
+Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do app** vai a **arte inteira** (foto, mapa do percurso, km, tempo, pace, melhor km e patrocinadores), em JPG na pasta `posts/`. O mural mostra essa arte em 9:16, sem cortar.
 
 ### 8. Evolução e histórico
 - **Evolução**: começar a correr dali (o **treino de hoje** da corrida, ou o próximo, e a **corrida livre**; no fim, Concluir ou Postar), totais, gráficos (pace, km acumulado, distância), km por semana e o histórico com dia e horário.

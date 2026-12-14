@@ -207,12 +207,21 @@ export default function WorkoutShare() {
     setBusy('feed');
     // foto trocada agora e ainda subindo: espera para o post sair com ela
     const fotoNova = envioFoto.current ? await envioFoto.current : null;
+    // o mural recebe a ARTE inteira (foto, mapa do percurso, km, tempo, pace, melhor km e patrocinadores),
+    // igual à do Instagram; em JPG para subir rápido. Se a captura falhar, vai a foto.
+    let arte: string | null = null;
+    try {
+      const uri = await captureRef(cardRef, { format: 'jpg', quality: 0.9, result: 'tmpfile', width: 1080, height: 1920 });
+      arte = await uploadImage(uri, 'posts', 'image/jpeg');
+    } catch {
+      arte = null;
+    }
     const { error } = await supabase
       .from('corre_community_posts')
       .insert({
         event_id: workout.event_id,
         body: `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')}${workout.notes ? ` — ${workout.notes}` : ''}`,
-        image_url: fotoNova ?? workout.photo_url,
+        image_url: arte ?? fotoNova ?? workout.photo_url,
         workout_id: workout.id,
       })
       .select('id')
