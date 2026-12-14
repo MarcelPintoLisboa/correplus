@@ -5,8 +5,13 @@ name: Gerar instaladores (APK e IPA)
 #   iOS     → IPA (runner macOS)
 #
 # Dispara sozinho quando a versão do app (mobile/app.json) muda na main: gera tudo e publica a
-# Release "v<versão>" (a tag é criada aqui, não precisa enviar tag). Também dá para rodar pela
-# aba Actions → "Gerar instaladores (APK e IPA)" → Run workflow (Release de teste build-<n>).
+# Release "v<versão>" (a tag é criada aqui, não precisa enviar tag).
+#
+# Completa sozinho: se a Release da versão atual já existe mas saiu sem algum instalador (ex.: o GitHub
+# não entregou o Mac e faltou o IPA), rodar de novo gera SÓ o que falta e acrescenta na mesma Release.
+# Roda também quando este arquivo muda na main, e pela aba Actions → Run workflow:
+#   - sem marcar nada: completa a versão atual (nada a fazer se já estiver completa);
+#   - marcando "teste": gera tudo numa Release de teste build-<n> (pré-lançamento).
 #
 # Roda na main (e não na tag) de propósito: o cache do GitHub só é compartilhado a partir da
 # branch principal. Assim a compilação nativa (ccache) e o Gradle reaproveitam a versão anterior.
@@ -16,9 +21,14 @@ name: Gerar instaladores (APK e IPA)
 #   iOS:     secrets IOS_*     → IPA assinado (ad-hoc); sem eles → IPA sem assinatura (Sideloadly/AltStore)
 on:
   workflow_dispatch:
+    inputs:
+      teste:
+        description: "Gerar tudo numa Release de teste build-<n> (sem marcar: completa a versão atual)"
+        type: boolean
+        default: false
   push:
     branches: [main]
-    paths: ['mobile/app.json']
+    paths: ['mobile/app.json', '.github/workflows/build-apps.yml', '.github/workflows/ios.yml']
 
 concurrency:
   group: build-${{ github.ref }}
@@ -26,31 +36,54 @@ concurrency:
 
 jobs:
   # ================================================================== VERSÃO
-  # Só gera quando a versão é nova (a tag v<versão> ainda não existe) ou quando rodado à mão
+  # Decide o que gerar:
+  #   versão nova (tag v<versão> ainda não existe) ou "teste" → tudo
+  #   versão que já saiu → só os instaladores que faltam na Release (APK, IPA ou .exe); se não falta nada, nada
   versao:
     name: Versão
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       v: ${{ steps.v.outputs.v }}
       gerar: ${{ steps.v.outputs.gerar }}
+      android: ${{ steps.v.outputs.android }}
+      ios: ${{ steps.v.outputs.ios }}
+      desktop: ${{ steps.v.outputs.desktop }}
+      teste: ${{ steps.v.outputs.teste }}
     steps:
       - uses: actions/checkout@v4
       - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTE: ${{ inputs.teste && 'true' || 'false' }}
         run: |
           V=$(node -p "require('./mobile/app.json').expo.version")
           echo "v=$V" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ -z "$(git ls-remote --tags origin "refs/tags/v$V")" ]; then
-            echo "gerar=true" >> "$GITHUB_OUTPUT"
+          echo "teste=$TESTE" >> "$GITHUB_OUTPUT"
+          tudo() { for x in android ios desktop; do echo "$x=true" >> "$GITHUB_OUTPUT"; done; echo "gerar=true" >> "$GITHUB_OUTPUT"; }
+          if [ "$TESTE" = "true" ]; then
+            echo "Release de teste: gera tudo."; tudo; exit 0
+          fi
+          if [ -z "$(git ls-remote --tags origin "refs/tags/v$V")" ]; then
+            echo "Versão nova v$V: gera tudo."; tudo; exit 0
+          fi
+          # a versão já saiu: gera só o que falta na Release
+          ASSETS=$(gh release view "v$V" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null || true)
+          falta() { if echo "$ASSETS" | grep -q "\.$1$"; then echo false; else echo true; fi; }
+          A=$(falta apk); I=$(falta ipa); D=$(falta exe)
+          echo "android=$A" >> "$GITHUB_OUTPUT"; echo "ios=$I" >> "$GITHUB_OUTPUT"; echo "desktop=$D" >> "$GITHUB_OUTPUT"
+          if [ "$A$I$D" = "falsefalsefalse" ]; then
+            echo "A Release v$V já tem APK, IPA e .exe: nada a gerar."; echo "gerar=false" >> "$GITHUB_OUTPUT"
           else
-            echo "A tag v$V já existe: nada a gerar."
-            echo "gerar=false" >> "$GITHUB_OUTPUT"
+            echo "Completando a Release v$V: android=$A ios=$I desktop=$D"; echo "gerar=true" >> "$GITHUB_OUTPUT"
           fi
 
   # ================================================================== ANDROID
   android:
     name: Android (APK)
     needs: versao
-    if: needs.versao.outputs.gerar == 'true'
+    if: needs.versao.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -157,18 +190,18 @@ jobs:
   # Os passos ficam em ios.yml. Se o GitHub não entregar o Mac (ou outra falha), tenta de novo até 2 vezes.
   # "Mac não entregue" ("job was not acquired by Runner") termina como CANCELADO, não como falha:
   # por isso as novas tentativas olham "não deu certo" (!= 'success'), e não só 'failure'.
-  # Se mesmo assim faltar o IPA: Actions → "iOS: completar a Release" → Run workflow (só o iPhone, sem versão nova).
+  # Se mesmo assim faltar o IPA: Actions → este workflow → Run workflow (sem marcar nada) gera só o IPA.
   ios:
     name: iOS (IPA)
     needs: versao
-    if: needs.versao.outputs.gerar == 'true'
+    if: needs.versao.outputs.ios == 'true'
     uses: ./.github/workflows/ios.yml
     secrets: inherit
 
   ios_nova_tentativa:
     name: iOS (IPA) - nova tentativa
     needs: [versao, ios]
-    if: ${{ !cancelled() && needs.versao.outputs.gerar == 'true' && needs.ios.result != 'success' }}
+    if: ${{ !cancelled() && needs.versao.outputs.ios == 'true' && needs.ios.result != 'success' }}
     uses: ./.github/workflows/ios.yml
     with:
       # outra fila de Macs (Intel, mesmo Xcode 26.6): se faltou Mac ARM na 1ª, esta não depende dele
@@ -178,7 +211,7 @@ jobs:
   ios_terceira_tentativa:
     name: iOS (IPA) - terceira tentativa
     needs: [versao, ios, ios_nova_tentativa]
-    if: ${{ !cancelled() && needs.versao.outputs.gerar == 'true' && needs.ios.result != 'success' && needs.ios_nova_tentativa.result != 'success' }}
+    if: ${{ !cancelled() && needs.versao.outputs.ios == 'true' && needs.ios.result != 'success' && needs.ios_nova_tentativa.result != 'success' }}
     uses: ./.github/workflows/ios.yml
     with:
       # de volta à fila ARM: alguns minutos depois costuma ter Mac livre
@@ -190,7 +223,7 @@ jobs:
   desktop:
     name: Desktop (Windows)
     needs: versao
-    if: needs.versao.outputs.gerar == 'true'
+    if: needs.versao.outputs.desktop == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
@@ -268,7 +301,7 @@ jobs:
         env:
           VERSAO: ${{ needs.versao.outputs.v }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+          if [[ "${{ needs.versao.outputs.teste }}" != true ]]; then
             echo "tag=v$VERSAO" >> "$GITHUB_OUTPUT"
             echo "name=Corre+ v$VERSAO" >> "$GITHUB_OUTPUT"
             echo "prerelease=false" >> "$GITHUB_OUTPUT"

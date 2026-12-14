@@ -1,5 +1,5 @@
 # Compila o IPA do iOS. Chamado pelo build-apps.yml até 3 vezes (as outras só rodam se a anterior não der certo)
-# e pelo ios-completar.yml (só o iPhone, para pôr o IPA numa Release que saiu sem ele)
+# (e sozinho, quando a Release da versão saiu sem o IPA: o build-apps.yml gera só o que falta)
 # (em 12/2026 o GitHub às vezes não entrega o Mac: "job was not acquired by Runner").
 name: iOS (IPA)
 
