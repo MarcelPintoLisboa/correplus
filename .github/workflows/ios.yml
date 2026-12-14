@@ -4,13 +4,19 @@ name: iOS (IPA)
 
 on:
   workflow_call:
+    inputs:
+      runner:
+        description: Imagem do Mac (as duas têm o Xcode 26.6)
+        type: string
+        default: macos-26
 
 jobs:
   ipa:
     name: Compilar IPA
     # macos-26 (Xcode 26.6): o Expo 58 nao compila no Xcode <= 26.3 da macos-15 (erro Swift "sending ... risks causing data races").
     # Nome fixo em vez de macos-latest, que em 12/2026 o GitHub nao entregou duas vezes ("job was not acquired by Runner")
-    runs-on: macos-26
+    # 1ª tentativa: macos-26 (Apple Silicon); nova tentativa: macos-26-intel (outra fila de máquinas do GitHub)
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 120
     env:
       P12_B64: ${{ secrets.IOS_P12_BASE64 }}

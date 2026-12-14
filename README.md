@@ -365,7 +365,7 @@ Em PowerShell, converta para base64 com `[Convert]::ToBase64String([IO.File]::Re
 ### iPhone (compilado no macOS do GitHub, sem EAS)
 No fim da execução, baixe o IPA em **Artifacts → ios-ipa**.
 
-Os passos do iOS ficam em `.github/workflows/ios.yml` e rodam na imagem **`macos-26`** (Xcode 26.6; o Xcode até 26.3 da `macos-15` não compila o Expo 58). Se o iOS falhar, por exemplo quando o GitHub não entrega o Mac ("job was not acquired by Runner"), o job **iOS (IPA) - nova tentativa** roda sozinho uma vez, e a Release publica o IPA de qualquer uma das duas.
+Os passos do iOS ficam em `.github/workflows/ios.yml` e rodam na imagem **`macos-26`** (Xcode 26.6; o Xcode até 26.3 da `macos-15` não compila o Expo 58). Se o iOS falhar, por exemplo quando o GitHub não entrega o Mac ("job was not acquired by Runner"), o job **iOS (IPA) - nova tentativa** roda sozinho uma vez na **`macos-26-intel`** (Mac Intel com o mesmo Xcode 26.6, outra fila de máquinas do GitHub), e a Release publica o IPA de qualquer uma das duas.
 
 **Sem certificados (padrão, grátis).** O workflow gera um IPA **sem assinatura**, que você instala com seu Apple ID comum:
 1. Instale o [Sideloadly](https://sideloadly.io) no PC (Windows ou Mac) e o iTunes ou os drivers da Apple.

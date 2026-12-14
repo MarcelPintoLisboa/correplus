@@ -167,6 +167,9 @@ jobs:
     needs: [versao, ios]
     if: ${{ !cancelled() && needs.versao.outputs.gerar == 'true' && needs.ios.result == 'failure' }}
     uses: ./.github/workflows/ios.yml
+    with:
+      # outra fila de Macs (Intel, mesmo Xcode 26.6): se faltou Mac ARM na 1ª, esta não depende dele
+      runner: macos-26-intel
     secrets: inherit
 
   # ================================================================== DESKTOP
