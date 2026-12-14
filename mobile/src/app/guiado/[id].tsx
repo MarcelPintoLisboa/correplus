@@ -16,6 +16,7 @@ import { useTraining } from '@/hooks/useTraining';
 import { useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { isEn, t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
+import { ehDiaDaProva } from '@/lib/rankingProva';
 import { desligarSondaPrecisao, type EstadoGps, gpsEstavel, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, ligarSondaPrecisao, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
 import { avisarFimBloqueio, esconderControleBloqueio, esconderFimBloqueio, mostrarControleBloqueio, ouvirControleBloqueio, prepararControleBloqueio } from '@/lib/controleBloqueio';
@@ -107,14 +108,25 @@ function TreinoGuiado() {
   const paceHabitual = useMemo(() => calcularPaceHabitual(workouts), [workouts]);
   // corrida livre (fora do plano): sem etapas, corre até encerrar; mede tudo igual ao treino do plano
   const livre = id === LIVRE;
-  // "Correr a prova" (dia da prova): corrida livre salva como prova; o tempo entra no Ranking da prova (0051)
-  const prova = livre && provaParam === '1' && !!active?.event_id;
+  // "Correr a prova" (só no dia da prova): mede a distância em que a pessoa está inscrita, termina sozinha
+  // ao completar os km e salva como prova; o tempo entra no Ranking da prova (0051)
+  const prova = livre && provaParam === '1' && !!active?.event_id && !!event && ehDiaDaProva(event.event_date);
+  const distProva = prova ? (active?.distance ?? null) : null;
+  const kmProva = distProva?.distance_km ? Number(distProva.distance_km) : null;
   const nomeLivre = prova ? t('Prova: {n}', { n: event?.name ?? '' }) : t('Corrida livre');
   const sessaoLivre = useMemo(() => (livre ? criarSessaoLivre() : null), [livre]);
   const s = sessaoLivre ?? scheduled.find((x) => x.id === id);
   const blocos = useMemo<Bloco[]>(
-    () => (livre ? [{ kind: 'run', titulo: t('Corra no seu ritmo'), segundos: 6 * 3600, estimado: false }] : s ? montarBlocos(s) : []),
-    [s?.id, livre], // eslint-disable-line react-hooks/exhaustive-deps
+    () =>
+      prova && kmProva
+        ? // a prova: uma etapa com os km da distância inscrita; com GPS, termina ao completar os km
+          [{ kind: 'run', titulo: t('Prova de {d}', { d: distProva?.label ?? '' }), segundos: 6 * 3600, estimado: false, distancia_km: kmProva }]
+        : livre
+          ? [{ kind: 'run', titulo: t('Corra no seu ritmo'), segundos: 6 * 3600, estimado: false }]
+          : s
+            ? montarBlocos(s)
+            : [],
+    [s?.id, livre, prova, kmProva], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const total = blocos.reduce((a, b) => a + b.segundos, 0);
   const temDistancia = blocos.some((b) => b.distancia_km);
@@ -277,7 +289,7 @@ function TreinoGuiado() {
             falar(texto());
           }
         };
-        if (livre) {
+        if (livre && !(prova && kmProva)) {
           // corrida livre: sem etapas; a voz diz a distância a cada N metros (o km fecha com o tempo do último km)
           const passo = avisoRef.current;
           if (passo > 0 && g.modo && !g.simulado) {
@@ -301,7 +313,7 @@ function TreinoGuiado() {
           aviso('10s', b.segundos >= 40 && resta <= 10 && resta > 7, () => (prox ? t('Em 10 segundos: {p}.', { p: falaProximo(prox, comGps()) }) : t('Últimos 10 segundos!')));
         }
         // treino do plano (10 min ou mais): incentivo na metade, nos 3/4 e na reta final do treino inteiro
-        if (!livre && total >= 600) {
+        if ((!livre || (prova && kmProva)) && total >= 600) {
           const fracao = porDistancia(b, g, dentro) ? (g.metros - st.inicioMetros) / (b.distancia_km! * 1000) : dentro / b.segundos;
           const feitoGeral = blocos.slice(0, st.idx).reduce((a, x) => a + x.segundos, 0) + b.segundos * Math.min(1, Math.max(0, fracao));
           let marco = 0;
@@ -325,6 +337,8 @@ function TreinoGuiado() {
                   ' ' + t('Pace médio {p}.', { p: falaTempo(e / (g.metros / 1000)) })
               : t('Quilômetro {n}. Último quilômetro em {t}.', { n: km, t: falaTempo(ultimoKm) }),
           );
+          // na prova: quanto falta para completar a distância
+          if (prova && kmProva && kmProva * 1000 - g.metros >= 500) falar(t('Faltam {d}.', { d: falaMetros(Math.round(kmProva * 1000 - g.metros)) }));
           st.km = km;
           st.kmEm = e;
           avisarBloqueio(false);
@@ -730,7 +744,7 @@ function TreinoGuiado() {
               </View>
             ) : null}
             {/* corrida livre com GPS: de quantos em quantos metros a voz avisa a distância */}
-            {livre && usarGps && Platform.OS !== 'web' ? (
+            {livre && !(prova && kmProva) && usarGps && Platform.OS !== 'web' ? (
               <View style={{ backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 14 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Ionicons name="megaphone" size={20} color={avisoM ? accent : colors.textMuted} />
@@ -757,7 +771,17 @@ function TreinoGuiado() {
                 </View>
               </View>
             ) : null}
-            {livre ? (
+            {prova && kmProva ? (
+              <View style={{ flexDirection: 'row', gap: 12, backgroundColor: alpha(accent, 0.1), borderRadius: radius.lg, borderWidth: 1.5, borderColor: alpha(accent, 0.6), padding: 14 }}>
+                <Ionicons name="flag" size={26} color={accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontWeight: '900', fontSize: 12 }}>{t('Prova de {d} ({km} km)', { d: distProva?.label ?? '', km: formatKm(kmProva, 1) })}</Text>
+                  <Muted style={{ fontSize: 11, marginTop: 4 }}>
+                    {t('A distância em que você está inscrito. Com o GPS, a corrida termina sozinha ao completar os km, e o tempo vai para o Ranking da prova.')}
+                  </Muted>
+                </View>
+              </View>
+            ) : livre ? (
               <View style={{ flexDirection: 'row', gap: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 14 }}>
                 <Ionicons name="infinite" size={26} color={accent} />
                 <View style={{ flex: 1 }}>

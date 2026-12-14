@@ -38,7 +38,7 @@ flowchart TD
   H -- sim --> M[Treino de hoje]
   K --> M
   E --> N[Corrida livre<br/>fora do plano]
-  E -- dia da prova --> PR[Hoje é dia de prova!<br/>Correr a prova]
+  E -- só no dia da prova --> PR[Hoje é dia de prova!<br/>Correr a prova · km da inscrição]
   PR --> O
   R -- prova no dia --> RK[Ranking da prova<br/>um por distância · tempo oficial]
   RK -- admin --> RK2[Publicar no mural · e-mail a todos · WhatsApp]
@@ -69,7 +69,7 @@ flowchart LR
   P -- Encerrar --> F
   F --> G[Salvar corrida]
   G --> H[Registro da corrida<br/>foto · indicadores · patrocinadores · mapa]
-  G -- Correr a prova --> RK[Tempo entra no<br/>Ranking da prova]
+  G -- Correr a prova<br/>termina ao completar os km --> RK[Tempo entra no<br/>Ranking da prova]
   H --> Y[Sentiu desconforto?<br/>Não, estou bem ou Sim, senti]
   Y -- Sim, senti --> Z[Tela O que você sentiu?<br/>onde · intensidade · descrição · telefone]
   F -- Sair sem salvar --> X[Descarta, com confirmação]
@@ -186,7 +186,7 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do
 ### 9. Mural, corrida e perfil
 - **Mural**: posts, curtidas e comentários só entre os corredores da mesma corrida; ranking de postagens. Abre com as 20 publicações mais recentes; no fim da lista, **Ver mais publicações** traz mais 20. Curtir muda o coração na hora, sem recarregar o mural.
 - **Corrida**: dados do evento, percurso, dicas, patrocinadores e **Ranking da prova**.
-- **Dia da prova**: no dia, o Início e a aba Corrida mostram o cartão **Hoje é dia de prova!**. **Correr a prova** abre a corrida com GPS e voz (no topo: "PROVA · O TEMPO VAI PARA O RANKING"); ao salvar, o treino fica marcado como prova e o tempo entra sozinho no **Ranking da prova**. Marcar **Foi uma prova oficial?** num treino feito no dia da prova também leva o tempo ao ranking. Por 30 dias depois da prova o cartão vira **Resultado da prova**, com o atalho **Ver o Ranking da prova**.
+- **Dia da prova**: só no dia da prova (antes disso não aparece), o Início e a aba Corrida mostram o cartão **Hoje é dia de prova!**. **Correr a prova** abre a corrida com GPS e voz já com **a distância em que a pessoa está inscrita** (ex.: **Prova de 10K (10 km)**): a tela mostra quanto falta, a voz avisa a cada km o pace e quanto falta, e com o GPS a corrida **termina sozinha ao completar os km** (se o GPS medir um pouco menos que o percurso, toque em **Encerrar** na chegada). Ao salvar, o treino fica marcado como prova e o tempo entra sozinho no **Ranking da prova**. Marcar **Foi uma prova oficial?** num treino feito no dia da prova também leva o tempo ao ranking. Por 30 dias depois da prova o cartão vira **Resultado da prova**, com o atalho **Ver o Ranking da prova**.
 - **Ranking da prova** (aba Corrida → **Ranking da prova**): **um ranking para cada distância** da corrida (botões com o nome da distância e quantos correram), em ordem de quem chegou primeiro (menor tempo), com posição, foto, nome, pace e tempo; o tempo medido pelo app leva a marca **GPS**. No cartão de cima, o corredor vê **Seu tempo**, a posição ("3 de 40") e o botão de compartilhar a própria posição. **Informar meu tempo oficial** (do dia da prova em diante): escolhe a distância, digita o tempo do chip (ex.: 1:52:30) e toca em **Salvar tempo**; o tempo oficial vale mais que o do GPS e não é trocado por ele. Antes do dia, a tela avisa que **O ranking abre no dia da prova**.
 - **Perfil**: dados, idioma, tema, outra corrida e **Excluir minha conta** (com dupla confirmação; função `corre_excluir_minha_conta`).
 - **Foto do perfil**: no Perfil, toque na foto (selo de câmera) ou em **Colocar foto** / **Trocar foto**. Escolha **Tirar foto agora** ou **Escolher da galeria**, recorte em quadrado e pronto: a foto aparece no Início, no mural e no ranking. **Remover foto** (com confirmação) volta às iniciais. Se a foto não carregar (ex.: link antigo), aparecem as iniciais no lugar.
