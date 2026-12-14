@@ -179,6 +179,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 - **Stories, o mural da corrida** (`app/(tabs)/community.tsx`):
   - só quem está na mesma corrida vê;
   - os corredores publicam fotos, treinos e o acumulado, curtem e comentam.
+  - carrega 20 publicações por vez (**Ver mais publicações** traz mais 20) e só as curtidas e os comentários desses posts; curtir atualiza na hora, sem recarregar o mural.
 - **Ranking** (`app/ranking.tsx`, `components/PostRanking.tsx`):
   - posição pela quantidade de **treinos postados**, no Instagram ou no mural;
   - a função no banco é `corre_ranking_postagens`;

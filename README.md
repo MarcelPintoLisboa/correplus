@@ -179,7 +179,7 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do
 - **Acumulado** (`/acumulado`): totais por período com arte para publicar.
 
 ### 9. Mural, corrida e perfil
-- **Mural**: posts, curtidas e comentários só entre os corredores da mesma corrida; ranking de postagens.
+- **Mural**: posts, curtidas e comentários só entre os corredores da mesma corrida; ranking de postagens. Abre com as 20 publicações mais recentes; no fim da lista, **Ver mais publicações** traz mais 20. Curtir muda o coração na hora, sem recarregar o mural.
 - **Corrida**: dados do evento, percurso, dicas e patrocinadores.
 - **Perfil**: dados, idioma, tema, outra corrida e **Excluir minha conta** (com dupla confirmação; função `corre_excluir_minha_conta`).
 - **Foto do perfil**: no Perfil, toque na foto (selo de câmera) ou em **Colocar foto** / **Trocar foto**. Escolha **Tirar foto agora** ou **Escolher da galeria**, recorte em quadrado e pronto: a foto aparece no Início, no mural e no ranking. **Remover foto** (com confirmação) volta às iniciais. Se a foto não carregar (ex.: link antigo), aparecem as iniciais no lugar.
@@ -281,8 +281,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 
 43. Cole `supabase/migrations/20261214000048_corre_responder_desconforto.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_responder_desconforto`, que grava ou troca a resposta de **Como você terminou o treino?** do próprio treino (enquanto não foi resolvida). Passar de "não" para "sim" faz o relato aparecer como novo na tela Desconfortos.
 44. Cole `supabase/migrations/20261214000049_corre_desconforto_telefone.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_desconfortos.telefone` e troca `corre_responder_desconforto` por uma versão com `p_telefone`: o telefone para contato informado na tela **O que você sentiu?** fica no relato e, se o cadastro não tinha telefone, vai para `corre_usuarios.phone`.
+45. Cole `supabase/migrations/20261214000050_corre_desempenho.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Desempenho para muitos corredores ao mesmo tempo: cria os índices que faltavam (plano por pessoa, comentários por corrida, treino por sessão e outras chaves) e troca, nas regras de acesso das tabelas `corre_*`, `auth.uid()`, `corre_is_active()`, `corre_is_admin()` e `corre_is_admin_geral()` por `(select ...)`, que o banco calcula uma vez por consulta em vez de uma vez por linha. Quem pode o quê não muda. Pode rodar de novo.
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0049 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0050 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -334,7 +335,7 @@ flowchart LR
 ```
 
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
-2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0049). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
+2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0050). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
 4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
 5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**

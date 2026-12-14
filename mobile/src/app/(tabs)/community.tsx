@@ -17,27 +17,38 @@ import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius, onColor } from '@/theme';
 import { t } from '@/i18n';
 
+const POR_PAGINA = 20;
+
 /** Mural interno da corrida: só os corredores associados à MESMA corrida veem, publicam fotos/treinos e comentam */
 function CommunityScreen() {
   const { session, isAdmin } = useAuth();
   const { event, accent } = useActiveEvent();
   const uid = session?.user.id;
+  // o mural carrega de POR_PAGINA em POR_PAGINA ("Ver mais publicações"), e só as curtidas e os comentários dos posts na tela
+  const [limite, setLimite] = useState(POR_PAGINA);
 
   const q = useAsync(async () => {
     if (!event) return null;
-    const [posts, likes, lastWorkout, comments] = await Promise.all([
-      supabase.from('corre_community_posts').select('*').eq('event_id', event.id).order('created_at', { ascending: false }).limit(100).then(unwrap),
-      supabase.from('corre_community_likes').select('post_id,user_id').then(unwrap),
+    const [lista, lastWorkout] = await Promise.all([
+      supabase.from('corre_community_posts').select('*').eq('event_id', event.id).order('created_at', { ascending: false }).limit(limite + 1).then(unwrap),
       supabase.from('corre_workouts').select('*').eq('user_id', uid!).eq('event_id', event.id).order('performed_at', { ascending: false }).limit(1).then(unwrap),
-      supabase
-        .from('corre_community_comments')
-        .select('*')
-        .eq('event_id', event.id)
-        .order('created_at', { ascending: true })
-        .then((r) => (r.error ? [] : (r.data as CommunityComment[]))),
     ]);
-    return { posts: posts as CommunityPost[], likes: likes as { post_id: string; user_id: string }[], lastWorkout: (lastWorkout as Workout[])[0] ?? null, comments };
-  }, [event?.id]);
+    const todos = lista as CommunityPost[];
+    const posts = todos.slice(0, limite);
+    const ids = posts.map((p) => p.id);
+    const [likes, comments] = ids.length
+      ? await Promise.all([
+          supabase.from('corre_community_likes').select('post_id,user_id').in('post_id', ids).then(unwrap),
+          supabase
+            .from('corre_community_comments')
+            .select('*')
+            .in('post_id', ids)
+            .order('created_at', { ascending: true })
+            .then((r) => (r.error ? [] : (r.data as CommunityComment[]))),
+        ])
+      : [[], [] as CommunityComment[]];
+    return { posts, temMais: todos.length > limite, likes: likes as { post_id: string; user_id: string }[], lastWorkout: (lastWorkout as Workout[])[0] ?? null, comments };
+  }, [event?.id, limite]);
 
   const { reload } = q;
   useFocusEffect(
@@ -56,13 +67,18 @@ function CommunityScreen() {
     );
   }
   if (q.loading || !q.data) return <Loading />;
-  const { posts, likes, lastWorkout, comments } = q.data;
+  const { posts, temMais, likes, lastWorkout, comments } = q.data;
 
+  // curtir muda na hora na tela e só grava; não recarrega o mural inteiro
   async function toggleLike(p: CommunityPost) {
+    if (!uid || !q.data) return;
     const liked = likes.some((l) => l.post_id === p.id && l.user_id === uid);
-    if (liked) await supabase.from('corre_community_likes').delete().eq('post_id', p.id).eq('user_id', uid!);
-    else await supabase.from('corre_community_likes').insert({ post_id: p.id, user_id: uid });
-    q.reload();
+    const antes = q.data;
+    q.setData({ ...antes, likes: liked ? antes.likes.filter((l) => !(l.post_id === p.id && l.user_id === uid)) : [...antes.likes, { post_id: p.id, user_id: uid }] });
+    const { error } = liked
+      ? await supabase.from('corre_community_likes').delete().eq('post_id', p.id).eq('user_id', uid)
+      : await supabase.from('corre_community_likes').insert({ post_id: p.id, user_id: uid });
+    if (error) q.setData(antes);
   }
 
   function remove(p: CommunityPost) {
@@ -129,6 +145,12 @@ function CommunityScreen() {
           </Card>
         );
       })}
+      {temMais ? (
+        <Pressable onPress={() => setLimite(limite + POR_PAGINA)} style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 18, marginVertical: 8, borderRadius: radius.pill, borderWidth: 1.5, borderColor: accent }}>
+          {posts.length < limite ? <ActivityIndicator size="small" color={accent} /> : <Ionicons name="chevron-down" size={16} color={accent} />}
+          <Text style={{ color: accent, fontWeight: '800' }}>{t('Ver mais publicações')}</Text>
+        </Pressable>
+      ) : null}
     </Screen>
   );
 }

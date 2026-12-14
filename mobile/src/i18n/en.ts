@@ -2411,6 +2411,7 @@ export const en: Record<string, string> = {
   'Nada por aqui': "Nothing here",
   '{titulo} · {km} km · {data}': "{titulo} · {km} km · {data}",
   'Relatado em {d}': 'Reported on {d}',
+  'Ver mais publicações': 'See more posts',
   'Corrida:': 'Race:',
   'Treino:': 'Workout:',
   'Telefone:': 'Phone:',
