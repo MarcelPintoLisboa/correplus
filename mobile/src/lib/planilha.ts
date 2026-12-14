@@ -22,10 +22,10 @@ const CABECALHOS: Record<Coluna, string[]> = {
   telefone: ['telefone', 'celular', 'whatsapp', 'whats', 'fone', 'phone', 'tel'],
   instagram: ['instagram', 'insta', '@'],
   corrida: ['corrida', 'evento', 'prova', 'race', 'nome da corrida'],
-  distancia: ['distancia', 'modalidade', 'percurso', 'km', 'distance'],
+  distancia: ['km', 'kms', 'quilometragem', 'distancia', 'distancia (km)', 'modalidade', 'percurso', 'distance'],
 };
 
-/** obrigatórias: nome, e-mail e corrida (a corrida também pode vir da tela); telefone, Instagram e distância são opcionais */
+/** obrigatórias: nome, e-mail e corrida (a corrida também pode vir da tela); telefone, Instagram e KM são opcionais */
 export const OBRIGATORIAS: Coluna[] = ['nome', 'email', 'corrida'];
 
 const RE_EMAIL = /^\S+@\S+\.\S+$/;
@@ -126,6 +126,26 @@ export function acharCorrida<T extends CorridaRef>(texto: string, corridas: T[])
   return parecidas.length === 1 ? parecidas[0] : null;
 }
 
+/** km da planilha ("10", "10K", "21,1 km") → número */
+export function lerKm(texto: string): number | null {
+  const n = parseFloat(texto.replace(',', '.').replace(/[^\d.]/g, ''));
+  return Number.isFinite(n) && n > 0 && n <= 500 ? Math.round(n * 1000) / 1000 : null;
+}
+
+/** mesma distância: diferença pequena, e a meia/maratona com o arredondamento de sempre (21 = 21,1; 42 = 42,2) */
+export const mesmoKm = (a: number, b: number) =>
+  Math.abs(a - b) < 0.15 || (Math.min(a, b) >= 21 && Math.max(a, b) < 22) || (Math.min(a, b) >= 42 && Math.max(a, b) < 43);
+
+/** rótulo da distância que a importação cria quando a corrida ainda não tem esses km */
+export const rotuloKm = (km: number) => (km >= 21 && km < 22 ? '21K' : km >= 42 && km < 43 ? '42K' : `${String(km).replace('.', ',')}K`);
+
+/** KM da planilha que a corrida ainda não tem (a importação cria essa distância); null se não tem km ou se já existe */
+export function kmNovo(texto: string, distancias: DistanciaRef[]): number | null {
+  const km = lerKm(texto);
+  if (!km) return null;
+  return distancias.some((d) => mesmoKm(Number(d.distance_km), km)) ? null : km;
+}
+
 /** distância da planilha → só uma das distâncias cadastradas NESTA corrida (pelo nome ou pelos km) */
 export function acharDistancia<T extends DistanciaRef>(texto: string, distancias: T[]): T | null {
   if (distancias.length === 1 && !texto.trim()) return distancias[0];
@@ -133,11 +153,11 @@ export function acharDistancia<T extends DistanciaRef>(texto: string, distancias
   if (!n) return null;
   const porNome = distancias.find((d) => normalizar(d.label) === n);
   if (porNome) return porNome;
-  const km = parseFloat(n.replace(',', '.').replace(/[^\d.]/g, ''));
+  const km = lerKm(n);
   if (!km) return null;
-  const porKm = distancias.filter((d) => Math.abs(Number(d.distance_km) - km) < 0.15 || (km >= 21 && km < 22 && Math.abs(Number(d.distance_km) - km) < 0.3));
+  const porKm = distancias.filter((d) => mesmoKm(Number(d.distance_km), km));
   return porKm.length === 1 ? porKm[0] : null;
 }
 
 /** modelo para baixar/copiar: o cabeçalho e uma linha de exemplo */
-export const MODELO_CSV = 'Nome;E-mail;Telefone;Instagram;Corrida;Distância\nMaria da Silva;maria@email.com;(11) 99999-8888;@mariacorre;Nome da corrida;10K\n';
+export const MODELO_CSV = 'Nome;E-mail;Telefone;Instagram;Corrida;KM\nMaria da Silva;maria@email.com;(11) 99999-8888;@mariacorre;Nome da corrida;10\n';

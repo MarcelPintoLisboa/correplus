@@ -11,7 +11,7 @@ import { BackHeader } from '@/components/Header';
 import { Badge, Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { gerarModeloXlsx } from '@/lib/modeloXlsx';
-import { acharCorrida, acharDistancia, lerTexto, mapearColunas, MODELO_CSV, type Coluna } from '@/lib/planilha';
+import { acharCorrida, acharDistancia, kmNovo, lerTexto, mapearColunas, MODELO_CSV, rotuloKm, type Coluna } from '@/lib/planilha';
 import { supabase, unwrap } from '@/lib/supabase';
 import type { EventDistance } from '@/lib/types';
 import { useAuth } from '@/providers/AuthProvider';
@@ -37,6 +37,8 @@ interface Linha {
   /** escolhas feitas na tela (corrigem o que a planilha não casou) */
   eventId: string | null;
   distanceId: string | null;
+  /** KM da planilha que a corrida ainda não tem: a importação cria a distância */
+  kmNovo: number | null;
 }
 
 interface Resultado {
@@ -46,6 +48,7 @@ interface Resultado {
   enviado: boolean;
   senha?: string;
   erro?: string;
+  distancia_criada?: string;
 }
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
@@ -120,6 +123,7 @@ export default function ImportarCorredoresScreen() {
         const corrida = corridaTexto ? acharCorrida(corridaTexto, corridas) : corridas.find((c) => c.id === corridaPadrao) ?? null;
         const distanciaTexto = val(l, 'distancia');
         const distancia = corrida ? acharDistancia(distanciaTexto, distanciasDe(corrida.id)) : null;
+        const novo = corrida && !distancia ? kmNovo(distanciaTexto, distanciasDe(corrida.id)) : null;
         return {
           chave: `${i}`,
           nome: val(l, 'nome'),
@@ -130,10 +134,11 @@ export default function ImportarCorredoresScreen() {
           distanciaTexto,
           eventId: corrida?.id ?? null,
           distanceId: distancia?.id ?? null,
+          kmNovo: novo,
         };
       })
       .filter((l) => l.email || l.nome);
-    if (!prontas.length) return Alert.alert(t('Planilha vazia'), t('Não achei nenhum corredor. Confira se a planilha tem as colunas Nome, E-mail e Corrida (Telefone, Instagram e Distância são opcionais).'));
+    if (!prontas.length) return Alert.alert(t('Planilha vazia'), t('Não achei nenhum corredor. Confira se a planilha tem as colunas Nome, E-mail e Corrida (Telefone, Instagram e KM são opcionais).'));
     setResultados(null);
     setLinhas(prontas);
   }
@@ -167,6 +172,13 @@ export default function ImportarCorredoresScreen() {
     }
   }
 
+  /** corrida escolhida na conferência: casa a distância de novo (ou marca o KM para criar) */
+  function escolherCorrida(l: Linha, eventId: string) {
+    const ds = distanciasDe(eventId);
+    const d = acharDistancia(l.distanciaTexto, ds);
+    mudar(l.chave, { eventId, distanceId: d?.id ?? null, kmNovo: d ? null : kmNovo(l.distanciaTexto, ds) });
+  }
+
   function mudar(chave: string, patch: Partial<Linha>) {
     setLinhas((ls) => (ls ?? []).map((l) => (l.chave === chave ? { ...l, ...patch } : l)));
   }
@@ -183,7 +195,7 @@ export default function ImportarCorredoresScreen() {
         ? l.corridaTexto
           ? 'Corrida não encontrada: escolha abaixo'
           : 'Escolha a corrida'
-        : ds.length && !l.distanceId
+        : ds.length && !l.distanceId && !l.kmNovo
           ? 'Escolha a distância desta corrida'
           : vistos.has(chaveDup)
             ? 'Repetido na planilha'
@@ -202,7 +214,7 @@ export default function ImportarCorredoresScreen() {
       setImportando(t('Importando {n} de {total}…', { n: Math.min(i + LOTE, validas.length), total: validas.length }));
       const { data, error } = await supabase.functions.invoke('st-boas-vindas', {
         body: {
-          corredores: lote.map((l) => ({ event_id: l.eventId, email: l.email, nome: l.nome, telefone: l.telefone, instagram: l.instagram, distance_id: l.distanceId })),
+          corredores: lote.map((l) => ({ event_id: l.eventId, email: l.email, nome: l.nome, telefone: l.telefone, instagram: l.instagram, distance_id: l.distanceId, km: l.distanceId ? null : l.kmNovo })),
         },
       });
       if (error) {
@@ -213,6 +225,8 @@ export default function ImportarCorredoresScreen() {
     setImportando('');
     setResultados(todos);
     setLinhas(null);
+    // distâncias criadas pela coluna KM passam a valer nas próximas importações
+    if (todos.some((r) => r.distancia_criada)) q.refresh();
     setColado('');
   }
 
@@ -224,6 +238,7 @@ export default function ImportarCorredoresScreen() {
     const jaTinham = resultados.filter((r) => r.status === 'ja_tinha_conta');
     const erros = resultados.filter((r) => r.status === 'erro');
     const semEmail = resultados.filter((r) => r.status !== 'erro' && !r.enviado);
+    const criadas = [...new Set(resultados.filter((r) => r.distancia_criada).map((r) => `${nomeCorrida(r.event_id)}: ${r.distancia_criada}`))];
     return (
       <Screen bottomInset={false}>
         <BackHeader title="Importar corredores" />
@@ -233,6 +248,7 @@ export default function ImportarCorredoresScreen() {
           <Muted>{t('{n} e-mails de boas-vindas enviados.', { n: resultados.filter((r) => r.status !== 'erro' && r.enviado).length })}</Muted>
           {criados.length ? <Muted>{t('{n} logins novos: o e-mail de boas-vindas leva o acesso e a senha provisória.', { n: criados.length })}</Muted> : null}
           {jaTinham.length ? <Muted>{t('{n} já tinham login: receberam o e-mail de boas-vindas e continuam com a senha deles.', { n: jaTinham.length })}</Muted> : null}
+          {criadas.length ? <Muted>{t('Distâncias criadas pela coluna KM: {d}', { d: criadas.join(' · ') })}</Muted> : null}
           {erros.length ? <Muted style={{ color: colors.danger }}>{t('{n} com erro (veja abaixo).', { n: erros.length })}</Muted> : null}
           <Muted style={{ fontSize: 10, marginTop: 8 }}>No primeiro login o app pede para a pessoa criar a própria senha. A corrida já aparece para ela.</Muted>
         </Card>
@@ -300,6 +316,7 @@ export default function ImportarCorredoresScreen() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                 {corrida ? <Badge label={corrida.name} color={colors.primary} /> : null}
                 {ds.length === 1 && l.distanceId ? <Badge label={ds[0].label} color={colors.cyan} /> : null}
+                {corrida && !l.distanceId && l.kmNovo ? <Badge label={t('{d} · distância nova', { d: rotuloKm(l.kmNovo) })} color={colors.success} /> : null}
               </View>
               {/* corrida que a planilha não casou: escolhe entre as corridas que você gerencia */}
               {!corrida ? (
@@ -307,17 +324,18 @@ export default function ImportarCorredoresScreen() {
                   {l.corridaTexto ? <Muted style={{ fontSize: 10, marginBottom: 6 }}>{t('Na planilha: "{c}"', { c: l.corridaTexto })}</Muted> : null}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
                     {corridas.map((c) => (
-                      <Chip key={c.id} label={c.name} onPress={() => mudar(l.chave, { eventId: c.id, distanceId: acharDistancia(l.distanciaTexto, distanciasDe(c.id))?.id ?? null })} />
+                      <Chip key={c.id} label={c.name} onPress={() => escolherCorrida(l, c.id)} />
                     ))}
                   </View>
                 </View>
               ) : null}
               {/* distância: só as cadastradas nesta corrida */}
-              {corrida && ds.length > 1 ? (
+              {corrida && (ds.length > 1 || (ds.length && l.kmNovo)) ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
                   {ds.map((d) => (
                     <Chip key={d.id} label={d.label} active={l.distanceId === d.id} onPress={() => mudar(l.chave, { distanceId: d.id })} />
                   ))}
+                  {l.kmNovo ? <Chip label={t('Criar {d}', { d: rotuloKm(l.kmNovo) })} active={!l.distanceId} onPress={() => mudar(l.chave, { distanceId: null })} /> : null}
                 </View>
               ) : null}
               {problema ? <Text style={{ color: colors.warning, fontSize: 11, fontWeight: '700', marginTop: 6 }}>{t(problema)}</Text> : null}
@@ -354,7 +372,7 @@ export default function ImportarCorredoresScreen() {
   /** Baixa a planilha modelo (.xlsx), já com a corrida escolhida na linha de exemplo. */
   async function baixarModelo() {
     try {
-      const bytes = gerarModeloXlsx({ corrida: padrao?.name, distancia: padrao ? distanciasDe(padrao.id)[0]?.label : undefined });
+      const bytes = gerarModeloXlsx({ corrida: padrao?.name, km: padrao ? Number(distanciasDe(padrao.id)[0]?.distance_km) || undefined : undefined });
       const nome = 'modelo-importar-corredores.xlsx';
       const tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       if (Platform.OS === 'web') {
@@ -388,10 +406,10 @@ export default function ImportarCorredoresScreen() {
           <Text style={{ fontWeight: '800' }}>{t('Obrigatórias:')}</Text> {t('Nome · E-mail · Corrida')}
         </Text>
         <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
-          <Text style={{ fontWeight: '800' }}>{t('Opcionais:')}</Text> {t('Telefone · Instagram · Distância')}
+          <Text style={{ fontWeight: '800' }}>{t('Opcionais:')}</Text> {t('Telefone · Instagram · KM')}
         </Text>
         <Muted style={{ fontSize: 10, marginTop: 6 }}>
-          A 1ª linha é o cabeçalho. As opcionais podem ficar em branco ou nem existir na planilha. A corrida é pelo nome, igual ao cadastrado no app. A distância, quando a corrida tem mais de uma, precisa ser uma das cadastradas naquela corrida (dá para escolher na conferência).
+          A 1ª linha é o cabeçalho. As opcionais podem ficar em branco ou nem existir na planilha. A corrida é pelo nome, igual ao cadastrado no app. Na coluna KM vai a distância em que a pessoa se inscreveu (ex.: 5, 10, 21): se a corrida já tem esses km, o corredor é vinculado a ela; se não tem, a importação cria essa distância na corrida e vincula o corredor.
         </Muted>
         {padrao ? <Muted style={{ fontSize: 10, marginTop: 6 }}>{t('Linhas sem corrida entram em: {c}', { c: padrao.name })}</Muted> : null}
         <GradientButton title="Baixar modelo da planilha (.xlsx)" icon="download-outline" variant="ghost" onPress={baixarModelo} style={{ marginTop: 12 }} />

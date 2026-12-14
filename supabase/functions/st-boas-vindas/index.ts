@@ -4,7 +4,7 @@
 //      supabase.functions.invoke('st-boas-vindas', { body: { event_id, email } })
 //
 // 2) Importar corredores (Corredores da corrida → Importar corredores):
-//      supabase.functions.invoke('st-boas-vindas', { body: { corredores: [{ event_id, email, nome, telefone, instagram, distance_id, level }] } })
+//      supabase.functions.invoke('st-boas-vindas', { body: { corredores: [{ event_id, email, nome, telefone, instagram, distance_id, km, level }] } })
 //    Cada linha traz a corrida dela (a planilha tem a coluna da corrida); quem chamou precisa gerenciar cada corrida.
 //    Para cada linha: cria o login com uma SENHA PROVISÓRIA (quem ainda não tem login), associa à corrida
 //    e manda o e-mail com o e-mail de acesso e a senha no corpo. No 1º login o app obriga a trocar a senha
@@ -58,6 +58,8 @@ interface LinhaImport {
   instagram?: string | null;
   nome?: string | null;
   distance_id?: string | null;
+  /** KM da planilha: sem distance_id, vincula à distância com esses km ou cria uma nova na corrida */
+  km?: number | string | null;
   level?: string | null;
 }
 
@@ -69,6 +71,23 @@ interface ResultadoLinha {
   enviado: boolean;
   senha?: string; // só quando o e-mail com a senha NÃO foi enviado
   erro?: string;
+  distancia_criada?: string; // rótulo da distância que esta linha criou na corrida
+}
+
+/** km da planilha ("10", "10K", "21,1 km") → número */
+function lerKm(v: unknown): number | null {
+  const n = parseFloat(String(v ?? '').replace(',', '.').replace(/[^\d.]/g, ''));
+  return Number.isFinite(n) && n > 0 && n <= 500 ? Math.round(n * 1000) / 1000 : null;
+}
+
+/** mesma distância: diferença pequena, e a meia/maratona com o arredondamento de sempre (21 = 21,1; 42 = 42,2) */
+const mesmoKm = (a: number, b: number) => Math.abs(a - b) < 0.15 || (Math.min(a, b) >= 21 && Math.max(a, b) < 22) || (Math.min(a, b) >= 42 && Math.max(a, b) < 43);
+
+/** rótulo e km de uma distância nova, no padrão das cadastradas (5K, 10K, 21K com 21,1 km, 42K com 42,2 km) */
+function novaDistancia(km: number): { label: string; distance_km: number } {
+  if (km >= 21 && km < 22) return { label: '21K', distance_km: 21.1 };
+  if (km >= 42 && km < 43) return { label: '42K', distance_km: 42.2 };
+  return { label: `${String(km).replace('.', ',')}K`, distance_km: km };
 }
 
 // ---------------------------------------------------------------- envio
@@ -264,15 +283,21 @@ Deno.serve(async (req) => {
   if (Array.isArray(body.corredores)) {
     if (!body.corredores.length) return json({ error: 'Nenhum corredor para importar' }, 400);
     if (body.corredores.length > MAX_LOTE) return json({ error: `Envie no máximo ${MAX_LOTE} corredores por vez` }, 400);
-    const corridas = new Map<string, { ev: Evento; distancias: Map<string, string> } | string>();
+    const corridas = new Map<string, { ev: Evento; distancias: Map<string, string>; kms: { id: string; km: number; ordem: number }[] } | string>();
     async function corrida(id: string) {
       if (!corridas.has(id)) {
         const { data: pode, error } = await asCaller.rpc('corre_can_manage_event', { p_event_id: id });
         if (error || !pode) corridas.set(id, 'Sem permissão para esta corrida');
         else {
           const { data: ev } = await admin.from('corre_events').select(SELECT_EV).eq('id', id).maybeSingle<Evento>();
-          const { data: dists } = await admin.from('corre_event_distances').select('id,label').eq('event_id', id);
-          corridas.set(id, ev ? { ev, distancias: new Map(((dists ?? []) as { id: string; label: string }[]).map((d) => [d.id, d.label])) } : 'Corrida não encontrada');
+          const { data: dists } = await admin.from('corre_event_distances').select('id,label,distance_km,sort_order').eq('event_id', id);
+          const ds = (dists ?? []) as { id: string; label: string; distance_km: number; sort_order: number }[];
+          corridas.set(
+            id,
+            ev
+              ? { ev, distancias: new Map(ds.map((d) => [d.id, d.label])), kms: ds.map((d) => ({ id: d.id, km: Number(d.distance_km), ordem: d.sort_order })) }
+              : 'Corrida não encontrada',
+          );
         }
       }
       return corridas.get(id)!;
@@ -284,7 +309,33 @@ Deno.serve(async (req) => {
       try {
         const c = linha.event_id ? await corrida(linha.event_id) : 'Informe a corrida';
         if (typeof c === 'string') resultados.push({ email, event_id: linha.event_id, status: 'erro', enviado: false, erro: c });
-        else resultados.push({ ...(await importarLinha(admin, asCaller, c.ev, c.distancias, linha, enviar)), event_id: c.ev.id });
+        else {
+          // coluna KM: vincula à distância da corrida com esses km ou, se não existir, cria a distância
+          let criada: string | undefined;
+          const km = linha.distance_id ? null : lerKm(linha.km);
+          if (km) {
+            const iguais = c.kms.filter((d) => mesmoKm(d.km, km));
+            if (iguais.length > 1) {
+              resultados.push({ email, event_id: c.ev.id, status: 'erro', enviado: false, erro: 'A corrida tem mais de uma distância com esses km: escolha na conferência' });
+              continue;
+            }
+            if (iguais.length === 1) linha.distance_id = iguais[0].id;
+            else {
+              const nova = novaDistancia(km);
+              const ordem = c.kms.reduce((m, d) => Math.max(m, d.ordem), 0) + 1;
+              const { data: d, error } = await admin.from('corre_event_distances').insert({ event_id: c.ev.id, label: nova.label, distance_km: nova.distance_km, sort_order: ordem }).select('id').single();
+              if (error || !d) {
+                resultados.push({ email, event_id: c.ev.id, status: 'erro', enviado: false, erro: `Não foi possível criar a distância ${nova.label}: ${error?.message ?? ''}` });
+                continue;
+              }
+              c.distancias.set(d.id, nova.label);
+              c.kms.push({ id: d.id, km: nova.distance_km, ordem });
+              linha.distance_id = d.id;
+              criada = nova.label;
+            }
+          }
+          resultados.push({ ...(await importarLinha(admin, asCaller, c.ev, c.distancias, linha, enviar)), event_id: c.ev.id, ...(criada ? { distancia_criada: criada } : {}) });
+        }
       } catch (e) {
         resultados.push({ email, event_id: linha.event_id, status: 'erro', enviado: false, erro: (e as Error).message });
       }

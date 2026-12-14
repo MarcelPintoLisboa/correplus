@@ -3,13 +3,13 @@
 // "Corredores" (a que o import lê: cabeçalho + uma linha de exemplo) e
 // "Como preencher" (as regras de cada coluna).
 
-export const COLUNAS_MODELO = ['Nome', 'E-mail', 'Telefone', 'Instagram', 'Corrida', 'Distância'] as const;
+export const COLUNAS_MODELO = ['Nome', 'E-mail', 'Telefone', 'Instagram', 'Corrida', 'KM'] as const;
 
 export interface OpcoesModelo {
   /** Nome da corrida para a linha de exemplo (o nome cadastrado no app). */
   corrida?: string;
-  /** Distância de exemplo, uma das cadastradas na corrida. */
-  distancia?: string;
+  /** KM de exemplo (ex.: os km de uma distância da corrida). */
+  km?: number;
 }
 
 const TABELA_CRC = (() => {
@@ -112,13 +112,13 @@ function aba(linhas: { valores: string[]; estilos?: number[]; altura?: number }[
 /** Gera o .xlsx do modelo. A 1ª aba é a que o import lê. */
 export function gerarModeloXlsx(op: OpcoesModelo = {}): Uint8Array {
   const corrida = op.corrida?.trim() || 'Nome da corrida';
-  const distancia = op.distancia?.trim() || '10K';
+  const km = op.km ? String(op.km).replace('.', ',') : '10';
   const obrig = [1, 1, 2, 2, 1, 2];
 
   const corredores = aba(
     [
       { valores: [...COLUNAS_MODELO], estilos: obrig, altura: 20 },
-      { valores: ['Maria da Silva', 'maria@email.com', '(11) 99999-8888', '@mariacorre', corrida, distancia] },
+      { valores: ['Maria da Silva', 'maria@email.com', '(11) 99999-8888', '@mariacorre', corrida, km] },
     ],
     [28, 30, 18, 18, 30, 12],
     true,
@@ -130,7 +130,7 @@ export function gerarModeloXlsx(op: OpcoesModelo = {}): Uint8Array {
     ['Telefone', 'Opcional', 'Com DDD. Pode ficar em branco.'],
     ['Instagram', 'Opcional', 'Com ou sem @. Pode ficar em branco.'],
     ['Corrida', 'Obrigatória', 'O nome da corrida igual ao cadastrado no app. Se ficar em branco, vale a corrida escolhida na tela de importação.'],
-    ['Distância', 'Opcional', 'Uma das distâncias cadastradas naquela corrida (ex.: 5K, 10K, 21K). Quando a corrida tem mais de uma, dá para escolher na conferência.'],
+    ['KM', 'Opcional', 'A distância em que a pessoa se inscreveu, em km (ex.: 5, 10, 21). Se a corrida já tem esses km, o corredor é vinculado a eles; se não tem, a importação cria essa distância na corrida e vincula o corredor.'],
   ];
   const instrucoes = aba(
     [
