@@ -439,12 +439,12 @@ function TreinoGuiado() {
     // com GPS: espera o sinal estabilizar antes de largar (o cronômetro e a distância ainda não contam)
     if (modo && !gpsEstavel()) {
       pausarGps(true);
-      // leitura a cada segundo, mesmo parado, para largar assim que a precisão chegar a 10 m
+      // leitura a cada segundo, mesmo parado, para largar assim que a precisão ficar em 10 m ou menos
       ligarSondaPrecisao();
       setEsperaDesde(Date.now());
       mudarFase('gps');
       activateKeepAwakeAsync(TAG).catch(() => {});
-      falar(t('Estabilizando o GPS. Fique parado em local aberto. Quando a precisão chegar a 10 metros, a corrida começa sozinha.'), true);
+      falar(t('Estabilizando o GPS. Fique parado em local aberto. Quando a precisão ficar em 10 metros ou menos, a corrida começa sozinha.'), true);
       atualizar();
       return;
     }
@@ -1080,7 +1080,7 @@ function EsperaGps({ precisao, sinal, segundos, cor }: { precisao: number | null
         {sinal && precisao != null ? t('Precisão: ±{m} m', { m: Math.round(precisao) }) : t('Procurando sinal…')}
       </Text>
       <Muted style={{ fontSize: 11, textAlign: 'center' }}>
-        {t('Fique parado em local aberto, com o céu à vista. A corrida começa a ser registrada sozinha quando a precisão chegar a ±10 m, sem tocar em nada.')}
+        {t('Fique parado em local aberto, com o céu à vista. A corrida começa a ser registrada sozinha quando a precisão ficar em 10 m ou menos (≤ 10 m), sem tocar em nada.')}
       </Muted>
       {segundos > 30 ? (
         <AvisoGps cor={colors.warning} icon="time" texto={t('Está demorando? Afaste-se de prédios e árvores, ou toque em "Começar mesmo assim".')} />
