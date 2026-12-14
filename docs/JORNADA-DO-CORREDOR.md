@@ -158,6 +158,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
   - **Dicas** (`app/tips.tsx`);
   - **Patrocinadores** (`app/sponsors.tsx`): ofertas, cupons e materiais.
 - **Perfil** (`app/profile.tsx`): dados, foto, @ do Instagram (que vai nas artes), senha, biometria, tema e idioma.
+  - **Foto**: tocar na foto (selo de câmera) ou em **Colocar foto** / **Trocar foto** → câmera ou galeria → recorte quadrado → envia para `corre_media/<usuário>/avatars/` e grava em `corre_usuarios.avatar_url`. **Remover foto** apaga o link. O `Avatar` (`components/ui.tsx`) mostra as iniciais quando a imagem não carrega.
 
 ## 10. Dia da prova e depois
 

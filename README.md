@@ -68,7 +68,7 @@ flowchart LR
 | **Evolução** | começa uma corrida, vê gráficos, histórico, melhores marcas, e apaga ou publica uma corrida |
 | **Mural** | posta, curte e comenta só entre os corredores da mesma corrida |
 | **Corrida** | dados da prova, percurso, dicas e patrocinadores |
-| **Perfil** | dados, idioma, tema, outra corrida e excluir a conta |
+| **Perfil** | coloca a própria foto, edita os dados, idioma, tema, outra corrida e excluir a conta |
 
 ### 1. Entrada
 - **Login ou cadastro** com e-mail e senha. Quem cria a conta pelo app entra como corredor.
@@ -161,6 +161,7 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do
 - **Mural**: posts, curtidas e comentários só entre os corredores da mesma corrida; ranking de postagens.
 - **Corrida**: dados do evento, percurso, dicas e patrocinadores.
 - **Perfil**: dados, idioma, tema, outra corrida e **Excluir minha conta** (com dupla confirmação; função `corre_excluir_minha_conta`).
+- **Foto do perfil**: no Perfil, toque na foto (selo de câmera) ou em **Colocar foto** / **Trocar foto**. Escolha **Tirar foto agora** ou **Escolher da galeria**, recorte em quadrado e pronto: a foto aparece no Início, no mural e no ranking. **Remover foto** (com confirmação) volta às iniciais. Se a foto não carregar (ex.: link antigo), aparecem as iniciais no lugar.
 
 ### 10. Administrador
 Aba **Admin** (só administradores): corridas, distâncias, planos, corredores e anamneses, patrocinadores, publicações, dicas, verificação da corrida e controle de acesso.
