@@ -78,7 +78,8 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 2. **Durante o treino:**
    - a tela mostra a distância percorrida em tempo real, o pace atual e o pace médio;
    - mostra também a etapa atual, com tempo ou distância restante, e o **desenho do percurso**;
-   - a voz anuncia cada etapa, o que vem a seguir, a metade da etapa, os últimos 100 m ou 10 s e o tempo de cada km.
+   - a voz anuncia cada etapa, o que vem a seguir, a metade da etapa, os últimos 100 m ou 10 s e o tempo de cada km;
+   - a voz também **incentiva** na metade, nos 3/4 e na reta final do treino inteiro ("Vamos mais um pouco, que já está chegando!").
 3. **Controles:**
    - pausar ou continuar;
    - pular a etapa;
@@ -87,7 +88,8 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 4. **Fim:**
    - mostra tempo, distância do GPS, pace médio, o percurso desenhado com as cores do ritmo e as parciais por km;
    - **Fazer de novo** volta ao começo e descarta o resultado não registrado;
-   - **Registrar este treino** abre o registro já preenchido.
+   - **Salvar corrida** grava o treino na hora, com a distância (GPS, planejada ou estimada) e o **percurso** do GPS, e pergunta se quer publicar;
+   - o percurso vai sempre que o GPS registrou um caminho, mesmo quando a distância veio do plano: é ele que aparece no mapa do post.
 
 O GPS descarta leituras imprecisas e saltos impossíveis. Localização simulada (app de GPS falso) é detectada e a distância não conta.
 

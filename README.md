@@ -14,6 +14,34 @@ Passo a passo de como o corredor usa o app, tela por tela: [docs/JORNADA-DO-CORR
 | **Post para o Instagram** com o mapa do percurso, km, tempo, pace e melhor km | Publicações (avisos, notícias, promoções), dicas e nutrição |
 | **Mural** interno da corrida (texto, foto, treino, curtidas) e ranking | Inscritos e nº de peito · CRM de leads |
 
+## Fluxo de trabalho (mudança → versão nova)
+
+Como uma mudança sai do código e chega no celular dos corredores:
+
+```mermaid
+flowchart LR
+  A[Mudança no app<br/>mobile/src] --> C[tsc e lint<br/>em mobile/]
+  M[Mudança no banco<br/>migration corre_*] --> N[Rodar o SQL<br/>no Supabase] --> C
+  C --> D[Commit no main]
+  D --> E{Gerar versão?}
+  E -- não --> F[Fica no main<br/>entra na próxima versão]
+  E -- sim --> G[Subir a versão<br/>app.json + desktop/package.json]
+  G --> H[Push no main]
+  H --> I[Gerar instaladores<br/>Android · iOS · Windows]
+  I --> J[Release vX.Y.Z<br/>APK · IPA · .exe]
+  J --> K[Aviso de nova versão<br/>no Início do app]
+```
+
+1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
+2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0042). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
+3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
+4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
+5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**
+6. **Build em andamento**: um push com versão nova **cancela** o build que ainda estiver rodando (só o mais novo conta). A versão nova já leva tudo, então não se perde nada, mas a anterior fica sem Release.
+7. **Acompanhar**: a página *Actions → Gerar instaladores* mostra o andamento; os arquivos saem em *Releases → vX.Y.Z*. Um build leva uns 25 a 30 minutos (Android ~13, iOS ~17, Windows ~3, em paralelo).
+8. **Chegar ao corredor**: o Início avisa da versão nova (componente `NovaVersao`). No Android, o APK novo instala por cima do anterior.
+9. **README**: recurso novo ou mudança de comportamento entra no "Fluxo do app" abaixo e, se mudar a jornada, em [docs/JORNADA-DO-CORREDOR.md](docs/JORNADA-DO-CORREDOR.md).
+
 ## Fluxo do app
 
 ```mermaid
@@ -95,7 +123,9 @@ O Início não tem atalho de registrar treino: no fim da corrida, um toque em **
 - Ao abrir a tela, o GPS já liga e o app **espera a precisão chegar a ±10 m** (3 leituras seguidas). Aí a corrida **começa a ser registrada sozinha**, sem tocar em nada, e a voz avisa "GPS pronto!". Dá para começar antes ("Começar mesmo assim") ou cancelar. Sem a permissão de localização, nada começa sozinho: vale o botão, só pelo tempo.
 - **Tela bloqueada**: durante a corrida o Corre+ aparece na tela de bloqueio com uma notificação fixa, sem som nem vibração (tempo e km), e os botões **Pausar** (ou **Continuar**, quando pausada) e **Encerrar**. Dá para pausar, voltar e encerrar sem desbloquear o celular. Encerrada assim, fica o aviso "Corrida encerrada · abra o app para salvar". No Android o canal é de importância normal porque o sistema esconde notificações silenciosas da tela de bloqueio. Usa `expo-notifications` só com notificações locais (sem push).
 - A **voz** diz o roteiro, o que fazer em cada etapa e o próximo passo. Na corrida livre, a cada km fala o pace do km, a velocidade e o pace médio.
+- **Incentivo na reta final** (treino do plano com 10 min ou mais): a voz anima o corredor na **metade**, nos **3/4** e nos **90%** do treino inteiro ("Vamos mais um pouco, que já está chegando!", "Reta final! Você consegue!"), sorteando entre duas frases em cada momento. O progresso soma as etapas por tempo e por distância; voltando de uma pausa com mais de um marco passado, fala só o mais recente. A corrida livre não tem fim previsto, então não recebe esses avisos.
 - O GPS mede a distância também com a tela bloqueada e desenha o **percurso** colorido pelo ritmo, sobre um parque ilustrado.
+- Em celular pequeno, a distância e o tempo grandes diminuem para caber na tela, em vez de serem cortados.
 
 ### 6. Fim do treino: distância automática
 O GPS descarta deslocamentos acima de 43 km/h (carro, ônibus, moto). Se a corrida tiver mais de 300 m nessa velocidade, a tela do fim avisa quantos km não contaram, para não parecer que o GPS travou.
@@ -104,6 +134,8 @@ O corredor não digita os km. A distância vem, nesta ordem:
 1. **GPS** medido;
 2. sem GPS, no treino do plano: a **distância planejada**;
 3. sem GPS, na corrida livre: **estimada** pelo tempo e pelo pace habitual (mediana dos últimos 10 treinos com pelo menos 1 km; sem histórico, 7:00/km).
+
+O **percurso** do GPS é gravado sempre que o GPS registrou um caminho, no treino do plano e na corrida livre, mesmo quando a distância veio do plano (GPS com menos de 50 m). É ele que aparece no mapa do registro e da publicação.
 
 No fim, a distância já aparece preenchida e a pessoa toca em **Salvar corrida**. O treino vai para `corre_workouts` (a nota diz de onde veio a distância) e entra na Evolução, no acumulado, no ranking e marca o treino do plano. Só uma corrida de menos de 1 minuto sem GPS pede o registro manual. O registro à mão continua no botão **+ Treino** da Evolução, para quem correu sem o app.
 
@@ -235,8 +267,9 @@ npx expo start            # leia o QR code com o app Expo Go
 
 Abra **Actions → "Gerar instaladores (APK e IPA)" → Run workflow**. Não há nenhuma opção para escolher. Cada execução gera os **dois instaladores completos**, com o app inteiro dentro, que funcionam sozinhos:
 
-- `android-apk`: `corre-mais-<versão>.apk`
-- `ios-ipa`: `corre-mais-<versão>-unsigned.ipa`, ou `corre-mais-<versão>.ipa` se houver os secrets IOS_*
+- Android: `correplus-<versão>.apk`
+- iOS: `correplus-<versão>-unsigned.ipa`, ou `correplus-<versão>.ipa` se houver os secrets IOS_*
+- Windows: `correplus-<versão>-windows-setup.exe`
 
 O workflow segue o mesmo modelo do `assistencia-ml` e funciona **sem configurar nenhum secret**:
 
@@ -297,10 +330,14 @@ Para gerar o base64 no PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAll
 **Sem instalar nada:** o **Expo Go** (seção 2) também roda o app no iPhone. Com `npx expo start`, aperte `s` para entrar no modo Expo Go.
 
 ### Desktop (Windows)
-O job **Desktop (Windows)** gera o `corre-mais-<versão>-windows-setup.exe`. Ele empacota a versão web do app (`expo export -p web`) num app Electron (pasta `desktop/`). Com a janela larga (a partir de 900 px), o app usa o **modelo desktop**: menu fixo do lado esquerdo, conteúdo centralizado e login numa coluna. No celular o layout não muda. Para gerar no seu PC: `cd desktop && npm install && npm run web && npm run dist`.
+O job **Desktop (Windows)** gera o `correplus-<versão>-windows-setup.exe`. Ele empacota a versão web do app (`expo export -p web`) num app Electron (pasta `desktop/`). Com a janela larga (a partir de 900 px), o app usa o **modelo desktop**: menu fixo do lado esquerdo, conteúdo centralizado e login numa coluna. No celular o layout não muda.
+
+**Largura das telas:** gráficos, artes do post e do acumulado, carrossel de patrocinadores e mapa do percurso usam a largura da **área de conteúdo** (hook `useLarguraConteudo`): no computador, a janela menos o menu lateral (até 1100 px, com margem de 32 px); no celular, a tela menos 16 px de cada lado. Não use a largura da janela inteira, senão o conteúdo passa por baixo do menu. Textos ao lado de botões levam `flex: 1` ou `flexShrink: 1`, e números grandes usam `adjustsFontSizeToFit`, para caber em celulares de 320 px.
+
+Para gerar no seu PC: `cd desktop && npm install && npm run web && npm run dist`.
 
 ### Release
-Toda execução publica uma **GitHub Release** com o APK, o IPA e o instalador do Windows para baixar direto, sem .zip. Quando a versão do `mobile/app.json` muda na `main`, o build roda sozinho e publica a versão oficial `vX.Y.Z` (a tag é criada pelo próprio workflow). Pelo botão **Run workflow**, sai como pré-lançamento `build-<número>`.
+Toda execução publica uma **GitHub Release** com o APK, o IPA e o instalador do Windows para baixar direto, sem .zip. Quando a versão do `mobile/app.json` muda na `main`, o build roda sozinho e publica a versão oficial `vX.Y.Z` (a tag é criada pelo próprio workflow). Pelo botão **Run workflow**, sai como pré-lançamento `build-<número>`. Um build novo no `main` cancela o que ainda estiver rodando.
 
 **Tempo de build:** a compilação nativa usa cache (ccache no Android e no iOS, cache do Gradle) e o APK leva só arm64 e arm 32 bits (sem x86_64, que é de emulador). O cache só é compartilhado a partir da `main`, por isso o build roda nela e não na tag. A primeira versão depois de limpar o cache compila tudo; as seguintes só o que mudou.
 
