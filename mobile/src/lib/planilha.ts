@@ -25,8 +25,37 @@ const CABECALHOS: Record<Coluna, string[]> = {
   distancia: ['distancia', 'modalidade', 'percurso', 'km', 'distance'],
 };
 
-/** ordem usada quando a planilha não tem cabeçalho */
-export const ORDEM_PADRAO: Coluna[] = ['nome', 'email', 'telefone', 'instagram', 'corrida', 'distancia'];
+/** obrigatórias: nome, e-mail e corrida (a corrida também pode vir da tela); telefone, Instagram e distância são opcionais */
+export const OBRIGATORIAS: Coluna[] = ['nome', 'email', 'corrida'];
+
+const RE_EMAIL = /^\S+@\S+\.\S+$/;
+const RE_INSTA = /^@[\w.]+$|instagram\.com\//i;
+const RE_DIST = /^\d+([.,]\d+)?\s*(k|km)?$/i;
+const ehTelefone = (v: string) => /^[\d\s()+.-]+$/.test(v) && v.replace(/\D/g, '').length >= 8;
+
+/**
+ * Planilha sem cabeçalho: reconhece cada coluna pelo conteúdo (e-mail, @ do Instagram, telefone, distância),
+ * e as colunas de texto que sobram são o nome (a 1ª) e a corrida (a 2ª). Assim faltar o Instagram ou o
+ * telefone não desloca as outras colunas.
+ */
+function colunasPeloConteudo(linhas: string[][]): Partial<Record<Coluna, number>> {
+  const largura = Math.max(...linhas.map((l) => l.length));
+  const mapa: Partial<Record<Coluna, number>> = {};
+  const texto: number[] = [];
+  for (let i = 0; i < largura; i++) {
+    const vals = linhas.map((l) => (l[i] ?? '').trim()).filter(Boolean);
+    if (!vals.length) continue;
+    const maioria = (f: (v: string) => boolean) => vals.filter(f).length >= Math.ceil(vals.length / 2);
+    if (mapa.email == null && maioria((v) => RE_EMAIL.test(v))) mapa.email = i;
+    else if (mapa.instagram == null && maioria((v) => RE_INSTA.test(v))) mapa.instagram = i;
+    else if (mapa.telefone == null && maioria(ehTelefone)) mapa.telefone = i;
+    else if (mapa.distancia == null && maioria((v) => RE_DIST.test(v))) mapa.distancia = i;
+    else texto.push(i);
+  }
+  if (texto[0] != null) mapa.nome = texto[0];
+  if (texto[1] != null) mapa.corrida = texto[1];
+  return mapa;
+}
 
 /** CSV (vírgula ou ponto e vírgula) ou texto colado da planilha (tabulação) → linhas */
 export function lerTexto(texto: string): string[][] {
@@ -70,11 +99,9 @@ export function mapearColunas(linhas: string[][]): { mapa: Partial<Record<Coluna
     if (i >= 0 && !Object.values(mapa).includes(i)) mapa[col] = i;
   }
   // cabeçalho = achou a coluna do e-mail pelo nome e a 1ª linha não tem e-mail de verdade
-  const temCabecalho = mapa.email != null && !(linhas[0] ?? []).some((v) => /^\S+@\S+\.\S+$/.test(v));
+  const temCabecalho = mapa.email != null && !(linhas[0] ?? []).some((v) => RE_EMAIL.test(v));
   if (temCabecalho) return { mapa, temCabecalho };
-  const padrao: Partial<Record<Coluna, number>> = {};
-  ORDEM_PADRAO.forEach((c, i) => (padrao[c] = i));
-  return { mapa: padrao, temCabecalho: false };
+  return { mapa: colunasPeloConteudo(linhas), temCabecalho: false };
 }
 
 interface CorridaRef {

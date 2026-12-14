@@ -131,7 +131,7 @@ export default function ImportarCorredoresScreen() {
         };
       })
       .filter((l) => l.email || l.nome);
-    if (!prontas.length) return Alert.alert(t('Planilha vazia'), t('Não achei nenhum corredor. Confira se a planilha tem as colunas Nome, E-mail, Telefone, Instagram e Corrida.'));
+    if (!prontas.length) return Alert.alert(t('Planilha vazia'), t('Não achei nenhum corredor. Confira se a planilha tem as colunas Nome, E-mail e Corrida (Telefone, Instagram e Distância são opcionais).'));
     setResultados(null);
     setLinhas(prontas);
   }
@@ -227,8 +227,10 @@ export default function ImportarCorredoresScreen() {
         <BackHeader title="Importar corredores" />
         <Card animated={false} style={{ borderColor: colors.success }}>
           <Text style={[font.h3, { color: colors.text, marginBottom: 6 }]}>{t('Importação concluída')}</Text>
-          <Muted>{t('{n} logins novos: a senha provisória foi no e-mail de cada um.', { n: criados.filter((r) => r.enviado).length })}</Muted>
-          {jaTinham.length ? <Muted>{t('{n} já tinham login: receberam só as boas-vindas e continuam com a senha deles.', { n: jaTinham.length })}</Muted> : null}
+          <Text style={{ color: colors.text, fontWeight: '800' }}>{t('{n} associados à corrida', { n: criados.length + jaTinham.length })}</Text>
+          <Muted>{t('{n} e-mails de boas-vindas enviados.', { n: resultados.filter((r) => r.status !== 'erro' && r.enviado).length })}</Muted>
+          {criados.length ? <Muted>{t('{n} logins novos: o e-mail de boas-vindas leva o acesso e a senha provisória.', { n: criados.length })}</Muted> : null}
+          {jaTinham.length ? <Muted>{t('{n} já tinham login: receberam o e-mail de boas-vindas e continuam com a senha deles.', { n: jaTinham.length })}</Muted> : null}
           {erros.length ? <Muted style={{ color: colors.danger }}>{t('{n} com erro (veja abaixo).', { n: erros.length })}</Muted> : null}
           <Muted style={{ fontSize: 10, marginTop: 8 }}>No primeiro login o app pede para a pessoa criar a própria senha. A corrida já aparece para ela.</Muted>
         </Card>
@@ -355,9 +357,14 @@ export default function ImportarCorredoresScreen() {
 
       <Card animated={false}>
         <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 6 }}>{t('Colunas da planilha')}</Text>
-        <Muted style={{ fontSize: 11 }}>Nome · E-mail · Telefone · Instagram · Corrida · Distância</Muted>
+        <Text style={{ color: colors.text, fontSize: 12 }}>
+          <Text style={{ fontWeight: '800' }}>{t('Obrigatórias:')}</Text> {t('Nome · E-mail · Corrida')}
+        </Text>
+        <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
+          <Text style={{ fontWeight: '800' }}>{t('Opcionais:')}</Text> {t('Telefone · Instagram · Distância')}
+        </Text>
         <Muted style={{ fontSize: 10, marginTop: 6 }}>
-          A 1ª linha é o cabeçalho. A corrida é pelo nome, igual ao cadastrado no app. A distância é opcional quando a corrida tem uma só; ela precisa ser uma das distâncias cadastradas naquela corrida.
+          A 1ª linha é o cabeçalho. As opcionais podem ficar em branco ou nem existir na planilha. A corrida é pelo nome, igual ao cadastrado no app. A distância, quando a corrida tem mais de uma, precisa ser uma das cadastradas naquela corrida (dá para escolher na conferência).
         </Muted>
         {padrao ? <Muted style={{ fontSize: 10, marginTop: 6 }}>{t('Linhas sem corrida entram em: {c}', { c: padrao.name })}</Muted> : null}
         <Pressable onPress={() => Clipboard.setStringAsync(MODELO_CSV).then(() => Alert.alert(t('Modelo copiado'), t('Cole numa planilha nova (Excel ou Google Planilhas) e preencha uma linha por corredor.')))} style={{ marginTop: 10 }}>
