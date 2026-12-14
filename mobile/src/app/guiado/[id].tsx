@@ -16,7 +16,7 @@ import { useTraining } from '@/hooks/useTraining';
 import { useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { isEn, t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
-import { type EstadoGps, gpsEstavel, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
+import { desligarSondaPrecisao, type EstadoGps, gpsEstavel, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, ligarSondaPrecisao, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
 import { avisarFimBloqueio, esconderControleBloqueio, esconderFimBloqueio, mostrarControleBloqueio, ouvirControleBloqueio, prepararControleBloqueio } from '@/lib/controleBloqueio';
 import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
@@ -439,6 +439,8 @@ function TreinoGuiado() {
     // com GPS: espera o sinal estabilizar antes de largar (o cronômetro e a distância ainda não contam)
     if (modo && !gpsEstavel()) {
       pausarGps(true);
+      // leitura a cada segundo, mesmo parado, para largar assim que a precisão chegar a 10 m
+      ligarSondaPrecisao();
       setEsperaDesde(Date.now());
       mudarFase('gps');
       activateKeepAwakeAsync(TAG).catch(() => {});
@@ -453,6 +455,7 @@ function TreinoGuiado() {
   function largar(modo: EstadoGps['modo']) {
     // vindo da espera do GPS: avisa que o sinal ficou bom antes de largar
     const pronto = faseRef.current === 'gps' ? t('GPS pronto!') + ' ' : '';
+    desligarSondaPrecisao();
     if (modo) {
       pausarGps(false);
       marcarLargadaGps();

@@ -256,6 +256,7 @@ export function zerarGps() {
 
 export async function pararGps() {
   estado.ativo = false;
+  desligarSondaPrecisao();
   assinatura?.remove();
   assinatura = null;
   if (Platform.OS !== 'web') {
@@ -296,6 +297,43 @@ export function gpsEstavel() {
   const agora = Date.now();
   const ult = recentes.slice(-ESTAVEL_PONTOS);
   return ult.length === ESTAVEL_PONTOS && agora - ult[0].t < 10000 && ult.every((r) => r.acc <= PRECISAO_INICIO);
+}
+
+/** leitura extra da espera da largada (ver ligarSondaPrecisao) */
+let sonda: Location.LocationSubscription | null = null;
+/** evita que uma sonda pedida antes de desligar fique ligada depois */
+let sondaVez = 0;
+
+/**
+ * Enquanto espera a largada: lê o GPS a cada segundo, mesmo parado, só para medir a precisão.
+ * O GPS do treino manda posição a cada 3 m de deslocamento; parado (como a tela pede), quase não
+ * chegavam leituras e a corrida não começava sozinha. A sonda não soma distância nem percurso.
+ */
+export async function ligarSondaPrecisao() {
+  desligarSondaPrecisao();
+  if (Platform.OS === 'web') return;
+  const vez = ++sondaVez;
+  try {
+    const s = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 0, timeInterval: 1000 }, (l) => {
+      if (!estado.ativo) return;
+      estado.sinalEm = Math.max(estado.sinalEm, l.timestamp);
+      estado.precisao = l.coords.accuracy;
+      if (l.mocked) estado.simulado = true;
+      recentes.push({ t: Date.now(), acc: l.coords.accuracy ?? 99 });
+      if (recentes.length > 10) recentes.shift();
+    });
+    if (vez !== sondaVez) s.remove();
+    else sonda = s;
+  } catch {
+    // sem a sonda vale a leitura do GPS do treino
+  }
+}
+
+/** Desliga a leitura extra da espera (na largada ou ao sair) */
+export function desligarSondaPrecisao() {
+  sondaVez++;
+  sonda?.remove();
+  sonda = null;
 }
 
 /** Recomeça a espera do primeiro ponto preciso da largada (o GPS ficou ligado esperando estabilizar) */
