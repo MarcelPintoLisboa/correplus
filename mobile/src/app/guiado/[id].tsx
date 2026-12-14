@@ -615,7 +615,7 @@ function TreinoGuiado() {
   /**
    * Treino terminado (corrida livre ou do plano): no botão "Salvar corrida", grava (corre_workouts) com a distância
    * do GPS, a planejada ou a estimada, para entrar na Evolução e marcar o plano. O corredor não precisa digitar os km.
-   * Depois pergunta se quer publicar (o post nunca é obrigatório).
+   * Depois abre o registro da corrida (foto, indicadores, patrocinadores e mapa do traçado na arte; publicar é opcional).
    */
   async function salvarTreino() {
     const res = resultado();
@@ -653,10 +653,7 @@ function TreinoGuiado() {
     esconderFimBloqueio();
     const id = (data as { id: string }).id;
     setSalvo({ estado: 'ok', id });
-    Alert.alert(t('Corrida salva! ✓'), t('Já está no seu histórico e na Evolução. Quer publicar no mural agora?'), [
-      { text: t('Agora não'), style: 'cancel' },
-      { text: t('Publicar'), onPress: () => router.replace(`/workout/${id}?fresh=1`) },
-    ]);
+    router.replace(`/workout/${id}?fresh=1`);
   }
 
   function registrar() {
@@ -813,7 +810,7 @@ function TreinoGuiado() {
               <AvisoGps cor={colors.warning} icon="car" texto={t('{d} km foram feitos acima de 43 km/h (velocidade de carro, ônibus ou moto) e não contaram. O Corre+ mede só corrida a pé.', { d: formatKm(gps.metrosVeiculo / 1000, 2) })} />
             ) : null}
             {/* a corrida só entra no histórico e na Evolução quando a pessoa toca em "Salvar corrida" */}
-            {podeSalvar ? <AvisoGps cor={colors.cyan} icon="save" texto={t('Toque em "Salvar corrida" para guardar no histórico e na Evolução. Depois você decide se publica.')} /> : null}
+            {podeSalvar ? <AvisoGps cor={colors.cyan} icon="save" texto={t('Toque em "Salvar corrida" para guardar no histórico e na Evolução. Em seguida abre o registro com a foto, os indicadores, os patrocinadores e o mapa do traçado.')} /> : null}
             {salvo?.estado === 'salvando' ? <AvisoGps cor={colors.cyan} icon="cloud-upload" texto={t(livre ? 'Salvando a corrida na sua Evolução…' : 'Registrando o treino…')} /> : null}
             {salvo?.estado === 'ok' ? (
               <AvisoGps cor={colors.success} icon="stats-chart" texto={t(livre ? 'Corrida salva no histórico: km e pace já aparecem na Evolução.' : 'Treino salvo e marcado no plano: km e pace já aparecem na Evolução.')} />
@@ -979,7 +976,7 @@ function TreinoGuiado() {
             {salvo?.estado === 'ok' && salvo.id ? (
               <>
                 <BotaoContorno icon="checkmark" label={t('Concluir')} cor={accent} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-                <BotaoGrande icon="share-social" label={t('Postar')} cores={[accent, accent2]} onPress={() => router.replace(`/workout/${salvo.id}?fresh=1`)} />
+                <BotaoGrande icon="image" label={t('Abrir registro')} cores={[accent, accent2]} onPress={() => router.replace(`/workout/${salvo.id}?fresh=1`)} />
               </>
             ) : salvo?.estado === 'salvando' ? (
               <BotaoGrande icon="cloud-upload" label={t('Salvando…')} cores={[accent, accent2]} onPress={() => {}} />

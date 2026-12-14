@@ -3,7 +3,7 @@ import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Platform, Switch, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Alert, Linking, Platform, Pressable, Switch, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 
@@ -12,22 +12,36 @@ import { arrobaDaCorrida, lembrarDeMarcar, LembreteMarcarCorrida } from '@/compo
 import { AjusteFotoArea, AjusteMapaArea } from '@/components/AjusteFoto';
 import { AJUSTE_PADRAO, instagramHandle, MAPA_PADRAO, MAX_SPONSORS_NO_POST, ShareCard, type AjusteFoto, type PosicaoMapa, type ShareCardRef, type ShareMetric, type TamanhoFoto } from '@/components/ShareCard';
 import { PercursoSalvo } from '@/components/Trajeto';
-import { Card, Chip, FadeIn, GradientButton, IconButton, Loading, Muted, Screen, SectionHeader } from '@/components/ui';
+import { Card, Chip, FadeIn, GradientButton, IconButton, Input, Loading, Muted, Screen, SectionHeader } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { api } from '@/lib/api';
 import { daysUntil, formatDuration, formatKm, formatPace } from '@/lib/format';
 import { buildHistory } from '@/lib/plan';
+import { expandir, parciaisKm } from '@/lib/trajeto';
 import { supabase } from '@/lib/supabase';
 import { compartilharNosStories, storiesDisponivel } from '@/lib/instagramStories';
 import { pickImage, uploadImage } from '@/lib/upload';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
-import { colors } from '@/theme';
+import { alpha, colors, radius } from '@/theme';
 import { t, tn } from '@/i18n';
 
+const FEELINGS = ['😫', '😕', '🙂', '😄', '🔥'];
+
+/** um indicador da corrida (rótulo pequeno e o número grande) */
+function Indicador({ label, valor, cor }: { label: string; valor: string; cor: string }) {
+  return (
+    <View style={{ flexGrow: 1, flexBasis: 100, backgroundColor: alpha(cor, 0.1), borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 12 }}>
+      <Text style={{ color: colors.textMuted, fontSize: 9, fontWeight: '800' }} numberOfLines={1}>{t(label).toUpperCase()}</Text>
+      <Text style={{ color: colors.text, fontSize: 15, fontWeight: '900', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>{valor}</Text>
+    </View>
+  );
+}
+
 export default function WorkoutShare() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // fresh=1: acabou de salvar a corrida (fim da corrida livre, do treino do plano ou do registro à mão)
+  const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
   const { height } = useWindowDimensions();
   const largura = useLarguraConteudo();
   const insets = useSafeAreaInsets();
@@ -59,6 +73,9 @@ export default function WorkoutShare() {
   useEffect(() => {
     if (editando) rolagem.current?.scrollTo({ y: 0, animated: false });
   }, [editando]);
+  // dados do registro (título, sensação, prova oficial, anotações): null = como está salvo no treino
+  const [dadosEdit, setDados] = useState<{ title: string; feeling: number; is_race: boolean; notes: string } | null>(null);
+  const [salvandoDados, setSalvandoDados] = useState<'salvando' | 'ok' | 'erro' | null>(null);
   const [busy, setBusy] = useState<'stories' | 'share' | 'save' | 'feed' | null>(null);
   const [postedToFeed, setPostedToFeed] = useState(false);
   /** Instagram instalado + Facebook App ID configurado: abre direto no editor de Stories */
@@ -93,6 +110,11 @@ export default function WorkoutShare() {
   const ajuste: AjusteFoto = ajusteEdit ?? { ...AJUSTE_PADRAO, ...workout.post_layout?.ajuste };
   const posMapa: PosicaoMapa = posMapaEdit ?? { ...MAPA_PADRAO, ...workout.post_layout?.mapa };
   const temMapa = (workout.trajeto?.p?.length ?? 0) > 1;
+  // indicadores da corrida (os mesmos da arte): pace, velocidade e o km mais rápido do GPS
+  const cheios = parciaisKm(expandir(workout.trajeto)).filter((p) => p.metros >= 1000 && p.seg > 0);
+  const melhorKm = cheios.length ? Math.min(...cheios.map((p) => p.seg)) : null;
+  const pace = workout.avg_pace_seconds ?? (workout.distance_km > 0 ? workout.duration_seconds / workout.distance_km : null);
+  const dados = dadosEdit ?? { title: workout.title ?? '', feeling: (workout.feeling ?? 4) - 1, is_race: workout.is_race, notes: workout.notes ?? '' };
   const show: Record<ShareMetric, boolean> = { distance: true, time: true, pace: true, map: true, bestKm: true, chart: !temMapa, sponsors: true, ...escolha };
   const arrobasPatrocinadores = show.sponsors
     ? sponsors.slice(0, MAX_SPONSORS_NO_POST).map((sp) => instagramHandle(sp.instagram)).filter(Boolean)
@@ -128,6 +150,18 @@ export default function WorkoutShare() {
     const { error } = await supabase.from('corre_workouts').update({ post_layout }).eq('id', workout.id);
     setLayoutSalvo(error ? 'erro' : 'ok');
     if (!error) q.setData({ ...q.data!, workout: { ...workout, post_layout } });
+  }
+
+  /** grava título, sensação, prova oficial e anotações no registro da corrida */
+  async function salvarDados() {
+    setSalvandoDados('salvando');
+    const patch = { title: dados.title.trim() || workout.title, feeling: dados.feeling + 1, is_race: dados.is_race, notes: dados.notes.trim() || null };
+    const { error } = await supabase.from('corre_workouts').update(patch).eq('id', workout.id);
+    setSalvandoDados(error ? 'erro' : 'ok');
+    if (!error) {
+      q.setData({ ...q.data!, workout: { ...workout, ...patch } });
+      setDados(null);
+    }
   }
 
   async function marcarCompartilhado() {
@@ -305,7 +339,14 @@ export default function WorkoutShare() {
 
   return (
     <Screen bottomInset={false} scrollEnabled={!editando} scrollRef={rolagem}>
-      <BackHeader title="Post do treino" right={<IconButton icon="trash-outline" color={colors.textMuted} onPress={onDelete} />} />
+      <BackHeader title="Registro da corrida" right={<IconButton icon="trash-outline" color={colors.textMuted} onPress={onDelete} />} />
+
+      {fresh && !editando ? (
+        <Card animated={false} style={{ borderColor: colors.success, marginBottom: 12 }}>
+          <Text style={{ color: colors.success, fontWeight: '800' }}>{t('Corrida salva ✓')}</Text>
+          <Muted style={{ fontSize: 11 }}>{t('Já está no seu histórico e na Evolução. Coloque a foto, confira os indicadores, os patrocinadores e o mapa do traçado e publique se quiser.')}</Muted>
+        </Card>
+      ) : null}
 
       <View onLayout={(e) => setTopoArte(e.nativeEvent.layout.y)}>
       <FadeIn>
@@ -377,6 +418,64 @@ export default function WorkoutShare() {
         </View>
       ) : null}
 
+      {/* indicadores da corrida (os mesmos que vão na arte) */}
+      {!editando ? (
+        <>
+          <SectionHeader title="Indicadores" />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Indicador label="Distância" valor={`${formatKm(workout.distance_km, 3)} km`} cor={accent} />
+            <Indicador label="Tempo" valor={formatDuration(workout.duration_seconds)} cor={accent} />
+            <Indicador label="Pace médio" valor={`${formatPace(pace)}/km`} cor={accent} />
+            {pace ? <Indicador label="Velocidade média" valor={`${formatKm(3600 / pace, 1)} km/h`} cor={accent} /> : null}
+            {melhorKm ? <Indicador label="Km mais rápido" valor={`${formatPace(melhorKm)}/km`} cor={accent} /> : null}
+            {provaKm ? <Indicador label="Sua prova" valor={`${formatKm(provaKm, Number.isInteger(provaKm) ? 0 : 1)} km`} cor={accent} /> : null}
+          </View>
+          {temMapa ? null : (
+            <Muted style={{ fontSize: 10, marginTop: 6 }}>{t('Sem percurso do GPS nesta corrida: o mapa do traçado só aparece quando a corrida é feita com o GPS ligado no app.')}</Muted>
+          )}
+
+          {/* patrocinadores da corrida (vão na faixa da arte e na legenda) */}
+          {sponsors.length ? (
+            <>
+              <SectionHeader title="Patrocinadores" />
+              <Card animated={false}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {sponsors.slice(0, MAX_SPONSORS_NO_POST).map((sp) => (
+                    <Chip key={sp.id} label={instagramHandle(sp.instagram) ?? sp.name} active={show.sponsors} color={accent} onPress={() => setShow({ ...escolha, sponsors: !show.sponsors })} />
+                  ))}
+                </View>
+                <Muted style={{ fontSize: 10, marginTop: 4 }}>{t(show.sponsors ? 'Vão na arte e na legenda. Toque para tirar.' : 'Fora da arte. Toque para colocar de volta.')}</Muted>
+              </Card>
+            </>
+          ) : null}
+
+          {/* dados do registro: os mesmos do registro à mão */}
+          <SectionHeader title="Dados da corrida" />
+          <Card animated={false}>
+            <Input label="Título" placeholder="Longão de domingo" value={dados.title} onChangeText={(v) => setDados({ ...dados, title: v })} />
+            <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800', marginBottom: 8 }}>{t('COMO VOCÊ SE SENTIU?')}</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
+              {FEELINGS.map((f, i) => (
+                <Pressable key={f} onPress={() => setDados({ ...dados, feeling: i })} accessibilityLabel={f} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: dados.feeling === i ? alpha(accent, 0.25) : colors.surface, borderWidth: 2, borderColor: dados.feeling === i ? accent : 'transparent' }}>
+                  <Text style={{ fontSize: 18 }}>{f}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{t('Foi uma prova oficial?')}</Text>
+                <Muted style={{ fontSize: 10 }}>Provas preparatórias aparecem com troféu 🏆</Muted>
+              </View>
+              <Switch value={dados.is_race} onValueChange={(v) => setDados({ ...dados, is_race: v })} trackColor={{ true: accent }} />
+            </View>
+            <Input label="Anotações" multiline placeholder="Como foi o treino?" value={dados.notes} onChangeText={(v) => setDados({ ...dados, notes: v })} />
+            {dadosEdit ? <GradientButton small title="Salvar dados da corrida" icon="save" colorsPair={[accent, accent2]} onPress={salvarDados} loading={salvandoDados === 'salvando'} /> : null}
+            {salvandoDados === 'ok' && !dadosEdit ? <Muted style={{ fontSize: 10, color: colors.success, textAlign: 'center' }}>{t('Dados da corrida salvos ✓')}</Muted> : null}
+            {salvandoDados === 'erro' ? <Muted style={{ fontSize: 10, color: colors.danger, textAlign: 'center' }}>{t('Não foi possível salvar. Tente de novo.')}</Muted> : null}
+          </Card>
+        </>
+      ) : null}
+
       {/* antes de publicar: marcar a corrida (o @ da comunidade dela) */}
       <LembreteMarcarCorrida event={event} />
       {storiesOk ? (
@@ -427,9 +526,13 @@ export default function WorkoutShare() {
       {/* percurso do GPS (treino feito pelo treino guiado) */}
       {workout.trajeto ? (
         <>
-          <SectionHeader title="Percurso" />
+          <SectionHeader title="Mapa do traçado" />
           <PercursoSalvo trajeto={workout.trajeto} cor={accent} />
         </>
+      ) : null}
+      {/* o post nunca é obrigatório: quem acabou de salvar pode só concluir */}
+      {fresh ? (
+        <GradientButton title="Concluir" icon="checkmark-circle" variant="ghost" colorsPair={[accent, accent2]} onPress={() => router.replace('/')} style={{ marginTop: 16 }} />
       ) : null}
       <View style={{ height: 30 }} />
     </Screen>

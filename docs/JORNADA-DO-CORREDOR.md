@@ -92,7 +92,7 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 4. **Fim:**
    - mostra tempo, distância do GPS, pace médio, o percurso desenhado com as cores do ritmo e as parciais por km;
    - **Fazer de novo** volta ao começo e descarta o resultado não registrado;
-   - **Salvar corrida** grava o treino na hora, com a distância (GPS, planejada ou estimada) e o **percurso** do GPS, e pergunta se quer publicar;
+   - **Salvar corrida** grava o treino na hora, com a distância (GPS, planejada ou estimada) e o **percurso** do GPS, e abre direto o **Registro da corrida** (seção 7);
    - o percurso vai sempre que o GPS registrou um caminho, mesmo quando a distância veio do plano: é ele que aparece no mapa do post.
 
 O GPS descarta leituras imprecisas e saltos impossíveis. Localização simulada (app de GPS falso) é detectada e a distância não conta.
@@ -101,7 +101,7 @@ A distância de cada trecho vem da **velocidade medida pelo GPS** (Doppler) inte
 
 ## 6. Registro do treino
 
-No fim do treino guiado (do plano ou corrida livre), o caminho é o mesmo: **Salvar corrida** grava o treino com a distância, o tempo e o **percurso do GPS**, e **Publicar** / **Postar** abre a arte do post (`app/workout/[id].tsx`) com o **mapa** e o botão para colocar a foto. Vale também quando o treino do plano já tinha um registro e foi feito de novo: o novo registro é salvo e o antigo continua.
+No fim do treino guiado (do plano ou corrida livre), o caminho é o mesmo: **Salvar corrida** grava o treino com a distância, o tempo e o **percurso do GPS**, e abre direto o **Registro da corrida** (`app/workout/[id].tsx`): a arte do post com a **foto**, os **indicadores**, os **patrocinadores** e o **mapa do traçado**, e os dados da corrida (título, sensação, prova oficial, anotações). **Abrir registro**, no fim da corrida, reabre essa tela. Vale também quando o treino do plano já tinha um registro e foi feito de novo: o novo registro é salvo e o antigo continua.
 
 O formulário manual (`app/workout/new.tsx`, atalho **Registrar** do Início e da tela do treino) fica para quem correu sem salvar no fim:
 
@@ -110,15 +110,20 @@ O formulário manual (`app/workout/new.tsx`, atalho **Registrar** do Início e d
   - se ninguém editar, o treino fica marcado como medido por GPS (`source = 'gps'`);
   - se editar, passa a contar como registro manual.
 - **Campos:** título, foto, sensação e anotações.
-- **Salvar e gerar post** leva ao post do treino.
+- **Salvar e gerar post** abre direto o **Registro da corrida** (seção 7).
 
 Também dá para registrar sem o treino guiado (Evolução → **+ Treino**), digitando os dados do relógio ou de outro app.
 
 Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de novo**. No fim aparece **Salvar corrida**, como na corrida livre; o registro antigo continua salvo.
 
-## 7. Post do treino
+## 7. Registro da corrida e post
 
-`app/workout/[id].tsx` e a arte em `components/ShareCard.tsx`.
+`app/workout/[id].tsx` e a arte em `components/ShareCard.tsx`. Abre direto depois de **Salvar corrida** ou **Salvar e gerar post** (com `fresh=1`: aviso "Corrida salva ✓" e o botão **Concluir** no fim; publicar é opcional).
+
+- **Indicadores:** distância, tempo, pace médio, velocidade média, km mais rápido (do percurso do GPS) e a distância da prova.
+- **Patrocinadores:** os @ da corrida que vão na arte e na legenda; tocar liga ou desliga a faixa.
+- **Dados da corrida:** título, como se sentiu, prova oficial e anotações, gravados em `corre_workouts` com **Salvar dados da corrida**.
+- **Mapa do traçado:** o percurso do GPS com as parciais por km.
 
 - **Arte 9:16:**
   - foto, distância, tempo e pace;

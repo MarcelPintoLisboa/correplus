@@ -113,19 +113,9 @@ export default function NewWorkout() {
       if (error && error.code === '23514') ({ data, error } = await inserir({}));
       if (error || !data) throw error ?? new Error(t('Erro ao salvar'));
       if (chaveResultado) limparResultado(chaveResultado);
-      // treino salvo: a pessoa decide se quer criar o post agora (não é obrigatório)
-      const id = (data as { id: string }).id;
-      const sair = () => (router.canGoBack() ? router.back() : router.replace('/'));
-      const postar = () => router.replace(`/workout/${id}?fresh=1`);
-      if (Platform.OS === 'web') {
-        if (window.confirm(t('Treino registrado! Quer criar o post agora?'))) postar();
-        else sair();
-      } else {
-        Alert.alert(t('Treino registrado! ✓'), t('Quer criar o post agora?'), [
-          { text: t('Agora não'), style: 'cancel', onPress: sair },
-          { text: t('Criar post'), onPress: postar },
-        ], { cancelable: false });
-      }
+      // treino salvo: abre o registro da corrida com a arte (foto, indicadores, patrocinadores e mapa);
+      // publicar continua opcional (lá tem o "Concluir")
+      router.replace(`/workout/${(data as { id: string }).id}?fresh=1`);
     } catch (e) {
       Alert.alert(t('Erro ao salvar'), (e as Error).message);
     } finally {

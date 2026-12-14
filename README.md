@@ -39,9 +39,9 @@ flowchart TD
   N --> O
   O --> R[Fim: Salvar corrida]
   R --> S[Evolução · acumulado · melhores marcas · plano marcado]
-  R --> T{Publicar?}
-  T -- agora não --> S
-  T -- sim --> U[Arte do post<br/>foto · mapa · km · tempo · pace]
+  R --> U[Registro da corrida<br/>arte com foto · mapa do traçado · indicadores · patrocinadores]
+  U -- Concluir --> S
+  U -- publicar, opcional --> V[Stories · Feed · galeria · mural]
   U --> W[Lembrete: marcar o @<br/>da comunidade da corrida]
   W --> V[Stories · Feed · galeria · mural da corrida]
 ```
@@ -59,6 +59,7 @@ flowchart LR
   D -- fim do plano ou Encerrar --> F[Resumo<br/>tempo · km · pace · percurso · parciais]
   P -- Encerrar --> F
   F --> G[Salvar corrida]
+  G --> H[Registro da corrida<br/>foto · indicadores · patrocinadores · mapa]
   F -- Sair sem salvar --> X[Descarta, com confirmação]
 ```
 
@@ -145,10 +146,17 @@ O corredor não digita os km. A distância vem, nesta ordem:
 
 O **percurso** do GPS é gravado sempre que o GPS registrou um caminho, no treino do plano e na corrida livre, mesmo quando a distância veio do plano (GPS com menos de 50 m). É ele que aparece no mapa do registro e da publicação.
 
-No fim, a distância já aparece preenchida e a pessoa toca em **Salvar corrida**, no **treino do plano e na corrida livre do mesmo jeito**, inclusive quando o treino do plano já tinha um registro e foi feito de novo (o novo registro é salvo e o antigo continua). Depois, **Publicar** (ou **Postar**) abre a arte do post com o **mapa do percurso** e o botão para colocar a foto. O treino vai para `corre_workouts` (a nota diz de onde veio a distância) e entra na Evolução, no acumulado, no ranking e marca o treino do plano. Só uma corrida de menos de 1 minuto sem GPS pede o registro manual. O registro à mão continua no botão **+ Treino** da Evolução, para quem correu sem o app. Pelo atalho **Registrar** de um treino do plano feito com o app, o formulário já mostra o **mapa do percurso** do GPS, que vai junto para a arte do post.
+No fim, a distância já aparece preenchida e a pessoa toca em **Salvar corrida**, no **treino do plano e na corrida livre do mesmo jeito**, inclusive quando o treino do plano já tinha um registro e foi feito de novo (o novo registro é salvo e o antigo continua). Ao salvar, abre direto o **Registro da corrida**: a arte do post com a **foto**, os **indicadores**, os **patrocinadores** e o **mapa do traçado**, mais os dados da corrida (título, como se sentiu, prova oficial, anotações). O treino vai para `corre_workouts` (a nota diz de onde veio a distância) e entra na Evolução, no acumulado, no ranking e marca o treino do plano. Só uma corrida de menos de 1 minuto sem GPS pede o registro manual. O registro à mão continua no botão **+ Treino** da Evolução, para quem correu sem o app. Pelo atalho **Registrar** de um treino do plano feito com o app, o formulário já mostra o **mapa do percurso** do GPS, que vai junto para a arte do post.
 
-### 7. Post do treino
-O post é **opcional**: depois de salvar, o app pergunta se quer publicar agora (**Publicar** ou **Agora não**), e os botões **Concluir** e **Postar** continuam na tela. Sair sem salvar pede confirmação; no registro manual, o app pergunta se quer criar o post agora. O post abre a arte (formato Stories), com:
+### 7. Registro da corrida e post
+Ao tocar em **Salvar corrida** (corrida livre ou treino do plano) ou em **Salvar e gerar post** (registro à mão), abre direto a tela **Registro da corrida**, com o aviso "Corrida salva ✓". Publicar é **opcional**: o botão **Concluir**, no fim da tela, volta ao Início; no fim da corrida, **Abrir registro** reabre a tela. Sair sem salvar pede confirmação. A tela traz:
+- a **arte do post** (formato Stories), descrita abaixo;
+- **Indicadores**: distância, tempo, pace médio, velocidade média, km mais rápido (com GPS) e a distância da sua prova;
+- **Patrocinadores** da corrida: os @ que vão na arte e na legenda (tocar tira ou põe de volta);
+- **Dados da corrida**: título, **como você se sentiu**, **foi uma prova oficial?** e anotações, com **Salvar dados da corrida**;
+- **Mapa do traçado**: o percurso do GPS com as parciais por km (sem GPS, um aviso explica que o mapa só aparece em corrida feita com o GPS ligado).
+
+A arte tem:
 - o **mapa do percurso** do GPS (parque, trechos pelo ritmo, largada e chegada), que dá para **mover e redimensionar** na arte (botão **Mover mapa**: arrastar e pinçar). Em **Salvar**, a posição do mapa e o enquadramento da foto ficam gravados no treino (`post_layout`) e o post abre igual da próxima vez;
 - a **foto**: ao colocar foto (no registro, no post, no mural ou no acumulado), o app pergunta **Tirar foto agora** (abre a câmera, para a foto da hora da corrida) ou **Escolher da galeria**. No computador, só a galeria. Depois dá para ajustar o enquadramento (**Ajustar foto**);
 - distância (com 3 casas, em metros, como em todo o app), tempo, pace e o **melhor km**; no topo, o nome da corrida com a **distância da prova** em que a pessoa está inscrita (ex.: "· 10 km"), que também vai na legenda;
@@ -161,7 +169,7 @@ Antes dos botões de publicar aparece o cartão **Marque a corrida no post**, co
 Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do app** vai a **arte inteira** (foto, mapa do percurso, km, tempo, pace, melhor km e patrocinadores), em JPG na pasta `posts/`. O mural mostra essa arte em 9:16, sem cortar.
 
 ### 8. Evolução e histórico
-- **Evolução**: começar a correr dali (o **treino de hoje** da corrida, ou o próximo, e a **corrida livre**; no fim, Concluir ou Postar), totais, gráficos (pace, km acumulado, distância), km por semana e o histórico com dia e horário.
+- **Evolução**: começar a correr dali (o **treino de hoje** da corrida, ou o próximo, e a **corrida livre**; no fim, **Salvar corrida** abre o registro com a arte), totais, gráficos (pace, km acumulado, distância), km por semana e o histórico com dia e horário.
 - **Melhores marcas** (`/marcas`): ranking pessoal, com o top 5 de cada categoria: tempo em 1 km, 5 km, 10 km, meia maratona e maratona, mais longa e melhor pace. Nas distâncias, com GPS vale o trecho mais rápido dentro do treino, sem contar as pausas (como os "melhores esforços"); sem GPS, o treino com pelo menos aquela distância, pelo pace médio. Distância estimada não entra. Na Evolução aparecem os recordes, com o atalho "Ver ranking". Tocar numa marca abre o treino.
 - **Corridas livres** (`/livres`): cada corrida com dia, horário de início e fim, km, tempo e pace, agrupadas por mês, com resumo e selos de melhor pace e corrida mais longa.
 - **Apagar corrida**: a lixeira no histórico da Evolução e nas Corridas livres apaga a corrida (com confirmação). Ela sai do histórico, da Evolução, do acumulado e do ranking.
