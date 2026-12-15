@@ -1,0 +1,234 @@
+# Manual de uso do Corre+
+
+O Corre+ é o app da sua corrida de rua. Com ele você recebe um plano de treino feito para você, corre com GPS e voz, acompanha a sua evolução, conversa com quem vai correr a mesma prova e, no dia da prova, entra no ranking.
+
+Este manual tem duas partes:
+
+- **[Parte 1 · Para o corredor](#parte-1--para-o-corredor)**: do primeiro acesso ao ranking da prova.
+- **[Parte 2 · Para o organizador](#parte-2--para-o-organizador)**: montar a corrida, trazer os corredores e acompanhar a turma.
+
+No fim há as **[dúvidas comuns](#dúvidas-comuns)**.
+
+---
+
+## Parte 1 · Para o corredor
+
+### 1. Entrar no app
+
+Instale o Corre+ no celular (Android ou iPhone) ou no computador (Windows). Depois, entre de um destes jeitos:
+
+- **Você recebeu um e-mail da organização com o seu acesso.** O e-mail traz o seu e-mail de acesso e uma **senha provisória**. Entre com eles. Na hora, o app pede para você **criar a sua própria senha**. Depois disso, a sua corrida já aparece no Início.
+- **Você ainda não tem conta.** Toque em criar conta, informe nome, e-mail, WhatsApp e uma senha.
+- **Você já tem conta.** Entre com o seu e-mail e a sua senha.
+
+Se o celular permitir, você pode ligar a entrada com **Face ID ou digital** no **Perfil**.
+
+### 2. Escolher a sua corrida
+
+Se a organização ainda não colocou você numa corrida, o Início mostra **Escolher corrida**. Toque nele, escolha a prova e a **distância** em que vai correr (por exemplo, 5 km ou 10 km).
+
+Vai correr mais de uma prova? Entre nas outras em **Perfil → Entrar em outra corrida**. No Início, toque no cartão de uma corrida para trocar a corrida que está vendo.
+
+### 3. Responder a anamnese e receber o seu plano
+
+A anamnese é um questionário rápido (uns 5 minutos) que monta **um plano de treino só seu**, até o dia da prova. Ela pergunta:
+
+1. **Objetivo**: primeira corrida, voltar a correr, ir mais longe, correr mais rápido ou se preparar para uma prova, a distância e a sua meta.
+2. **Nível**: iniciante, intermediário, avançado ou "não sei".
+3. **Seu ritmo**: quantas vezes você correu por semana, o treino mais longo, quanto tempo corre sem caminhar e a sua maior dificuldade.
+4. **Rotina**: quantos treinos cabem na semana, quanto tempo você tem por treino, onde treina (rua, esteira ou pista), se prefere treinar por tempo ou por distância e como quer os treinos: **Leves**, **Equilibrados** ou **Desafiadores**.
+5. **Prazo**: quantas semanas faltam para a prova.
+6. **Segurança**: se você tem algum sintoma, lesão ou orientação médica. Se houver algo a avaliar, o plano fica bloqueado até um profissional liberar. Se for urgente, o app mostra o botão para ligar para o **SAMU 192**.
+7. **Revisão**: confira as respostas, aceite o termo de responsabilidade e toque em **Gerar meu plano**.
+
+Pronto: a tela **Plano pronto** mostra quantas semanas e quantos treinos por semana você vai fazer. Você tem **um plano só**, o que saiu das suas respostas.
+
+**Mudou alguma coisa** na rotina, no objetivo ou na saúde? Toque em **Refazer anamnese**, no Início, ou em **Refazer**, na aba **Treino**. As respostas anteriores já vêm marcadas: mude o que precisar e gere de novo. O plano muda **de hoje em diante**; o que você já fez continua registrado. A cada 15 dias o app também pergunta se você quer **rever a sua estratégia**: toque em **Refazer** ou em **Agora não**.
+
+### 4. O Início
+
+De cima para baixo, o Início mostra:
+
+- os **avisos da organização** (os importantes vêm em amarelo);
+- o seu **acumulado de km** no app;
+- a sua corrida, com a **contagem regressiva**;
+- o **Treino de hoje** (ou o próximo);
+- o botão da **Corrida livre**;
+- o **progresso do plano**, com **Ver meu plano** e **Refazer anamnese**;
+- as **atualizações da corrida**, as dicas dos treinadores e os parceiros da prova.
+
+No alto, à direita, fica o ícone **? Ajuda** (veja o item 12) e a sua foto, que abre o **Perfil**.
+
+### 5. Correr
+
+Você pode correr de dois jeitos:
+
+- **Treino do plano**: toque no **Treino de hoje**. A voz conduz cada etapa: aquecimento, corrida, caminhada e volta à calma.
+- **Corrida livre**: corrida fora do plano, do jeito que quiser. A cada km a voz fala o seu ritmo.
+
+Quando a tela da corrida abre:
+
+1. O GPS liga sozinho e o app espera o sinal ficar bom (**10 m ou menos**). Fique num lugar aberto.
+2. Quando o sinal fica bom, a corrida **começa sozinha** e a voz avisa "GPS pronto!". Se tiver pressa, toque em **Começar mesmo assim**.
+3. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular.
+4. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
+5. Toque em **Salvar corrida**. Você não precisa digitar nada: a distância vem do GPS.
+
+### 6. Depois de salvar: o registro e o post
+
+Ao salvar, abre o **Registro da corrida** com:
+
+- a **arte para o Instagram**: a sua foto (tire na hora ou escolha da galeria), o **mapa do percurso**, km, tempo, ritmo e o melhor km. Dá para mover o mapa e ajustar a foto;
+- os indicadores e os patrocinadores da prova;
+- os dados da corrida: título, **como você se sentiu**, se **foi uma prova oficial** e anotações.
+
+Publicar é opcional: escolha **Publicar nos Stories**, **Postar no Feed**, **Salvar imagem na galeria** ou postar no **mural** do app. O app lembra de **marcar o @ da corrida** no post. **Concluir** volta ao Início.
+
+### 7. Como você terminou o treino?
+
+Depois de cada treino, o app pergunta se você sentiu desconforto, dor ou mal-estar:
+
+- **Não, estou bem**: pronto. Se sentir algo depois, toque em **Senti algo: relatar**.
+- **Sim, senti**: abre a tela **O que você sentiu?**. Marque onde foi e a intensidade, conte o que sentiu, confirme o seu telefone com DDD e toque em **Enviar para a organização**.
+
+A organização recebe o relato e pode chamar você por telefone ou WhatsApp para ajustar o treino. Dor no peito, tontura ou dor forte: pare, e o app mostra o botão para ligar para o **SAMU 192**.
+
+### 8. Evolução, marcas e acumulado
+
+- **Evolução**: gráficos de ritmo e de km, km por semana e o histórico de todas as corridas. Daqui também dá para começar a correr.
+- **Melhores marcas**: o seu ranking pessoal em 1 km, 5 km, 10 km, meia maratona, maratona, corrida mais longa e melhor ritmo.
+- **Corridas livres**: cada corrida livre com dia, horário, km, tempo e ritmo.
+- **Acumulado**: os seus totais por período, com uma arte para publicar.
+- Correu sem o app? Use **+ Treino** na Evolução para lançar à mão. Para apagar uma corrida, toque na lixeira.
+
+### 9. Mural
+
+O mural é só de quem vai correr a mesma prova. Você pode postar texto, foto ou o seu treino, curtir e comentar. Ele mostra 20 publicações por vez: no fim da lista, toque em **Ver mais publicações**.
+
+### 10. Dia da prova e Ranking da prova
+
+- **No dia da prova**, o Início e a aba **Corrida** mostram o cartão **Hoje é dia de prova!**. Toque em **Correr a prova**: o app já sabe a sua distância (por exemplo, **Prova de 10K**). A voz avisa a cada km o ritmo e quanto falta, e a corrida **termina sozinha** ao completar os km. Se o GPS medir um pouco menos, toque em **Encerrar** na chegada.
+- Ao salvar, o seu tempo entra sozinho no **Ranking da prova** (aba **Corrida → Ranking da prova**). Há **um ranking para cada distância**, em ordem de quem chegou primeiro.
+- Recebeu o **tempo oficial** (o do chip)? Toque em **Informar meu tempo oficial**, escolha a distância, digite o tempo (por exemplo, 1:52:30) e toque em **Salvar tempo**. O tempo oficial vale mais que o do GPS.
+- No cartão de cima, o botão de compartilhar manda a sua posição para quem você quiser.
+- Por 30 dias depois da prova, o cartão vira **Resultado da prova**.
+
+### 11. Perfil
+
+No Perfil (toque na sua foto, no Início) você:
+
+- coloca ou troca a sua **foto**;
+- edita nome, WhatsApp e Instagram;
+- escolhe o idioma (português ou inglês) e o tema claro ou escuro;
+- liga a entrada com Face ID ou digital e troca a senha;
+- entra em outra corrida;
+- abre **Ajuda e contato**;
+- toca em **Sair** ou em **Excluir minha conta** (pede duas confirmações).
+
+### 12. Ajuda
+
+Ficou com alguma dúvida ou algo não funcionou no app?
+
+1. Toque no ícone **? Ajuda**, no alto do Início, ou em **Perfil → Ajuda e contato**.
+2. Escolha o assunto: **Dúvida sobre o app**, **Problema no app**, **Plano de treino**, **Minha conta e acesso** ou **Outro assunto**.
+3. Conte **o que aconteceu**.
+4. Toque em **Enviar e-mail para a equipe**.
+
+O seu app de e-mail abre já endereçado para **contato@clubecorporesano.com.br**. Os seus dados (nome, e-mail, telefone, corrida, versão do app e aparelho) já vão junto, para a equipe achar o seu cadastro rápido. É só tocar em enviar; a resposta chega no seu e-mail.
+
+---
+
+## Parte 2 · Para o organizador
+
+O organizador (administrador) vê a aba **Admin**, que o corredor não vê. Cada organizador cuida das corridas que criou ou que recebeu para gerenciar.
+
+### 1. Criar a corrida
+
+1. Em **Admin**, crie a corrida com nome, data e horário da largada, local, logo, capa e cores.
+2. Cadastre as **distâncias** (5 km, 10 km, 21 km…). **Sem distância cadastrada, o corredor não consegue responder a anamnese.**
+3. Em **Personalizar corrida**:
+   - informe o **Instagram da corrida**, que o app pede para os corredores marcarem nos posts;
+   - ajuste em quantas horas depois da largada a corrida fecha para os corredores;
+   - escolha em quantos dias depois da corrida os corredores importados pela planilha são desativados.
+4. Use a **Verificação da corrida** para conferir o que falta antes de abrir: cadastro, acessos, planos e triagem de saúde.
+
+### 2. Trazer os corredores
+
+Há três jeitos:
+
+- **O corredor entra sozinho**: ele cria a conta no app e escolhe a sua corrida.
+- **Associar um por um**: em **Corredores da corrida**, toque em **Associar corredor cadastrado**. Informe o e-mail (e o nome, se quiser) ou escolha alguém já cadastrado, escolha a distância e o nível e toque em **Associar à corrida**. A pessoa recebe o e-mail de boas-vindas. Se ela tiver telefone no cadastro, o aviso de confirmação já oferece **Enviar boas-vindas pelo WhatsApp**.
+- **Importar uma planilha**: em **Admin → Importar corredores** (ou **Importar corredores de uma planilha**, em **Corredores da corrida**):
+  1. Toque em **Baixar modelo da planilha (.xlsx)** e preencha **Nome, E-mail e Corrida**. **Telefone, Instagram e KM** são opcionais. No KM vai a distância em que a pessoa se inscreveu.
+  2. Toque em **Escolher planilha** (ou cole as linhas) e em **Conferir**.
+  3. Na conferência, cada pessoa aparece com um selo:
+     - **Novo: cria o acesso**: o e-mail ainda não está no sistema;
+     - **Já cadastrado: entra na corrida**: a pessoa já usa o app, mas não está nesta corrida;
+     - **Já está nesta corrida: só atualiza**.
+
+     O que estiver em amarelo precisa de uma escolha sua, por exemplo a corrida ou a distância.
+  4. Toque em **Importar**. O que acontece com cada pessoa:
+     - quem é **novo** ganha o acesso e recebe por e-mail a senha provisória;
+     - quem **já estava no sistema** tem os dados novos atualizados (telefone, Instagram) e entra na corrida com o e-mail de boas-vindas. A senha dela continua a mesma;
+     - quem **já estava na corrida** só tem os dados atualizados e não recebe e-mail repetido.
+  5. O resultado mostra quantos entraram, quem já estava na base e o que mudou, os e-mails enviados e os erros. Se o e-mail de alguém falhar, a senha provisória aparece ali, com o botão de copiar.
+
+### 3. Boas-vindas pelo WhatsApp
+
+A mensagem de boas-vindas pronta leva o nome da pessoa, a corrida, a distância, o dia da prova e os passos para começar no app. Ela sai **do seu WhatsApp**, uma pessoa por vez: você confere e toca em enviar. O WhatsApp não permite mandar para todos de uma vez sem um serviço pago.
+
+- **Uma pessoa**: em **Corredores da corrida**, toque em **Boas-vindas**, o botão verde na linha da pessoa.
+- **Todos da corrida**: toque em **Boas-vindas pelo WhatsApp para todos**. A lista mostra quantos já foram **enviados**, quantos **faltam** e quantos estão **sem telefone**. Toque em **Enviar para o próximo**, envie no WhatsApp, volte ao app e repita. Quem já recebeu fica marcado, inclusive para os outros organizadores.
+- **Depois de importar uma planilha**: toque em **Enviar boas-vindas pelo WhatsApp (N)** para mandar só para os importados.
+
+### 4. Falar com os corredores
+
+- **Informações para os corredores** (Admin → corrida): avisos que aparecem no topo do Início de todos da corrida. Escreva o título e a mensagem; se quiser, acrescente uma imagem e um botão com link. Marque **Importante** para o destaque em amarelo e escolha até quando o aviso aparece.
+- **Publicações, dicas e patrocinadores**: aparecem nas atualizações da corrida, no Início e na aba **Corrida**.
+- **Mural**: você também pode postar e comentar.
+
+### 5. Acompanhar a saúde e os planos
+
+- **Anamneses**: em **Corredores da corrida**, o selo de cada pessoa mostra se a anamnese está ok, se pede avaliação ou se é urgente. Toque no selo para ver as respostas e o plano.
+- **Desconfortos** (Admin → **Desconfortos**): os relatos que os corredores mandaram depois do treino, com nome, dia e hora, corrida, treino, onde doeu, intensidade, descrição e telefone. Em cada relato você pode:
+  - **Ver anamnese**;
+  - **Ligar**;
+  - **WhatsApp**: abre a conversa já com o resumo do relato e a pergunta se a pessoa precisa ajustar o treino ou pode contar mais detalhes;
+  - **Marcar como resolvido**, com uma nota do que foi feito.
+
+### 6. Ranking da prova
+
+Em **Admin → corrida → Painel e resultados → Ranking da prova**, você vê o mesmo ranking dos corredores e pode:
+
+- tirar um tempo errado (lixeira);
+- **Publicar no mural** os 10 primeiros de cada distância;
+- **Enviar por e-mail a todos** o ranking completo;
+- **Compartilhar no WhatsApp** o texto do ranking para mandar no grupo da corrida.
+
+### 7. Acessos
+
+Em **Controle de acesso**, você:
+
+- cadastra outros organizadores pelo e-mail;
+- ativa ou desativa acessos;
+- remove pessoas.
+
+Os corredores importados podem ser desativados sozinhos depois da corrida, se você configurou isso em **Personalizar corrida**. Associar a pessoa a uma corrida nova reativa o acesso.
+
+---
+
+## Dúvidas comuns
+
+**O GPS está demorando para começar.** Vá para um lugar aberto, longe de prédios altos e árvores fechadas, e espere alguns segundos. Se tiver pressa, toque em **Começar mesmo assim**.
+
+**Apareceu um plano diferente do que eu queria.** Toque em **Refazer anamnese** no Início e mude as respostas. O plano muda de hoje em diante.
+
+**Meu plano está bloqueado.** Na anamnese você marcou algo de saúde que precisa de avaliação. Fale com um profissional e com a organização da corrida; depois, refaça a anamnese.
+
+**Não recebi o e-mail com a senha.** Olhe a caixa de spam. Se não estiver lá, peça para a organização reenviar, ou toque em **? Ajuda** e conte o que aconteceu.
+
+**A distância do GPS ficou um pouco diferente do percurso.** Todo GPS de celular tem uma pequena margem de erro. Na prova, use **Informar meu tempo oficial** com o tempo do chip.
+
+**Quero apagar uma corrida que salvei sem querer.** Na **Evolução**, toque na lixeira da corrida e confirme.
+
+**Quero sair do app de vez.** **Perfil → Excluir minha conta**. Seus dados do Corre+ são apagados.

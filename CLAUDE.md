@@ -14,6 +14,7 @@ Toda mudança que altere o que o usuário vê ou faz no app atualiza a documenta
    - tabela "No dia a dia" (o que se faz em cada aba);
    - subseções **1 a 10** com o passo a passo de cada etapa.
 2. **[docs/JORNADA-DO-CORREDOR.md](docs/JORNADA-DO-CORREDOR.md)**: o mesmo passo a passo, tela por tela, com os arquivos de cada tela.
+3. **[docs/MANUAL-DE-USO.md](docs/MANUAL-DE-USO.md)**: o manual para quem usa o app (corredor na Parte 1, organizador na Parte 2, e as dúvidas comuns). Toda funcionalidade nova, mudada ou removida entra no manual no mesmo trabalho, na parte e no item certos. O manual é para o usuário final: sem nomes de arquivo, tabela, função ou migração, sem termos técnicos; frases curtas, no "você", com os nomes dos botões em **negrito** como estão na tela. Se a mudança cria uma dúvida comum (algo que confunde ou dá erro), acrescente a pergunta e a resposta em "Dúvidas comuns".
 
 Como escrever:
 - Descreva o passo do jeito que o usuário faz: onde toca, o que aparece, o que acontece depois. Use os nomes dos botões como estão na tela, em **negrito**.
@@ -22,9 +23,9 @@ Como escrever:
 - Mudança de banco (migration nova): acrescente o passo na seção "1. Banco de dados" e atualize o "do 0019 ao 00NN".
 - Mudanças só internas (refatoração, build, lint) não precisam de README.
 
-Antes de **gerar uma versão**, confira com `git log --oneline v<última versão>..HEAD` se tudo o que mudou para o usuário desde a última versão está no README e na jornada; se faltar, atualize antes de subir a versão.
+Antes de **gerar uma versão**, confira com `git log --oneline v<última versão>..HEAD` se tudo o que mudou para o usuário desde a última versão está no README, na jornada e no manual de uso; se faltar, atualize antes de subir a versão.
 
-Ao terminar, diga ao usuário em uma linha o que mudou no README.
+Ao terminar, diga ao usuário em uma linha o que mudou no README e no manual de uso.
 
 ## Fluxo de trabalho
 
