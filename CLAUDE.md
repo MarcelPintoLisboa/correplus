@@ -27,6 +27,22 @@ Antes de **gerar uma versão**, confira com `git log --oneline v<última versão
 
 Ao terminar, diga ao usuário em uma linha o que mudou no README e no manual de uso.
 
+## Revisor obrigatório (agente `revisor-corre`)
+
+Antes de dizer ao usuário que um trabalho terminou, antes de commit/push e antes de gerar versão, **sempre** chame o agente [revisor-corre](.claude/agents/revisor-corre.md), com a ferramenta Agent e `subagent_type: "revisor-corre"`. Diga a ele o que mudou.
+
+Ele confere:
+- os passos deste arquivo;
+- arquitetura e escalabilidade;
+- segurança do código e dos dados;
+- migrações pendentes no Supabase (`node supabase/scripts/verificar-migracoes.mjs`, só leitura);
+- responsividade.
+
+O que fazer com o relatório:
+- corrija o que ele apontar como ❌ antes de entregar;
+- conte ao usuário, em poucas linhas, o veredito e o que ficou como ⚠️;
+- havendo migração pendente, diga quais arquivos rodar no SQL Editor: https://supabase.com/dashboard/project/gchvpknsxvxozbfmsplf/sql
+
 ## Fluxo de trabalho
 
 - Antes de dizer que terminou: `npx tsc --noEmit` e `npx expo lint` em `mobile/`, os dois sem erros.

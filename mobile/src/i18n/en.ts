@@ -413,21 +413,6 @@ export const en: Record<string, string> = {
   Leads: 'Leads',
   Acessos: 'Users',
   'Nova corrida': 'New race',
-  'Modelo de demonstração': 'Demo model',
-  'Preenche um fluxo completo com dados de exemplo para testar, e limpa quando quiser.': 'Fills a complete flow with sample data for testing, and clears it whenever you want.',
-  Preencher: 'Fill',
-  Limpar: 'Clear',
-  'Preencher modelo?': 'Fill demo model?',
-  'Limpar modelo?': 'Clear demo model?',
-  'Cria um fluxo completo de ponta a ponta: corridas, distâncias, kits, planos, dicas, patrocinadores, publicações, leads e a sua inscrição com treinos. Se o modelo já existir, ele é recriado.':
-    "Creates a complete end-to-end flow: races, distances, kits, plans, tips, sponsors, posts, leads and your own registration with workouts. If the model already exists, it's recreated.",
-  'Apaga só as corridas de demonstração e tudo ligado a elas. Corridas cadastradas por você continuam.': 'Deletes only the demo races and everything linked to them. Races you created stay.',
-  'Modelo preenchido ✓': 'Demo model filled ✓',
-  'Modelo apagado ✓': 'Demo model cleared ✓',
-  'Criamos 2 corridas completas e inscrevemos você na Night Run (10K) com treinos das últimas semanas. Veja também as abas Início, Treino, Evolução, Stories e Corrida.':
-    'We created 2 complete races and registered you in the Night Run (10K) with workouts from the last few weeks. Also check the Home, Workout, Progress, Stories and Race tabs.',
-  'As corridas de demonstração e tudo ligado a elas foram removidos. Suas corridas não foram alteradas.': 'The demo races and everything linked to them were removed. Your races were not changed.',
-  'Rode o arquivo supabase/migrations/20261126000002_st_demo.sql no SQL Editor do Supabase.': 'Run the file supabase/migrations/20261126000002_st_demo.sql in the Supabase SQL Editor.',
   'Nenhuma corrida cadastrada': 'No races yet',
   'Crie a primeira corrida. Depois cadastre distâncias, kits, planos de treino, dicas, patrocinadores e publicações aqui.':
     'Create your first race. Then add distances, kits, training plans, tips, sponsors and posts here.',
@@ -829,14 +814,11 @@ export const en: Record<string, string> = {
   'Este kit já foi vinculado a outro participante': 'This kit is already linked to another participant',
   'Faça login para se inscrever': 'Sign in to register',
   'Faça login para enviar imagens': 'Sign in to upload images',
-  'O modelo de demonstração está em uso por outro gestor': 'The demo model is being used by another manager',
   'Pessoa não encontrada no controle de acesso': 'Person not found in access control',
   'Sem permissão para gerar treinos desta corrida': "You don't have permission to generate workouts for this race",
   'Sem permissão': 'Permission denied',
   'Seu acesso está desativado. Fale com a organização.': 'Your access is disabled. Please contact the organizers.',
   'Somente administradores associam corredores': 'Only administrators can add runners',
-  'Somente administradores podem limpar o modelo': 'Only administrators can clear the demo model',
-  'Somente administradores podem preencher o modelo': 'Only administrators can fill the demo model',
   'Você não gerencia esta corrida': "You don't manage this race",
 
   // ------------------------------------------------------------ sessão detalhada (corredor)

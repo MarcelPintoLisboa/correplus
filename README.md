@@ -240,7 +240,7 @@ A **foto do perfil** aparece no topo da Administração (toque para abrir o Perf
 ```
 supabase/
   migrations/20261126000001_st_schema.sql ← TODAS as tabelas (prefixo corre_), funções, RLS e storage
-  migrations/20261126000002_st_demo.sql   ← botões Preencher/Limpar modelo (aba Admin)
+  migrations/20261126000002_st_demo.sql   ← funções do antigo modelo de demonstração (sem uso no app)
   migrations/20261126000003_st_corredores.sql ← associar corredores à corrida (admin)
   migrations/20261126000004_st_gestores.sql   ← gestores (cada um com as suas corridas), comentários no mural
   migrations/20261126000005_st_atualizacoes.sql ← feed de atualizações das corridas no Início
@@ -269,7 +269,7 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 2. Cole **todo** o conteúdo de `supabase/migrations/20261126000001_st_schema.sql` e clique em **Run**. O script pode ser rodado mais de uma vez e também remove as tabelas antigas sem prefixo do app.
 3. Pronto: o banco começa vazio. Entre no app com `mapl11@hotmail.com` e cadastre tudo pela área do administrador (corridas, distâncias, planos, dicas, patrocinadores, publicações).
 
-4. Cole também `supabase/migrations/20261126000002_st_demo.sql` e clique em **Run**. Ele ativa os botões **Preencher** e **Limpar** do *Modelo de demonstração* na aba **Admin**: um cria um fluxo completo de exemplo (2 corridas com tudo, e você inscrito com treinos), o outro apaga só esse exemplo.
+4. Cole também `supabase/migrations/20261126000002_st_demo.sql` e clique em **Run**. Ele cria no banco as funções do antigo modelo de demonstração, que o app não mostra mais: a aba **Admin** não tem mais os botões de preencher e limpar dados de exemplo. Rode o arquivo assim mesmo, para manter a ordem das migrações.
 5. Cole também `supabase/migrations/20261126000003_st_corredores.sql` e clique em **Run**. Ele permite ao administrador associar pessoas do controle de acesso a uma corrida (inclusive outros administradores, que também podem correr). Quem ainda não fez o 1º acesso é inscrito automaticamente ao entrar. O mural de cada corrida é visto só pelos corredores inscritos nela.
 6. Cole também `supabase/migrations/20261126000004_st_gestores.sql` e clique em **Run**. Ele ativa o modelo de venda: o administrador geral cadastra **gestores**; cada gestor cria as próprias corridas, associa os corredores pelo e-mail e não vê as corridas de outros gestores. O corredor vê só as corridas em que foi associado, e o mural (fotos e comentários) é só entre os corredores da mesma corrida.
 
