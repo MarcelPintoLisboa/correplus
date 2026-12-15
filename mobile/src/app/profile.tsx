@@ -160,6 +160,13 @@ export default function ProfileScreen() {
         <ListRow icon="add-circle" title={t(registrations.length ? 'Entrar em outra corrida' : 'Escolher corrida')} onPress={() => router.push('/corridas')} />
       </Card>
 
+      {/* ajuda só para o corredor (gestor resolve pelo admin) */}
+      {!isAdmin ? (
+        <Card animated={false} style={{ marginTop: 12 }}>
+          <ListRow icon="help-circle" title={t('Ajuda e contato')} subtitle={t('Dúvida ou problema no app? Fale com a equipe por e-mail')} onPress={() => router.push('/ajuda')} />
+        </Card>
+      ) : null}
+
       <GradientButton title="Sair" icon="log-out-outline" variant="ghost" colorsPair={[colors.border, colors.border]} onPress={signOut} style={{ marginTop: 12 }} />
 
       {/* exclusão da conta pelo próprio corredor (App Store e LGPD); admin geral não se exclui por aqui */}

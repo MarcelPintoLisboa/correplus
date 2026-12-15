@@ -68,6 +68,10 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 
 `lib/saudades.ts`, chamado em `app/(tabs)/_layout.tsx` sempre que o app volta para a frente: agenda três notificações locais (canal `corre-lembretes`) para 3, 7 e 14 dias sem abrir o app (**Estamos com saudades! 🏃**, **Seu plano sente a sua falta**, **Bora voltar a correr?**), com o nome da corrida. Abrir o app reagenda; sair da conta cancela (`providers/AuthProvider.tsx`).
 
+## Ajuda do corredor
+
+- **Ajuda** (`app/ajuda.tsx`): só para corredores (`!isAdmin`). Entradas: o ícone **?** **Ajuda** no cabeçalho do Início (`app/(tabs)/index.tsx`) e **Perfil → Ajuda e contato** (`app/profile.tsx`). A pessoa escolhe o assunto, escreve o que aconteceu (mínimo 10 caracteres) e toca em **Enviar e-mail para a equipe**: abre um `mailto:` para **contato@clubecorporesano.com.br** com o assunto "[Corre+] <assunto> · <nome>" e, no corpo, a mensagem seguida dos dados (nome, e-mail, telefone, corrida e distância ativas, versão do app, sistema do aparelho). Sem app de e-mail, copia tudo para a área de transferência.
+
 ## 4. Início e plano de treino
 
 - **Início** (`app/(tabs)/index.tsx`):

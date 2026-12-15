@@ -28,7 +28,7 @@ import { alpha, brand, colors, font, onColor, radius } from '@/theme';
 import { t, tn } from '@/i18n';
 
 export default function HomeScreen() {
-  const { profile } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const { event, active, registrations, accent, accent2, loading, anamnesePendente, reload } = useActiveEvent();
   const training = useTraining();
 
@@ -49,6 +49,13 @@ export default function HomeScreen() {
         <Muted>Olá,</Muted>
         <Text style={[font.h1, { color: colors.text }]} numberOfLines={1}>{firstName} 👋</Text>
       </View>
+      {/* ajuda só para o corredor: dúvida ou problema no app vai por e-mail para o clube */}
+      {!isAdmin ? (
+        <Pressable onPress={() => router.push('/ajuda')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Ajuda')} style={{ alignItems: 'center', paddingHorizontal: 4 }}>
+          <Ionicons name="help-circle-outline" size={28} color={colors.textMuted} />
+          <Text style={{ color: colors.textMuted, fontSize: 9, fontWeight: '800' }}>{t('Ajuda')}</Text>
+        </Pressable>
+      ) : null}
       {/* iniciais/foto: abre o Perfil (cadastro + Configurações: idioma e tema claro/escuro) */}
       <Pressable onPress={() => router.push('/profile')} style={{ marginLeft: 2 }}>
         <Avatar uri={profile?.avatar_url} name={profile?.full_name} />

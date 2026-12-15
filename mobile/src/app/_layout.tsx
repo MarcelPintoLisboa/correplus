@@ -75,6 +75,7 @@ function RootNavigator() {
       <Stack.Screen name="tips" />
       <Stack.Screen name="sponsors" />
       <Stack.Screen name="profile" />
+      <Stack.Screen name="ajuda" />
       <Stack.Screen name="updates" />
       <Stack.Screen name="ranking" />
       <Stack.Screen name="ranking-prova" />

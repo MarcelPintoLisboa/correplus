@@ -84,7 +84,8 @@ flowchart LR
 | **Evolução** | começa uma corrida, vê gráficos, histórico, melhores marcas, e apaga ou publica uma corrida |
 | **Mural** | posta, curte e comenta só entre os corredores da mesma corrida |
 | **Corrida** | dados da prova, percurso, dicas, patrocinadores e o **Ranking da prova**; no dia da prova, **Correr a prova** |
-| **Perfil** | coloca a própria foto, edita os dados, idioma, tema, outra corrida e excluir a conta |
+| **Perfil** | coloca a própria foto, edita os dados, idioma, tema, outra corrida, **Ajuda e contato** e excluir a conta |
+| **Ajuda** (ícone **?** no topo do Início) | manda uma dúvida ou um problema do app por e-mail para a equipe, com os seus dados já preenchidos |
 
 ### 1. Entrada
 - **Login ou cadastro** com e-mail e senha. Quem cria a conta pelo app entra como corredor.
@@ -189,7 +190,8 @@ Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do
 - **Corrida**: dados do evento, percurso, dicas, patrocinadores e **Ranking da prova**.
 - **Dia da prova**: só no dia da prova (antes disso não aparece), o Início e a aba Corrida mostram o cartão **Hoje é dia de prova!**. **Correr a prova** abre a corrida com GPS e voz já com **a distância em que a pessoa está inscrita** (ex.: **Prova de 10K (10 km)**): a tela mostra quanto falta, a voz avisa a cada km o pace e quanto falta, e com o GPS a corrida **termina sozinha ao completar os km** (se o GPS medir um pouco menos que o percurso, toque em **Encerrar** na chegada). Ao salvar, o treino fica marcado como prova e o tempo entra sozinho no **Ranking da prova**. Marcar **Foi uma prova oficial?** num treino feito no dia da prova também leva o tempo ao ranking. Por 30 dias depois da prova o cartão vira **Resultado da prova**, com o atalho **Ver o Ranking da prova**.
 - **Ranking da prova** (aba Corrida → **Ranking da prova**): **um ranking para cada distância** da corrida (botões com o nome da distância e quantos correram), em ordem de quem chegou primeiro (menor tempo), com posição, foto, nome, pace e tempo; o tempo medido pelo app leva a marca **GPS**. No cartão de cima, o corredor vê **Seu tempo**, a posição ("3 de 40") e o botão de compartilhar a própria posição. **Informar meu tempo oficial** (do dia da prova em diante): escolhe a distância, digita o tempo do chip (ex.: 1:52:30) e toca em **Salvar tempo**; o tempo oficial vale mais que o do GPS e não é trocado por ele. Antes do dia, a tela avisa que **O ranking abre no dia da prova**.
-- **Perfil**: dados, idioma, tema, outra corrida e **Excluir minha conta** (com dupla confirmação; função `corre_excluir_minha_conta`).
+- **Ajuda** (só para corredores; gestores não veem): o ícone **?** com a palavra **Ajuda** no topo do Início (ao lado da foto) ou **Perfil → Ajuda e contato**. Escolha o assunto (**Dúvida sobre o app**, **Problema no app**, **Plano de treino**, **Minha conta e acesso** ou **Outro assunto**), escreva **o que aconteceu** e toque em **Enviar e-mail para a equipe**. O app de e-mail do celular abre já endereçado para **contato@clubecorporesano.com.br**, com o assunto e, abaixo da mensagem, os dados do corredor (nome, e-mail, telefone, corrida e distância, versão do app e aparelho), que aparecem antes no cartão **Vai junto no e-mail**. É só tocar em enviar; a resposta chega no e-mail da pessoa. Sem app de e-mail, o endereço e a mensagem são copiados para colar onde quiser.
+- **Perfil**: dados, idioma, tema, outra corrida, **Ajuda e contato** e **Excluir minha conta** (com dupla confirmação; função `corre_excluir_minha_conta`).
 - **Foto do perfil**: no Perfil, toque na foto (selo de câmera) ou em **Colocar foto** / **Trocar foto**. Escolha **Tirar foto agora** ou **Escolher da galeria**, recorte em quadrado e pronto: a foto aparece no Início, no mural e no ranking. **Remover foto** (com confirmação) volta às iniciais. Se a foto não carregar (ex.: link antigo), aparecem as iniciais no lugar.
 
 ### 10. Administrador
