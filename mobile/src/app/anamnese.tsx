@@ -50,6 +50,9 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, onColor, radius, themed } from '@/theme';
 
+/** largura máxima do conteúdo da anamnese (tablet e computador: não estica de ponta a ponta) */
+const LARGURA_MAX = 680;
+
 /**
  * Anamnese pela regra do protótipo (correplus.com.br/demo.html) → plano de treino pessoal, só de corrida:
  *   Objetivo · Nível de corrida (não para "Minha primeira corrida") · Seu ritmo · Rotina · Prazo · Segurança · Revisão
@@ -58,6 +61,10 @@ import { alpha, colors, font, onColor, radius, themed } from '@/theme';
  */
 export default function AnamneseScreen() {
   const insets = useSafeAreaInsets();
+  // iPhone: a anamnese abre como folha (modal), que já fica abaixo da barra de status e afastada do topo
+  const folhaIos = Platform.OS === 'ios';
+  const topo = folhaIos ? 14 : insets.top + 8;
+  const baixo = Math.max(insets.bottom, 12);
   const { session } = useAuth();
   const { event, active, accent, reload } = useActiveEvent();
   const [stage, setStage] = useState(1);
@@ -191,9 +198,9 @@ export default function AnamneseScreen() {
 
   if (access && !access.ok) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 8, paddingHorizontal: 20 }}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: topo, paddingHorizontal: 20, paddingBottom: baixo }}>
         <IconButton icon="close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/training'))} />
-        <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 60 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingBottom: 40, width: '100%', maxWidth: LARGURA_MAX, alignSelf: 'center' }}>
           <View style={{ borderRadius: 16, padding: 20, borderWidth: 1, backgroundColor: alpha(colors.danger, 0.1), borderColor: alpha(colors.danger, 0.5) }}>
             <Ionicons name={access.reason === 'encerrada' ? 'flag' : access.reason === 'desativado' ? 'lock-closed' : 'person-add'} size={30} color={colors.danger} />
             <Text style={[font.h2, { color: colors.text, marginTop: 10 }]} accessibilityRole="header">{access.title}</Text>
@@ -211,7 +218,7 @@ export default function AnamneseScreen() {
               <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Voltar')}</Text>
             </Pressable>
           </View>
-        </View>
+        </ScrollView>
       </View>
     );
   }
@@ -227,8 +234,8 @@ export default function AnamneseScreen() {
   // sem distância cadastrada na corrida não dá para montar o plano: avisa antes de começar
   if (!distEvento.length) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
-        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '900', textAlign: 'center' }}>{t('Cadastre a distância da corrida')}</Text>
+      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24, paddingBottom: baixo + 24, gap: 12 }}>
+        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '900', textAlign: 'center', maxWidth: LARGURA_MAX }}>{t('Cadastre a distância da corrida')}</Text>
         <Text style={{ color: colors.textMuted, textAlign: 'center' }}>
           {t('A {corrida} ainda não tem nenhuma distância (km) cadastrada. A organização precisa cadastrar as distâncias da corrida antes de você começar a anamnese, porque o plano é montado para a distância da sua prova.', { corrida: event.name })}
         </Text>
@@ -374,7 +381,7 @@ export default function AnamneseScreen() {
         <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 0.5, marginTop: 4, marginBottom: 4 }}>{t('SUAS RESPOSTAS')}</Text>
         {linhasEstrategia(data).map((r) => (
           <View key={r.label} style={{ flexDirection: 'row', gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-            <Text style={{ color: colors.textMuted, width: 140, fontSize: 11 }}>{t(r.label)}</Text>
+            <Text style={{ color: colors.textMuted, width: '38%', maxWidth: 170, fontSize: 11 }}>{t(r.label)}</Text>
             <Text style={{ color: colors.text, flex: 1, fontSize: 11, fontWeight: '600' }}>{t(r.value)}</Text>
           </View>
         ))}
@@ -390,8 +397,12 @@ export default function AnamneseScreen() {
   const mostrarRodape = !gerado && !salvoSemPlano && etapa !== 'revisao';
   return (
     <Ctx.Provider value={{ data, set, setData, accent, busy }}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1, backgroundColor: colors.bg }}
+        behavior={folhaIos ? 'padding' : undefined}
+        // a folha do iPhone começa abaixo do topo da tela: sem essa compensação, o teclado cobre o rodapé
+        keyboardVerticalOffset={folhaIos ? insets.top + 10 : 0}>
+        <View style={{ paddingTop: topo, paddingHorizontal: 16, width: '100%', maxWidth: LARGURA_MAX, alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <IconButton icon="close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/training'))} />
             <View style={{ flex: 1 }}>
@@ -408,21 +419,26 @@ export default function AnamneseScreen() {
           </View>
         </View>
 
-        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 120 }}>
+        <ScrollView
+          ref={scroll}
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          contentContainerStyle={{ padding: 16, paddingBottom: mostrarRodape ? 24 : baixo + 24, width: '100%', maxWidth: LARGURA_MAX, alignSelf: 'center' }}>
           {content}
           {error ? <Text style={{ color: colors.danger, fontWeight: '800', marginTop: 4 }} accessibilityRole="alert">{error}</Text> : null}
         </ScrollView>
 
         {mostrarRodape ? (
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border }}>
+          <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: baixo, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border, width: '100%', maxWidth: LARGURA_MAX, alignSelf: 'center' }}>
             {/* na 1ª etapa, "Voltar" fecha a anamnese */}
-            <Pressable onPress={() => (stage > 1 ? go(stage - 1) : router.canGoBack() ? router.back() : router.replace('/training'))} style={{ flex: 1, alignItems: 'center', paddingVertical: 15, borderRadius: 14, borderWidth: 1.5, borderColor: colors.border }}>
-              <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Voltar')}</Text>
+            <Pressable onPress={() => (stage > 1 ? go(stage - 1) : router.canGoBack() ? router.back() : router.replace('/training'))} style={{ flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderRadius: 14, borderWidth: 1.5, borderColor: colors.border }}>
+              <Text style={{ color: colors.text, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{t('Voltar')}</Text>
             </Pressable>
             {/* segurança com "procure um profissional" ou urgência: não continua para o plano, só para salvar as respostas */}
             <Pressable onPress={etapa === 'seguranca' && (seguranca.state === 'review' || seguranca.state === 'urgency') ? () => go(etapas.length) : next} style={{ flex: 2, borderRadius: 14, overflow: 'hidden' }}>
-              <View style={{ alignItems: 'center', paddingVertical: 15, backgroundColor: accent }}>
-                <Text style={{ color: onColor(accent), fontWeight: '900' }}>{t('Continuar')}</Text>
+              <View style={{ flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: accent }}>
+                <Text style={{ color: onColor(accent), fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{t('Continuar')}</Text>
               </View>
             </Pressable>
           </View>
@@ -738,9 +754,9 @@ function Btn({ label, onPress, primary, loading }: { label: string; onPress: () 
     <Pressable
       onPress={onPress}
       disabled={!!busy}
-      style={({ pressed }) => ({ paddingHorizontal: 18, paddingVertical: 13, borderRadius: 12, borderWidth: 1.5, borderColor: primary ? accent : colors.border, backgroundColor: primary ? accent : colors.surface, opacity: pressed || (busy && !loading) ? 0.7 : 1, flexDirection: 'row', gap: 8, alignItems: 'center' })}>
+      style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, minHeight: 46, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: primary ? accent : colors.border, backgroundColor: primary ? accent : colors.surface, opacity: pressed || (busy && !loading) ? 0.7 : 1, flexDirection: 'row', gap: 8, alignItems: 'center' })}>
       {loading ? <ActivityIndicator color={primary ? onColor(accent) : colors.text} size="small" /> : null}
-      <Text style={{ color: primary ? onColor(accent) : colors.text, fontWeight: '800' }}>{t(label)}</Text>
+      <Text style={{ color: primary ? onColor(accent) : colors.text, fontWeight: '800', textAlign: 'center', flexShrink: 1 }}>{t(label)}</Text>
     </Pressable>
   );
 }
