@@ -9,6 +9,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { t } from '@/i18n';
 import { formatDate, formatDateTime, formatKm } from '@/lib/format';
 import { supabase, unwrap } from '@/lib/supabase';
+import { abrirWhatsApp as abrirConversa } from '@/lib/whatsapp';
 import { useAuth } from '@/providers/AuthProvider';
 import { alpha, colors, radius } from '@/theme';
 
@@ -105,10 +106,7 @@ export default function DesconfortosAdmin() {
       '',
       t('Como você está agora? Precisa que a gente ajuste o seu treino? Se puder, conte mais detalhes do que sentiu (quando começou, se dói parado ou só correndo).'),
     ].filter((l): l is string => l !== null);
-    const numero = fone.length <= 11 ? '55' + fone : fone;
-    Linking.openURL(`https://wa.me/${numero}?text=${encodeURIComponent(linhas.join('\n'))}`).catch(() =>
-      Alert.alert(t('Não foi possível abrir o WhatsApp'), t('Confira se o WhatsApp está instalado.'))
-    );
+    abrirConversa(fone, linhas.join('\n'));
   }
 
   async function reabrir(d: Desconforto) {

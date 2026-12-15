@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { levelLabel } from '@/lib/format';
 import { supabase, unwrap } from '@/lib/supabase';
 import type { EventDistance, Profile } from '@/lib/types';
+import { abrirWhatsApp, mensagemBoasVindas, numeroWhatsApp } from '@/lib/whatsapp';
 import { colors, font, radius } from '@/theme';
 import { t } from '@/i18n';
 
@@ -27,11 +28,17 @@ interface Row {
 interface Pending {
   id: string;
   level: string;
-  usuario: { full_name: string | null; email: string } | null;
+  usuario: { full_name: string | null; email: string; phone: string | null } | null;
   distance: { label: string } | null;
 }
 
 const LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
+
+/** nome e dia da corrida, para a mensagem de boas-vindas pelo WhatsApp */
+interface Evento {
+  name: string;
+  event_date: string | null;
+}
 
 /** Corredores da corrida: associar pessoas cadastradas e nº de peito */
 export default function RegistrationsScreen() {
@@ -40,7 +47,7 @@ export default function RegistrationsScreen() {
   const [adding, setAdding] = useState(false);
 
   const q = useAsync(async () => {
-    const [regs, pending, distances] = await Promise.all([
+    const [regs, pending, distances, evento] = await Promise.all([
       supabase
         .from('corre_registrations')
         .select('id,user_id,bib_number,shirt_size,level,distance:corre_event_distances(label)')
@@ -51,11 +58,12 @@ export default function RegistrationsScreen() {
         .then(unwrap) as unknown as Promise<Omit<Row, 'profile'>[]>,
       supabase
         .from('corre_inscricoes_pendentes')
-        .select('id,level,usuario:corre_usuarios(full_name,email),distance:corre_event_distances(label)')
+        .select('id,level,usuario:corre_usuarios(full_name,email,phone),distance:corre_event_distances(label)')
         .eq('event_id', eventId)
         .order('criado_em', { ascending: false })
         .then((r) => (r.error ? [] : (r.data as unknown as Pending[]))),
       api.distances(eventId),
+      supabase.from('corre_events').select('name,event_date').eq('id', eventId).maybeSingle().then((r) => (r.data as Evento | null) ?? null),
     ]);
     // nomes vêm do controle de acesso (corre_usuarios)
     const ids = regs.map((r) => r.user_id);
@@ -68,7 +76,7 @@ export default function RegistrationsScreen() {
     // anamneses (sem a migração 0009 a consulta falha e simplesmente não mostra o selo)
     const anam = await supabase.from('corre_anamneses').select('user_id,safety_state').eq('event_id', eventId);
     const anamBy = new Map(((anam.data ?? []) as { user_id: string; safety_state: string }[]).map((a) => [a.user_id, a.safety_state]));
-    return { rows: regs.map((r) => ({ ...r, profile: byId.get(r.user_id) ?? null, anamnese: anamBy.get(r.user_id) ?? null })) as Row[], pending, distances };
+    return { rows: regs.map((r) => ({ ...r, profile: byId.get(r.user_id) ?? null, anamnese: anamBy.get(r.user_id) ?? null })) as Row[], pending, distances, evento };
   }, [eventId]);
 
   if (q.loading || !q.data) return <Loading />;
@@ -104,6 +112,12 @@ export default function RegistrationsScreen() {
     q.reload();
   }
 
+  /** WhatsApp com a mensagem de boas-vindas pronta */
+  function boasVindas(p: { full_name: string | null; email: string | null; phone: string | null } | null | undefined, distancia: string | null | undefined, pendente: boolean) {
+    const ev = q.data?.evento;
+    abrirWhatsApp(p?.phone, mensagemBoasVindas({ nome: p?.full_name, email: p?.email, corrida: ev?.name ?? t('corrida'), data: ev?.event_date, distancia, pendente }));
+  }
+
   const enrolledEmails = new Set([...all.map((r) => r.profile?.email), ...q.data.pending.map((p) => p.usuario?.email)].filter(Boolean) as string[]);
 
   return (
@@ -132,6 +146,11 @@ export default function RegistrationsScreen() {
                     {p.usuario?.email} · {p.distance?.label ?? t('sem distância')} · {levelLabel[p.level]}
                   </Muted>
                 </View>
+                {numeroWhatsApp(p.usuario?.phone) ? (
+                  <Pressable onPress={() => boasVindas(p.usuario, p.distance?.label, true)} hitSlop={10}>
+                    <Ionicons name="logo-whatsapp" size={22} color={colors.success} />
+                  </Pressable>
+                ) : null}
                 <Pressable onPress={() => removePending(p)} hitSlop={10}>
                   <Ionicons name="close-circle" size={22} color={colors.textDim} />
                 </Pressable>
@@ -171,7 +190,13 @@ export default function RegistrationsScreen() {
                 style={{ width: 64, height: 44, borderRadius: radius.sm, backgroundColor: colors.bgElevated, color: colors.text, textAlign: 'center', fontWeight: '900', fontSize: 12, borderWidth: 1, borderColor: colors.border }}
               />
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+              {numeroWhatsApp(r.profile?.phone) ? (
+                <Pressable onPress={() => boasVindas(r.profile, r.distance?.label, false)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt }}>
+                  <Ionicons name="logo-whatsapp" size={18} color={colors.success} />
+                  <Text style={{ color: colors.success, fontWeight: '800' }}>{t('Boas-vindas')}</Text>
+                </Pressable>
+              ) : null}
               <Pressable onPress={() => removeRegistration(r)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt }}>
                 <Ionicons name="person-remove-outline" size={18} color={colors.textMuted} />
                 <Text style={{ color: colors.textMuted, fontWeight: '800' }}>{t('Remover da corrida')}</Text>
@@ -186,6 +211,7 @@ export default function RegistrationsScreen() {
         eventId={eventId}
         distances={q.data.distances}
         enrolledEmails={enrolledEmails}
+        onBoasVindas={boasVindas}
         onClose={() => setAdding(false)}
         onDone={() => q.reload()}
       />
@@ -193,16 +219,17 @@ export default function RegistrationsScreen() {
   );
 }
 
-function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, onDone }: {
+function AssociateModal({ visible, eventId, distances, enrolledEmails, onBoasVindas, onClose, onDone }: {
   visible: boolean;
   eventId: string;
   distances: EventDistance[];
   enrolledEmails: Set<string>;
+  onBoasVindas: (p: { full_name: string | null; email: string | null; phone: string | null }, distancia: string | null | undefined, pendente: boolean) => void;
   onClose: () => void;
   onDone: () => void;
 }) {
   const [search, setSearch] = useState('');
-  const [picked, setPicked] = useState<(Pick<Profile, 'id' | 'email' | 'full_name' | 'avatar_url'> & { byEmail?: boolean }) | null>(null);
+  const [picked, setPicked] = useState<(Pick<Profile, 'id' | 'email' | 'full_name' | 'avatar_url'> & { phone?: string | null; byEmail?: boolean }) | null>(null);
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
   const [distanceId, setDistanceId] = useState<string | null>(null);
@@ -258,12 +285,20 @@ function AssociateModal({ visible, eventId, distances, enrolledEmails, onClose, 
     }
     setSaving(false);
     onDone();
+    // com telefone no cadastro: oferece a mensagem de boas-vindas pelo WhatsApp
+    const pessoa = { full_name: picked.full_name, email: picked.email, phone: picked.phone ?? null };
+    const distancia = distances.find((x) => x.id === distanceId)?.label;
+    const pendente = data === 'pendente';
+    const botoes = numeroWhatsApp(pessoa.phone)
+      ? [{ text: t('Agora não'), style: 'cancel' as const }, { text: t('Enviar boas-vindas pelo WhatsApp'), onPress: () => onBoasVindas(pessoa, distancia, pendente) }]
+      : undefined;
     Alert.alert(
       t(data === 'pendente' ? 'Associado — aguardando 1º acesso' : 'Corredor associado ✓'),
       (data === 'pendente'
         ? t('{email} ainda não entrou no app. A inscrição é feita automaticamente no primeiro acesso.', { email: picked.email ?? '' })
         : t('{name} já vê os treinos, o mural e as informações desta corrida.', { name: picked.full_name || picked.email || '' })) +
         (mail ? `\n\n${mail}` : ''),
+      botoes,
     );
     close();
   }
