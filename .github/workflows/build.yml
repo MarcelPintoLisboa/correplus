@@ -98,8 +98,8 @@ jobs:
           ANTES: ${{ github.event.before }}
           TESTE: ${{ inputs.teste && 'true' || 'false' }}
           # só se os secrets das lojas EXISTEM (true/false); nenhum valor entra no passo
-          TEM_PLAY: ${{ contains(toJSON(secrets), '"PLAY_SERVICE_ACCOUNT_JSON":') && contains(toJSON(secrets), '"ANDROID_KEYSTORE_BASE64":') }}
-          TEM_ASC: ${{ contains(toJSON(secrets), '"IOS_P12_BASE64":') && contains(toJSON(secrets), '"IOS_APPSTORE_PROFILE_BASE64":') && contains(toJSON(secrets), '"IOS_TEAM_ID":') && contains(toJSON(secrets), '"ASC_KEY_ID":') && contains(toJSON(secrets), '"ASC_ISSUER_ID":') && contains(toJSON(secrets), '"ASC_KEY_P8":') }}
+          TEM_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          TEM_ASC: ${{ secrets.IOS_P12_BASE64 != '' && secrets.IOS_APPSTORE_PROFILE_BASE64 != '' && secrets.IOS_TEAM_ID != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' }}
         run: |
           set -e
           out() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
