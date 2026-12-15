@@ -7,6 +7,7 @@ import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
+import { BoasVindasWhatsApp, type PessoaBoasVindas } from '@/components/BoasVindasWhatsApp';
 import { BackHeader } from '@/components/Header';
 import { Badge, Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
@@ -44,8 +45,13 @@ interface Linha {
 interface Resultado {
   email: string;
   event_id?: string;
-  status: 'criado' | 'ja_tinha_conta' | 'erro';
+  status: 'criado' | 'ja_tinha_conta' | 'ja_na_corrida' | 'erro';
+  inscricao?: string;
   enviado: boolean;
+  atualizados?: string[];
+  nome?: string | null;
+  telefone?: string | null;
+  distancia?: string | null;
   senha?: string;
   erro?: string;
   distancia_criada?: string;
@@ -83,6 +89,9 @@ export default function ImportarCorredoresScreen() {
   const [lendo, setLendo] = useState(false);
   const [importando, setImportando] = useState('');
   const [resultados, setResultados] = useState<Resultado[] | null>(null);
+  const [whats, setWhats] = useState(false);
+  /** conferência: quem já está na base (e-mail) e em quais corridas (inscrito ou aguardando 1º acesso) */
+  const [naBase, setNaBase] = useState<Map<string, Set<string>> | null>(null);
 
   // corridas que esta pessoa gerencia e as distâncias cadastradas em cada uma
   const q = useAsync(async () => {
@@ -141,6 +150,33 @@ export default function ImportarCorredoresScreen() {
     if (!prontas.length) return Alert.alert(t('Planilha vazia'), t('Não achei nenhum corredor. Confira se a planilha tem as colunas Nome, E-mail e Corrida (Telefone, Instagram e KM são opcionais).'));
     setResultados(null);
     setLinhas(prontas);
+    verificarBase(prontas.map((l) => l.email).filter((e) => EMAIL_RE.test(e)));
+  }
+
+  /** quem da planilha já existe na base e em quais corridas já está */
+  async function verificarBase(emails: string[]) {
+    setNaBase(null);
+    if (!emails.length) return setNaBase(new Map());
+    const m = new Map<string, Set<string>>();
+    for (let i = 0; i < emails.length; i += 200) {
+      const { data: us } = await supabase.from('corre_usuarios').select('id,user_id,email').in('email', emails.slice(i, i + 200));
+      const pessoas = (us ?? []) as { id: string; user_id: string | null; email: string }[];
+      pessoas.forEach((p) => m.set(p.email, new Set()));
+      const uids = pessoas.map((p) => p.user_id).filter((x): x is string => !!x);
+      const [regs, pends] = await Promise.all([
+        uids.length ? supabase.from('corre_registrations').select('user_id,event_id').in('user_id', uids).is('desassociado_em', null) : Promise.resolve({ data: [] }),
+        supabase.from('corre_inscricoes_pendentes').select('usuario_id,event_id').in('usuario_id', pessoas.map((p) => p.id)),
+      ]);
+      for (const r of (regs.data ?? []) as { user_id: string; event_id: string }[]) {
+        const p = pessoas.find((x) => x.user_id === r.user_id);
+        if (p) m.get(p.email)!.add(r.event_id);
+      }
+      for (const r of (pends.data ?? []) as { usuario_id: string; event_id: string }[]) {
+        const p = pessoas.find((x) => x.id === r.usuario_id);
+        if (p) m.get(p.email)!.add(r.event_id);
+      }
+    }
+    setNaBase(m);
   }
 
   async function escolherArquivo() {
@@ -236,6 +272,22 @@ export default function ImportarCorredoresScreen() {
   if (resultados) {
     const criados = resultados.filter((r) => r.status === 'criado');
     const jaTinham = resultados.filter((r) => r.status === 'ja_tinha_conta');
+    const jaNaCorrida = resultados.filter((r) => r.status === 'ja_na_corrida');
+    const comAtualizacao = resultados.filter((r) => r.status !== 'erro' && r.atualizados?.length);
+    const corridaDe = (id?: string) => corridas.find((c) => c.id === id);
+    const paraWhats: PessoaBoasVindas[] = resultados
+      .filter((r) => r.status !== 'erro' && r.event_id)
+      .map((r) => ({
+        chave: `${r.email}|${r.event_id}`,
+        event_id: r.event_id!,
+        corrida: corridaDe(r.event_id)?.name ?? '',
+        data: corridaDe(r.event_id)?.event_date ?? null,
+        nome: r.nome ?? null,
+        email: r.email,
+        telefone: r.telefone ?? null,
+        distancia: r.distancia ?? null,
+        pendente: r.inscricao === 'pendente' || r.status === 'criado',
+      }));
     const erros = resultados.filter((r) => r.status === 'erro');
     const semEmail = resultados.filter((r) => r.status !== 'erro' && !r.enviado);
     const criadas = [...new Set(resultados.filter((r) => r.distancia_criada).map((r) => `${nomeCorrida(r.event_id)}: ${r.distancia_criada}`))];
@@ -245,19 +297,38 @@ export default function ImportarCorredoresScreen() {
         <Card animated={false} style={{ borderColor: colors.success }}>
           <Text style={[font.h3, { color: colors.text, marginBottom: 6 }]}>{t('Importação concluída')}</Text>
           <Text style={{ color: colors.text, fontWeight: '800' }}>{t('{n} associados à corrida', { n: criados.length + jaTinham.length })}</Text>
+          {jaNaCorrida.length ? <Muted>{t('{n} já estavam nesta corrida: dados atualizados, sem e-mail repetido.', { n: jaNaCorrida.length })}</Muted> : null}
           <Muted>{t('{n} e-mails de boas-vindas enviados.', { n: resultados.filter((r) => r.status !== 'erro' && r.enviado).length })}</Muted>
           {criados.length ? <Muted>{t('{n} logins novos: o e-mail de boas-vindas leva o acesso e a senha provisória.', { n: criados.length })}</Muted> : null}
           {jaTinham.length ? <Muted>{t('{n} já tinham login: receberam o e-mail de boas-vindas e continuam com a senha deles.', { n: jaTinham.length })}</Muted> : null}
           {criadas.length ? <Muted>{t('Distâncias criadas pela coluna KM: {d}', { d: criadas.join(' · ') })}</Muted> : null}
+          {comAtualizacao.length ? <Muted>{t('{n} cadastros atualizados com dados novos da planilha.', { n: comAtualizacao.length })}</Muted> : null}
           {erros.length ? <Muted style={{ color: colors.danger }}>{t('{n} com erro (veja abaixo).', { n: erros.length })}</Muted> : null}
           <Muted style={{ fontSize: 10, marginTop: 8 }}>No primeiro login o app pede para a pessoa criar a própria senha. A corrida já aparece para ela.</Muted>
         </Card>
 
-        {semEmail.length ? (
+        {paraWhats.length ? (
+          <GradientButton title={t('Enviar boas-vindas pelo WhatsApp ({n})', { n: paraWhats.length })} icon="logo-whatsapp" variant="ghost" onPress={() => setWhats(true)} style={{ marginBottom: 12 }} />
+        ) : null}
+        <BoasVindasWhatsApp visible={whats} pessoas={paraWhats} onClose={() => setWhats(false)} />
+
+        {comAtualizacao.length ? (
+          <Card animated={false}>
+            <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 4 }}>{t('Já estavam na base')}</Text>
+            {comAtualizacao.map((r) => (
+              <View key={`${r.email}${r.event_id}`} style={{ paddingVertical: 4 }}>
+                <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>{r.nome || r.email}</Text>
+                <Muted style={{ fontSize: 10 }}>{t('Atualizado: {c}', { c: (r.atualizados ?? []).map((a) => t(a)).join(', ') })}</Muted>
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
+        {semEmail.filter((r) => r.status !== 'ja_na_corrida').length ? (
           <Card animated={false} style={{ borderColor: colors.warning }}>
             <Text style={{ color: colors.text, fontWeight: '800', marginBottom: 4 }}>{t('E-mail não enviado')}</Text>
             <Muted style={{ fontSize: 10, marginBottom: 8 }}>O acesso foi criado, mas o e-mail falhou. Passe a senha provisória para a pessoa.</Muted>
-            {semEmail.map((r) => (
+            {semEmail.filter((r) => r.status !== 'ja_na_corrida').map((r) => (
               <View key={`${r.email}${r.event_id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>{r.email}</Text>
@@ -314,6 +385,15 @@ export default function ImportarCorredoresScreen() {
                 </Pressable>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                {naBase && EMAIL_RE.test(l.email) ? (
+                  !naBase.has(l.email) ? (
+                    <Badge label={t('Novo: cria o acesso')} color={colors.success} />
+                  ) : l.eventId && naBase.get(l.email)!.has(l.eventId) ? (
+                    <Badge label={t('Já está nesta corrida: só atualiza')} color={colors.warning} />
+                  ) : (
+                    <Badge label={t('Já cadastrado: entra na corrida')} color={colors.cyan} />
+                  )
+                ) : null}
                 {corrida ? <Badge label={corrida.name} color={colors.primary} /> : null}
                 {ds.length === 1 && l.distanceId ? <Badge label={ds[0].label} color={colors.cyan} /> : null}
                 {corrida && !l.distanceId && l.kmNovo ? <Badge label={t('{d} · distância nova', { d: rotuloKm(l.kmNovo) })} color={colors.success} /> : null}
@@ -350,7 +430,7 @@ export default function ImportarCorredoresScreen() {
           onPress={() =>
             Alert.alert(
               t('Importar {n} corredores?', { n: validas.length }),
-              t('Cada um recebe um e-mail com o acesso ao app (e-mail e senha provisória) e já fica associado à corrida.') +
+              t('Quem é novo ganha o acesso (e-mail e senha provisória por e-mail) e entra na corrida. Quem já está na base tem os dados atualizados, entra na corrida e recebe as boas-vindas. Quem já estava na corrida só tem os dados atualizados.') +
                 (problemas.size ? `\n\n${t('{n} linhas com pendência ficam de fora.', { n: problemas.size })}` : ''),
               [
                 { text: t('Cancelar'), style: 'cancel' },

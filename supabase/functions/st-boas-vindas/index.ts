@@ -66,12 +66,17 @@ interface LinhaImport {
 interface ResultadoLinha {
   email: string;
   event_id?: string;
-  status: 'criado' | 'ja_tinha_conta' | 'erro';
+  /** criado = login novo · ja_tinha_conta = já estava na base, entrou na corrida · ja_na_corrida = já estava nesta corrida (sem e-mail repetido) */
+  status: 'criado' | 'ja_tinha_conta' | 'ja_na_corrida' | 'erro';
   inscricao?: string; // 'inscrito' | 'pendente'
   enviado: boolean;
   senha?: string; // só quando o e-mail com a senha NÃO foi enviado
   erro?: string;
   distancia_criada?: string; // rótulo da distância que esta linha criou na corrida
+  atualizados?: string[]; // dados do cadastro que a planilha trouxe de novo (nome, telefone, Instagram, distância)
+  nome?: string | null; // para a mensagem de boas-vindas pelo WhatsApp
+  telefone?: string | null;
+  distancia?: string | null;
 }
 
 /** km da planilha ("10", "10K", "21,1 km") → número */
@@ -184,6 +189,45 @@ async function importarLinha(
   // desativado pelo gestor não volta pela planilha; o desativado automaticamente (prazo de corrida anterior) é reativado ao associar
   if (existente && !existente.ativo && !existente.desativado_auto_em) return { email, status: 'erro', enviado: false, erro: 'Este acesso está desativado' };
 
+  // 0) já está na base: atualiza o que a planilha trouxe de novo (nome só quando o cadastro não tem um de verdade)
+  const telefone = (linha.telefone ?? '').trim() || null;
+  const insta = (linha.instagram ?? '').trim().replace(/^@+/, '');
+  const digitos = (s: string | null | undefined) => (s ?? '').replace(/\D/g, '');
+  const atualizados: string[] = [];
+  const extra: Record<string, string> = {};
+  if (nome && (!existente?.full_name?.trim() || existente.full_name.trim() === email.split('@')[0])) {
+    extra.full_name = nome;
+    if (existente) atualizados.push('nome');
+  }
+  if (telefone && digitos(telefone).length >= 10 && digitos(telefone) !== digitos(existente?.phone)) {
+    extra.phone = telefone;
+    if (existente) atualizados.push('telefone');
+  }
+  if (insta && `@${insta}`.toLowerCase() !== (existente?.instagram ?? '').toLowerCase()) {
+    extra.instagram = `@${insta}`;
+    if (existente) atualizados.push('Instagram');
+  }
+
+  // 0b) já está nesta corrida (inscrito ou aguardando o 1º acesso): só atualiza, sem login nem e-mail repetido
+  if (existente) {
+    const { data: reg } = existente.user_id
+      ? await admin.from('corre_registrations').select('id,distance_id').eq('event_id', ev.id).eq('user_id', existente.user_id).is('desassociado_em', null).maybeSingle()
+      : { data: null };
+    const { data: pend } = reg ? { data: null } : await admin.from('corre_inscricoes_pendentes').select('id,distance_id').eq('event_id', ev.id).eq('usuario_id', existente.id).maybeSingle();
+    const atual = (reg ?? pend) as { id: string; distance_id: string | null } | null;
+    if (atual) {
+      if (distanceId && distanceId !== atual.distance_id) {
+        await admin.from(reg ? 'corre_registrations' : 'corre_inscricoes_pendentes').update({ distance_id: distanceId }).eq('id', atual.id);
+        atualizados.push('distância');
+      }
+      if (Object.keys(extra).length) await admin.from('corre_usuarios').update(extra).eq('id', existente.id);
+      return {
+        email, status: 'ja_na_corrida', inscricao: reg ? 'inscrito' : 'pendente', enviado: false, atualizados,
+        nome: extra.full_name ?? existente.full_name, telefone: extra.phone ?? existente.phone, distancia: distancias.get(distanceId ?? atual.distance_id ?? '') ?? null,
+      };
+    }
+  }
+
   // 1) login: cria com senha provisória para quem ainda não tem
   let senha: string | undefined;
   let novoUid: string | null = null;
@@ -227,20 +271,16 @@ async function importarLinha(
   // inscrição feita pela planilha
   const { data: conta } = await admin.from('corre_usuarios').select('user_id').eq('email', email).maybeSingle();
   if (conta?.user_id) await admin.from('corre_registrations').update({ importado_em: new Date().toISOString() }).eq('event_id', ev.id).eq('user_id', conta.user_id);
-  // telefone e Instagram da planilha: preenche só o que ainda está vazio (não apaga o que a pessoa já colocou)
-  const telefone = (linha.telefone ?? '').trim() || null;
-  const insta = (linha.instagram ?? '').trim().replace(/^@+/, '');
-  const extra: Record<string, string> = {};
-  if (telefone && !existente?.phone) extra.phone = telefone;
-  if (insta && !existente?.instagram) extra.instagram = `@${insta}`;
+  // nome, telefone e Instagram novos da planilha (calculados no passo 0)
   if (Object.keys(extra).length) await admin.from('corre_usuarios').update(extra).eq('email', email);
+  const contato = { atualizados, nome: extra.full_name ?? nome ?? existente?.full_name ?? null, telefone: extra.phone ?? existente?.phone ?? null, distancia: distanceId ? distancias.get(distanceId)! : null };
 
   // 4) e-mail: com a senha provisória (login novo) ou só as boas-vindas (já tinha login)
   const status = novoUid ? 'criado' : 'ja_tinha_conta';
   const d = dadosEmail(ev, email, nome ?? existente?.full_name ?? null, distanceId ? distancias.get(distanceId)! : null, !novoUid, novoUid ? senha : undefined);
   const envio = await enviar(email, welcomeSubject(d), welcomeHtml(d), welcomeText(d), ev.name);
-  if (!envio.ok) return { email, status, inscricao: inscricao as string, enviado: false, senha: novoUid ? senha : undefined, erro: envio.erro };
-  return { email, status, inscricao: inscricao as string, enviado: true };
+  if (!envio.ok) return { email, status, inscricao: inscricao as string, enviado: false, senha: novoUid ? senha : undefined, erro: envio.erro, ...contato };
+  return { email, status, inscricao: inscricao as string, enviado: true, ...contato };
 }
 
 // ---------------------------------------------------------------- servidor

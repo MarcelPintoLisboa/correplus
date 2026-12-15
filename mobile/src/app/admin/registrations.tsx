@@ -10,7 +10,9 @@ import { api } from '@/lib/api';
 import { levelLabel } from '@/lib/format';
 import { supabase, unwrap } from '@/lib/supabase';
 import type { EventDistance, Profile } from '@/lib/types';
-import { abrirWhatsApp, mensagemBoasVindas, numeroWhatsApp } from '@/lib/whatsapp';
+import { numeroWhatsApp } from '@/lib/whatsapp';
+import { BoasVindasWhatsApp, enviarBoasVindas, type PessoaBoasVindas } from '@/components/BoasVindasWhatsApp';
+import { useAuth } from '@/providers/AuthProvider';
 import { colors, font, radius } from '@/theme';
 import { t } from '@/i18n';
 
@@ -45,6 +47,8 @@ export default function RegistrationsScreen() {
   const { eventId } = useLocalSearchParams<{ eventId: string }>();
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
+  const [boasVindasTodos, setBoasVindasTodos] = useState(false);
+  const { session } = useAuth();
 
   const q = useAsync(async () => {
     const [regs, pending, distances, evento] = await Promise.all([
@@ -113,10 +117,18 @@ export default function RegistrationsScreen() {
   }
 
   /** WhatsApp com a mensagem de boas-vindas pronta */
-  function boasVindas(p: { full_name: string | null; email: string | null; phone: string | null } | null | undefined, distancia: string | null | undefined, pendente: boolean) {
+  function pessoa(p: { full_name: string | null; email: string | null; phone: string | null } | null | undefined, distancia: string | null | undefined, pendente: boolean, userId?: string | null): PessoaBoasVindas {
     const ev = q.data?.evento;
-    abrirWhatsApp(p?.phone, mensagemBoasVindas({ nome: p?.full_name, email: p?.email, corrida: ev?.name ?? t('corrida'), data: ev?.event_date, distancia, pendente }));
+    return { chave: `${p?.email ?? ''}`, event_id: eventId, corrida: ev?.name ?? t('corrida'), data: ev?.event_date ?? null, nome: p?.full_name ?? null, email: p?.email ?? null, telefone: p?.phone ?? null, distancia: distancia ?? null, pendente, user_id: userId ?? null };
   }
+  function boasVindas(p: { full_name: string | null; email: string | null; phone: string | null } | null | undefined, distancia: string | null | undefined, pendente: boolean) {
+    enviarBoasVindas(pessoa(p, distancia, pendente), session?.user.id);
+  }
+  // todos da corrida: inscritos e quem aguarda o 1º acesso
+  const todosBoasVindas: PessoaBoasVindas[] = [
+    ...all.map((r) => ({ ...pessoa(r.profile, r.distance?.label, false, r.user_id), chave: r.id })),
+    ...q.data.pending.map((p) => ({ ...pessoa(p.usuario, p.distance?.label, true), chave: p.id })),
+  ];
 
   const enrolledEmails = new Set([...all.map((r) => r.profile?.email), ...q.data.pending.map((p) => p.usuario?.email)].filter(Boolean) as string[]);
 
@@ -133,6 +145,12 @@ export default function RegistrationsScreen() {
           <Ionicons name="cloud-upload-outline" size={18} color={colors.primary} />
           <Text style={{ color: colors.primary, fontWeight: '800' }}>{t('Importar corredores de uma planilha')}</Text>
         </Pressable>
+        {todosBoasVindas.length ? (
+          <Pressable onPress={() => setBoasVindasTodos(true)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, marginBottom: 8 }}>
+            <Ionicons name="logo-whatsapp" size={18} color={colors.success} />
+            <Text style={{ color: colors.success, fontWeight: '800' }}>{t('Boas-vindas pelo WhatsApp para todos')}</Text>
+          </Pressable>
+        ) : null}
 
         {q.data.pending.length ? (
           <Card animated={false} style={{ borderColor: colors.warning }}>
@@ -206,6 +224,7 @@ export default function RegistrationsScreen() {
         ))}
       </Screen>
 
+      <BoasVindasWhatsApp visible={boasVindasTodos} pessoas={todosBoasVindas} onClose={() => setBoasVindasTodos(false)} />
       <AssociateModal
         visible={adding}
         eventId={eventId}
