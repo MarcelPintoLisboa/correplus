@@ -86,7 +86,7 @@ Quando a tela da corrida abre:
 
 Ao salvar, abre o **Registro da corrida** com:
 
-- a **arte para o Instagram**: a sua foto (tire na hora ou escolha da galeria), o **mapa do percurso**, km, tempo, ritmo e o melhor km. Dá para mover o mapa e ajustar a foto;
+- a **arte para o Instagram**: a sua foto (tire na hora ou escolha da galeria), o **mapa do percurso**, km, tempo, ritmo e o melhor km. Dá para mover o mapa e ajustar a foto: toque em **Ajustar foto** ou **Mover mapa**, arraste e pince com dois dedos, e toque em **Salvar** para guardar ou em **Cancelar** para deixar como estava;
 - os indicadores e os patrocinadores da prova;
 - os dados da corrida: título, **como você se sentiu**, se **foi uma prova oficial** e anotações.
 

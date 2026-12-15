@@ -172,7 +172,7 @@ A arte tem:
 - distância (com 3 casas, em metros, como em todo o app), tempo, pace e o **melhor km**; no topo, o nome da corrida com a **distância da prova** em que a pessoa está inscrita (ex.: "· 10 km"), que também vai na legenda;
 - gráfico de evolução e patrocinadores (opcionais; com o mapa, o gráfico começa desligado).
 
-- **Ajustar foto** e **Mover mapa**: a tela volta ao topo e a arte encolhe para o painel com o botão **Salvar** caber inteiro acima da barra do celular, em qualquer tamanho de tela.
+- **Ajustar foto** e **Mover mapa**: a tela volta ao topo, a arte encolhe e, enquanto se ajusta, só aparecem a arte e o painel (os botões do Instagram e o resto da tela somem). O painel termina com **Cancelar** (volta como estava antes de abrir o ajuste) e **Salvar** (grava a posição), inteiros acima da barra do celular em qualquer tamanho de tela.
 
 Antes dos botões de publicar aparece o cartão **Marque a corrida no post**, com o **@ da comunidade da corrida** (o Instagram cadastrado em Personalizar corrida) e o botão **Copiar**. Ao tocar em **Publicar nos Stories**, **Postar no Feed**, **Postar no Instagram** ou **Salvar imagem na galeria**, aparece sempre a mensagem para **marcar o @ do Instagram da corrida que vai correr**: "Marque a corrida: @…" (em **Marcar pessoas** no Feed ou com @ no texto dos Stories; o @ já vai na legenda copiada). Se a corrida ainda não tem o @ cadastrado, o cartão e a mensagem pedem para marcar o Instagram da corrida pelo nome ("Marque a corrida no Instagram"); o organizador cadastra o @ em Personalizar corrida. O mesmo vale para a arte do **Acumulado**.
 

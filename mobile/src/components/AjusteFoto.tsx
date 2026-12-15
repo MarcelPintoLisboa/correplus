@@ -25,7 +25,7 @@ const distancia = (e: GestureResponderEvent) => {
  * Ajuste da foto de fundo do post: com `ativo`, arrastar move a foto e pinçar (dois dedos) dá zoom;
  * embaixo, botões de zoom, clarear/escurecer, centralizar e concluir.
  */
-export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altura, cor, onPronto, onAlturaPainel, children }: {
+export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altura, cor, onPronto, onCancelar, onAlturaPainel, children }: {
   ativo: boolean;
   ajuste: AjusteFoto;
   onAjuste: (a: AjusteFoto) => void;
@@ -34,6 +34,8 @@ export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altu
   altura: number;
   cor: string;
   onPronto: () => void;
+  /** desfaz o que foi mexido nesta edição e fecha o ajuste */
+  onCancelar: () => void;
   /** altura real do painel de controles (a tela encolhe a arte para o botão Salvar caber acima da barra do celular) */
   onAlturaPainel?: (h: number) => void;
   children: ReactNode;
@@ -62,7 +64,7 @@ export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altu
 
   return (
     <View style={{ alignItems: 'center' }}>
-      <View style={{ width: largura, height: altura }}>
+      <View style={{ width: largura, minHeight: altura }}>
         {children}
         {ativo ? (
           <View
@@ -71,7 +73,7 @@ export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altu
             onResponderTerminationRequest={() => false}
             onResponderGrant={recomecar}
             onResponderMove={mover}
-            style={{ position: 'absolute', width: largura, height: altura, borderRadius: 18 * (largura / 360), borderWidth: 2, borderColor: cor, borderStyle: 'dashed' }}
+            style={{ position: 'absolute', top: 0, left: 0, width: largura, height: altura, borderRadius: 18 * (largura / 360), borderWidth: 2, borderColor: cor, borderStyle: 'dashed' }}
           />
         ) : null}
       </View>
@@ -85,11 +87,23 @@ export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altu
             <Controle icon="moon" rotulo={t('Escurecer')} onPress={() => mudar({ escuro: ajuste.escuro + 0.1 })} />
             <Controle icon="refresh" rotulo={t('Centralizar')} onPress={() => onAjuste(AJUSTE_PADRAO)} />
           </View>
-          <Pressable onPress={onPronto} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: cor, borderRadius: radius.pill, paddingVertical: 11, alignItems: 'center', opacity: pressed ? 0.85 : 1 })}>
-            <Text style={{ color: onColor(cor), fontWeight: '900' }}>{t('Salvar')}</Text>
-          </Pressable>
+          <BotoesFim cor={cor} onCancelar={onCancelar} onSalvar={onPronto} />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** fim do ajuste: Cancelar (volta como estava) e Salvar */
+function BotoesFim({ cor, onCancelar, onSalvar }: { cor: string; onCancelar: () => void; onSalvar: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Pressable onPress={onCancelar} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, borderRadius: radius.pill, paddingVertical: 11, alignItems: 'center', borderWidth: 1.5, borderColor: colors.border, opacity: pressed ? 0.7 : 1 })}>
+        <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Cancelar')}</Text>
+      </Pressable>
+      <Pressable onPress={onSalvar} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, backgroundColor: cor, borderRadius: radius.pill, paddingVertical: 11, alignItems: 'center', opacity: pressed ? 0.85 : 1 })}>
+        <Text style={{ color: onColor(cor), fontWeight: '900' }}>{t('Salvar')}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -114,7 +128,7 @@ function normalizarMapa(p: PosicaoMapa): PosicaoMapa {
  * Mover o mapa do percurso no post: com `ativo`, arrastar leva o mapa para onde a pessoa quiser na arte
  * e pinçar (dois dedos) muda o tamanho; embaixo, botões de tamanho, posição original e concluir.
  */
-export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPronto, onAlturaPainel, children }: {
+export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPronto, onCancelar, onAlturaPainel, children }: {
   ativo: boolean;
   pos: PosicaoMapa;
   onPos: (p: PosicaoMapa) => void;
@@ -122,6 +136,8 @@ export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPron
   altura: number;
   cor: string;
   onPronto: () => void;
+  /** desfaz o que foi mexido nesta edição e fecha o ajuste */
+  onCancelar: () => void;
   /** altura real do painel de controles (a tela encolhe a arte para o botão Salvar caber acima da barra do celular) */
   onAlturaPainel?: (h: number) => void;
   children: ReactNode;
@@ -142,7 +158,7 @@ export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPron
 
   return (
     <View style={{ alignItems: 'center' }}>
-      <View style={{ width: largura, height: altura }}>
+      <View style={{ width: largura, minHeight: altura }}>
         {children}
         {ativo ? (
           <View
@@ -151,7 +167,7 @@ export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPron
             onResponderTerminationRequest={() => false}
             onResponderGrant={recomecar}
             onResponderMove={mover}
-            style={{ position: 'absolute', width: largura, height: altura, borderRadius: 18 * (largura / 360), borderWidth: 2, borderColor: cor, borderStyle: 'dashed' }}
+            style={{ position: 'absolute', top: 0, left: 0, width: largura, height: altura, borderRadius: 18 * (largura / 360), borderWidth: 2, borderColor: cor, borderStyle: 'dashed' }}
           />
         ) : null}
       </View>
@@ -163,9 +179,7 @@ export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPron
             <Controle icon="add" rotulo={t('Maior')} onPress={() => mudar({ escala: pos.escala * 1.12 })} />
             <Controle icon="refresh" rotulo={t('Posição original')} onPress={() => onPos(MAPA_PADRAO)} />
           </View>
-          <Pressable onPress={onPronto} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: cor, borderRadius: radius.pill, paddingVertical: 11, alignItems: 'center', opacity: pressed ? 0.85 : 1 })}>
-            <Text style={{ color: onColor(cor), fontWeight: '900' }}>{t('Salvar')}</Text>
-          </Pressable>
+          <BotoesFim cor={cor} onCancelar={onCancelar} onSalvar={onPronto} />
         </View>
       ) : null}
     </View>

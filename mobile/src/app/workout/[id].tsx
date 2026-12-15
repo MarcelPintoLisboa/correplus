@@ -65,6 +65,8 @@ export default function WorkoutShare() {
   const [posMapaEdit, setPosMapa] = useState<PosicaoMapa | null>(null);
   const [layoutSalvo, setLayoutSalvo] = useState<'ok' | 'erro' | null>(null);
   const [movendoMapa, setMovendoMapa] = useState(false);
+  // como estava antes de abrir o ajuste: Cancelar volta para cá
+  const [antesDoAjuste, setAntesDoAjuste] = useState<{ ajuste: AjusteFoto | null; mapa: PosicaoMapa | null }>({ ajuste: null, mapa: null });
   const editando = ajustando || movendoMapa;
   // no ajuste a rolagem trava: a tela volta ao topo e a arte encolhe para o painel (com o Salvar)
   // caber inteiro acima da barra do celular. Mede o topo da arte e a altura real do painel.
@@ -364,6 +366,10 @@ export default function WorkoutShare() {
           onPronto={() => {
             setMovendoMapa(false);
             void salvarLayout();
+          }}
+          onCancelar={() => {
+            setPosMapa(antesDoAjuste.mapa);
+            setMovendoMapa(false);
           }}>
         <AjusteFotoArea
           ativo={ajustando && !!foto}
@@ -377,6 +383,10 @@ export default function WorkoutShare() {
           onPronto={() => {
             setAjustando(false);
             void salvarLayout();
+          }}
+          onCancelar={() => {
+            setAjuste(antesDoAjuste.ajuste);
+            setAjustando(false);
           }}>
           <ShareCard
             ref={cardRef}
@@ -406,8 +416,14 @@ export default function WorkoutShare() {
       {!editando ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
           <GradientButton small title={foto ? 'Trocar foto' : 'Colocar foto'} icon="image" variant="ghost" colorsPair={[accent, accent2]} onPress={trocarFoto} style={{ flexGrow: 1, flexBasis: 140 }} />
-          {foto ? <GradientButton small title="Ajustar foto" icon="crop" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setAjustando(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
-          {temMapa && show.map ? <GradientButton small title="Mover mapa" icon="move" variant="ghost" colorsPair={[accent, accent2]} onPress={() => setMovendoMapa(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
+          {foto ? <GradientButton small title="Ajustar foto" icon="crop" variant="ghost" colorsPair={[accent, accent2]} onPress={() => {
+                setAntesDoAjuste({ ajuste: ajusteEdit, mapa: posMapaEdit });
+                setAjustando(true);
+              }} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
+          {temMapa && show.map ? <GradientButton small title="Mover mapa" icon="move" variant="ghost" colorsPair={[accent, accent2]} onPress={() => {
+                setAntesDoAjuste({ ajuste: ajusteEdit, mapa: posMapaEdit });
+                setMovendoMapa(true);
+              }} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
           {layoutSalvo ? (
             <Muted style={{ flexBasis: '100%', textAlign: 'center', fontSize: 11, color: layoutSalvo === 'ok' ? colors.success : colors.danger }}>
               {t(layoutSalvo === 'ok' ? 'Posição da foto e do mapa salva ✓' : 'Não foi possível salvar a posição. Toque em Salvar de novo.')}
@@ -479,6 +495,9 @@ export default function WorkoutShare() {
         </>
       ) : null}
 
+      {/* durante o ajuste da foto ou do mapa: só a arte e o painel (Cancelar e Salvar) */}
+      {editando ? null : (
+      <>
       {/* antes de publicar: marcar a corrida (o @ da comunidade dela) */}
       <LembreteMarcarCorrida event={event} />
       {storiesOk ? (
@@ -537,6 +556,8 @@ export default function WorkoutShare() {
       {fresh ? (
         <GradientButton title="Concluir" icon="checkmark-circle" variant="ghost" colorsPair={[accent, accent2]} onPress={() => router.replace('/')} style={{ marginTop: 16 }} />
       ) : null}
+      </>
+      )}
       <View style={{ height: 30 }} />
     </Screen>
   );

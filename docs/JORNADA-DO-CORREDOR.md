@@ -162,7 +162,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 
   Cada item pode ser ligado ou desligado.
 - **Marque a corrida no post** (`components/MarcarCorrida.tsx`): antes dos botões de publicar, um cartão mostra o **@ da comunidade da corrida** (`corre_events.instagram_handle`) com o botão **Copiar**. Ao tocar em publicar (Stories, Feed, Instagram ou salvar na galeria), aparece sempre a mensagem para marcar o @ do Instagram da corrida que vai correr; o @ já vai na legenda copiada. Sem @ cadastrado na corrida, o cartão e a mensagem pedem para marcar o Instagram da corrida pelo nome. Vale também para a arte do Acumulado.
-- **Ajustar foto / Mover mapa:** a tela volta ao topo e a arte encolhe para o painel com o botão **Salvar** caber inteiro acima da barra do celular.
+- **Ajustar foto / Mover mapa** (`components/AjusteFoto.tsx`): a tela volta ao topo, a arte encolhe e o resto da tela (Instagram, publicar, personalizar) some enquanto se ajusta (`editando` em `app/workout/[id].tsx`). O painel tem **Cancelar** (restaura o ajuste de antes, guardado em `antesDoAjuste`) e **Salvar** (`salvarLayout`). As áreas de ajuste não têm altura fixa, então o painel da foto não fica por baixo dos outros botões.
 - **Publicar nos Stories:** abre o Instagram direto no editor. Os @ dos patrocinadores e da corrida vão copiados para marcar.
 - **Também dá para:**
   - postar no Feed ou em outro app;
