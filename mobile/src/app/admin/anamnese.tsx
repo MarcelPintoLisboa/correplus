@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { AjusteCargaPlano } from '@/components/AjusteCargaPlano';
 import { BackHeader } from '@/components/Header';
+import { TrocarTreinoPlano } from '@/components/TrocarTreinoPlano';
 import { Card, EmptyState, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { t } from '@/i18n';
@@ -65,6 +66,8 @@ export default function AdminAnamnese() {
           <Muted style={{ fontSize: 10, marginBottom: 14 }}>{t('Atualizada em {date}', { date: formatDateTime(row.updated_at) })}</Muted>
           {/* plano liberado: o gestor aumenta ou diminui a carga pelo retorno do corredor */}
           {row.safety_state === 'eligible' ? <AjusteCargaPlano eventId={eventId} userId={userId} nome={user?.full_name ?? null} telefone={user?.phone ?? null} /> : null}
+          {/* troca um treino específico por um dos gerados para a corrida (ou edita à mão) */}
+          {row.safety_state === 'eligible' ? <TrocarTreinoPlano eventId={eventId} userId={userId} nome={user?.full_name ?? null} telefone={user?.phone ?? null} /> : null}
           <View style={{ height: 30 }} />
         </>
       )}

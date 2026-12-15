@@ -175,6 +175,8 @@ Há três jeitos:
      - quem **já estava na corrida** só tem os dados atualizados e não recebe e-mail repetido.
   5. O resultado mostra quantos entraram, quem já estava na base e o que mudou, os e-mails enviados e os erros. Se o e-mail de alguém falhar, a senha provisória aparece ali, com o botão de copiar.
 
+**Número de peito.** Cada corredor da corrida ganha sozinho um número de peito sorteado, sem repetir. Em **Corredores da corrida**, você pode trocar o número no campo **Nº**. Se o número já for de outro corredor, o app avisa e não troca. Apagando o campo, o app sorteia outro número livre.
+
 ### 3. Boas-vindas pelo WhatsApp
 
 A mensagem de boas-vindas pronta leva o nome da pessoa, a corrida, a distância, o dia da prova e os passos para começar no app. Ela sai **do seu WhatsApp**, uma pessoa por vez: você confere e toca em enviar. O WhatsApp não permite mandar para todos de uma vez sem um serviço pago.
@@ -209,6 +211,15 @@ O corredor contou que está sentindo dor, que está cansado demais ou que os tre
 5. Toque em **Aplicar ajuste** e confirme.
 
 O ajuste vale para os treinos de hoje até a véspera da prova; o que ele já fez e a prova não mudam. No fim, toque em **Avisar pelo WhatsApp** para mandar a mensagem pronta. O cartão guarda o histórico dos ajustes. Se o corredor refizer a anamnese depois, o plano novo substitui o ajuste.
+
+**Trocar um treino específico.** Quer mudar só o treino de um dia, por um dos treinos que o app gerou para a corrida?
+
+1. Na mesma tela, no cartão **Trocar um treino**, toque no treino do dia que quer mudar.
+2. Em **Trocar por um treino gerado para a corrida**, escolha o treino novo. Os botões de tipo (**Leve**, **Longão**, **Tiros**…) ajudam a achar.
+3. Escreva o **motivo**, se quiser: o corredor vê esse texto.
+4. Toque em **Trocar treino**. Depois, toque em **Avisar pelo WhatsApp** para mandar a mensagem pronta.
+
+O treino novo fica no mesmo dia. Para mudar um detalhe (tempo, distância, pace), toque em **Editar à mão**. Só dá para trocar treinos de hoje até a véspera da prova que o corredor ainda não fez.
 
 ### 7. Ranking da prova
 

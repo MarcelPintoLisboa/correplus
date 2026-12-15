@@ -91,7 +91,13 @@ export default function RegistrationsScreen() {
 
   async function update(id: string, patch: Partial<Row>) {
     const { error } = await supabase.from('corre_registrations').update(patch).eq('id', id);
+    if (error?.code === '23505') {
+      Alert.alert(t('Número de peito repetido'), t('Esse número já é de outro corredor desta corrida. Escolha outro ou apague o campo para sortear um número livre.'));
+      return q.reload();
+    }
     if (error) return Alert.alert(t('Erro'), t(error.message));
+    // número apagado: o banco sorteia outro, livre na corrida
+    if ('bib_number' in patch && !patch.bib_number) return q.reload();
     q.setData({ ...q.data!, rows: all.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
   }
 
@@ -200,6 +206,7 @@ export default function RegistrationsScreen() {
                 </View>
               </View>
               <TextInput
+                key={`${r.id}-${r.bib_number ?? ''}`}
                 defaultValue={r.bib_number ?? ''}
                 placeholder="Nº"
                 placeholderTextColor={colors.textDim}
