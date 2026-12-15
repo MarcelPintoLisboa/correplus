@@ -27,7 +27,7 @@ A cada login, o banco roda `corre_minha_conta`. Essa função:
 - cria o cadastro em `corre_usuarios` ou liga a conta ao cadastro que o admin já tinha feito pelo e-mail;
 - devolve a situação da conta: `ok`, `nao_confirmado`, `desativado` ou `removido`.
 
-**Removido do Corre+** (lixeira em Controle de acesso, `app/admin/users.tsx`, ou Perfil → Excluir minha conta): se o login é só do Corre+, ele é apagado e a pessoa só volta com um cadastro novo. Se o login fica (usado por outro sistema), ela entra em `corre_usuarios_removidos` e `corre_minha_conta` responde `removido`: o app mostra "Seu acesso ao Corre+ foi removido…" na tela de login e sai (`providers/AuthProvider.tsx`), sem recriar o cadastro. Um administrador cadastrar o e-mail de novo tira a pessoa da lista.
+**Removido do Corre+** (lixeira em Controle de acesso, `app/admin/users.tsx`, ou Perfil → Excluir minha conta): todos os dados do Corre+ da pessoa são apagados (`corre_apagar_dados_corre`: anamnese, plano, treinos, inscrições, posts, relatos), e quem volta pela importação ou cadastro começa a jornada do zero; **Desativar** é que guarda os dados. Quanto ao login: se o login é só do Corre+, ele é apagado e a pessoa só volta com um cadastro novo. Se o login fica (usado por outro sistema), ela entra em `corre_usuarios_removidos` e `corre_minha_conta` responde `removido`: o app mostra "Seu acesso ao Corre+ foi removido…" na tela de login e sai (`providers/AuthProvider.tsx`), sem recriar o cadastro. Um administrador cadastrar o e-mail de novo tira a pessoa da lista.
 
 ## 2. Associação a uma corrida
 

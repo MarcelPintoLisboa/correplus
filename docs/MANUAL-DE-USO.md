@@ -227,6 +227,11 @@ Em **Controle de acesso**, você:
 - ativa ou desativa acessos;
 - remove pessoas.
 
+**Desativar ou remover?**
+
+- **Desativar**: a pessoa não entra mais no app, mas tudo dela fica guardado (anamnese, plano, treinos). Ao ativar de novo, ela continua de onde parou.
+- **Remover** (lixeira): apaga tudo da pessoa no Corre+. Se você cadastrar ou importar essa pessoa de novo, ela começa do zero: preenche a anamnese e ganha um plano novo.
+
 Os corredores importados podem ser desativados sozinhos depois da corrida, se você configurou isso em **Personalizar corrida**. Associar a pessoa a uma corrida nova reativa o acesso.
 
 ---
