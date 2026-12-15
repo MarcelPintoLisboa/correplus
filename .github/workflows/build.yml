@@ -22,8 +22,8 @@ name: Gerar versão (APK, IPA e Windows)
 #   Google Play: ANDROID_* + PLAY_SERVICE_ACCOUNT_JSON → AAB assinado na faixa "Teste interno"
 #                (variável opcional PLAY_RELEASE_STATUS=completed depois que o app for publicado)
 #   App Store:   IOS_P12_*, IOS_TEAM_ID, IOS_APPSTORE_PROFILE_BASE64 + ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 → TestFlight
-# Os secrets são lidos pelo nome dentro dos passos (toJSON(secrets)): os que ainda não existem não geram
-# avisos de "Context access might be invalid" no editor.
+# Cada passo recebe só os secrets de que precisa. Eles são citados como secrets[format('{0}', 'NOME')]:
+# assim os que ainda não existem não geram avisos de "Context access might be invalid" no editor.
 #
 # Roda na main (e não na tag) de propósito: o cache do GitHub só é compartilhado a partir da branch principal.
 # Assim a compilação nativa (ccache) e o Gradle reaproveitam a versão anterior.
@@ -97,13 +97,12 @@ jobs:
           RAMO: ${{ github.ref_name }}
           ANTES: ${{ github.event.before }}
           TESTE: ${{ inputs.teste && 'true' || 'false' }}
-          S: ${{ toJSON(secrets) }}
+          # só se os secrets das lojas EXISTEM (true/false); nenhum valor entra no passo
+          TEM_PLAY: ${{ contains(toJSON(secrets), '"PLAY_SERVICE_ACCOUNT_JSON":') && contains(toJSON(secrets), '"ANDROID_KEYSTORE_BASE64":') }}
+          TEM_ASC: ${{ contains(toJSON(secrets), '"IOS_P12_BASE64":') && contains(toJSON(secrets), '"IOS_APPSTORE_PROFILE_BASE64":') && contains(toJSON(secrets), '"IOS_TEAM_ID":') && contains(toJSON(secrets), '"ASC_KEY_ID":') && contains(toJSON(secrets), '"ASC_ISSUER_ID":') && contains(toJSON(secrets), '"ASC_KEY_P8":') }}
         run: |
           set -e
-          # só os NOMES dos secrets que existem (os valores saem do passo aqui mesmo)
-          NOMES=",$(jq -r 'keys | join(",")' <<<"$S"),"; unset S
           out() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
-          tem() { case "$NOMES" in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
           V=$(node -p "require('./mobile/app.json').expo.version")
           out v "$V"
           for x in android ios desktop loja_android loja_ios; do out "$x" false; done
@@ -140,8 +139,7 @@ jobs:
           if [ -z "$(git ls-remote --tags origin "refs/tags/v$V")" ]; then
             for x in android ios desktop; do out "$x" true; done
             # lojas: só versão nova de verdade e só com os secrets
-            if tem PLAY_SERVICE_ACCOUNT_JSON && tem ANDROID_KEYSTORE_BASE64; then out loja_android true; fi
-            if tem IOS_P12_BASE64 && tem IOS_APPSTORE_PROFILE_BASE64 && tem IOS_TEAM_ID && tem ASC_KEY_ID && tem ASC_ISSUER_ID && tem ASC_KEY_P8; then out loja_ios true; fi
+            out loja_android "$TEM_PLAY"; out loja_ios "$TEM_ASC"
             echo "Versão nova v$V: gera tudo."; exit 0
           fi
           # a versão já saiu: só o que falta na Release
@@ -199,11 +197,10 @@ jobs:
       - name: Preparar keystore própria (se houver secrets)
         if: env.APP_VARIANT == 'oficial'
         env:
-          S: ${{ toJSON(secrets) }}
+          B64: ${{ secrets[format('{0}', 'ANDROID_KEYSTORE_BASE64')] }}
+          PASS: ${{ secrets[format('{0}', 'ANDROID_KEYSTORE_PASSWORD')] }}
+          ALIAS: ${{ secrets[format('{0}', 'ANDROID_KEY_ALIAS')] }}
         run: |
-          B64=$(jq -r '.ANDROID_KEYSTORE_BASE64 // empty' <<<"$S")
-          PASS=$(jq -r '.ANDROID_KEYSTORE_PASSWORD // empty' <<<"$S")
-          ALIAS=$(jq -r '.ANDROID_KEY_ALIAS // empty' <<<"$S")
           if [ -z "$B64" ]; then echo "Sem keystore própria: chave de debug."; exit 0; fi
           KS="$RUNNER_TEMP/release.keystore"
           if ! printf '%s' "$B64" | tr -d '\r\n\t ' | base64 --decode > "$KS" 2>/dev/null; then
@@ -224,15 +221,11 @@ jobs:
       - name: Compilar
         working-directory: mobile/android
         env:
-          S: ${{ toJSON(secrets) }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets[format('{0}', 'ANDROID_KEYSTORE_PASSWORD')] }}
+          ANDROID_KEY_ALIAS: ${{ secrets[format('{0}', 'ANDROID_KEY_ALIAS')] }}
+          ANDROID_KEY_PASSWORD: ${{ secrets[format('{0}', 'ANDROID_KEY_PASSWORD')] }}
           ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
-            export ANDROID_KEYSTORE_PASSWORD="$(jq -r '.ANDROID_KEYSTORE_PASSWORD // empty' <<<"$S")"
-            export ANDROID_KEY_ALIAS="$(jq -r '.ANDROID_KEY_ALIAS // empty' <<<"$S")"
-            export ANDROID_KEY_PASSWORD="$(jq -r '.ANDROID_KEY_PASSWORD // empty' <<<"$S")"
-          fi
-          unset S
           # o gradle.properties gerado não termina com quebra de linha (o \n inicial evita colar na última linha)
           sed -i '/^org.gradle.jvmargs/d;/^org.gradle.caching/d;/^org.gradle.parallel/d' gradle.properties
           printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\norg.gradle.caching=true\norg.gradle.parallel=true\n' >> gradle.properties
@@ -265,11 +258,11 @@ jobs:
         id: play
         if: env.LOJA == 'true' && hashFiles('dist/*.aab') != ''
         env:
-          S: ${{ toJSON(secrets) }}
-          VARS: ${{ toJSON(vars) }}
+          PLAY_JSON: ${{ secrets[format('{0}', 'PLAY_SERVICE_ACCOUNT_JSON')] }}
+          STATUS: ${{ vars[format('{0}', 'PLAY_RELEASE_STATUS')] || 'draft' }}
         run: |
-          jq -r '.PLAY_SERVICE_ACCOUNT_JSON // empty' <<<"$S" > "$RUNNER_TEMP/play.json"
-          echo "status=$(jq -r '.PLAY_RELEASE_STATUS // "draft"' <<<"$VARS")" >> "$GITHUB_OUTPUT"
+          printf '%s' "$PLAY_JSON" > "$RUNNER_TEMP/play.json"
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
       - name: Enviar ao Google Play (Teste interno)
         if: steps.play.outcome == 'success'
         continue-on-error: true
@@ -383,14 +376,14 @@ jobs:
         id: assinatura
         if: env.APP_VARIANT == 'oficial'
         env:
-          S: ${{ toJSON(secrets) }}
+          P12_B64: ${{ secrets[format('{0}', 'IOS_P12_BASE64')] }}
+          P12_PASSWORD: ${{ secrets[format('{0}', 'IOS_P12_PASSWORD')] }}
+          TEAM_ID: ${{ secrets[format('{0}', 'IOS_TEAM_ID')] }}
+          PERFIL_ADHOC: ${{ secrets[format('{0}', 'IOS_PROVISION_PROFILE_BASE64')] }}
+          PERFIL_LOJA: ${{ secrets[format('{0}', 'IOS_APPSTORE_PROFILE_BASE64')] }}
         run: |
-          P12_B64=$(jq -r '.IOS_P12_BASE64 // empty' <<<"$S")
-          P12_PASSWORD=$(jq -r '.IOS_P12_PASSWORD // empty' <<<"$S")
-          TEAM_ID=$(jq -r '.IOS_TEAM_ID // empty' <<<"$S")
           # release → perfil ad-hoc (instalar direto); loja → perfil App Store
-          if [ "$DESTINO" = loja ]; then PROFILE_B64=$(jq -r '.IOS_APPSTORE_PROFILE_BASE64 // empty' <<<"$S"); else PROFILE_B64=$(jq -r '.IOS_PROVISION_PROFILE_BASE64 // empty' <<<"$S"); fi
-          unset S
+          if [ "$DESTINO" = loja ]; then PROFILE_B64="$PERFIL_LOJA"; else PROFILE_B64="$PERFIL_ADHOC"; fi
           if [ -z "$P12_B64" ] || [ -z "$PROFILE_B64" ] || [ -z "$TEAM_ID" ]; then echo "Sem os secrets IOS_*: IPA sem assinatura."; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
           KC_PASS="$(openssl rand -base64 24)"
@@ -479,13 +472,13 @@ jobs:
       - name: Enviar ao App Store Connect (TestFlight)
         if: env.DESTINO == 'loja'
         env:
-          S: ${{ toJSON(secrets) }}
+          ASC_KEY_ID: ${{ secrets[format('{0}', 'ASC_KEY_ID')] }}
+          ASC_ISSUER_ID: ${{ secrets[format('{0}', 'ASC_ISSUER_ID')] }}
+          ASC_KEY_P8: ${{ secrets[format('{0}', 'ASC_KEY_P8')] }}
         run: |
           if [ "${{ steps.assinatura.outputs.ok }}" != true ]; then echo "::error::Sem certificado e perfil App Store (secrets IOS_*): nada a enviar."; exit 1; fi
-          ASC_KEY_ID=$(jq -r '.ASC_KEY_ID // empty' <<<"$S"); ASC_ISSUER_ID=$(jq -r '.ASC_ISSUER_ID // empty' <<<"$S")
           mkdir -p ~/.appstoreconnect/private_keys
-          jq -r '.ASC_KEY_P8 // empty' <<<"$S" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
-          unset S
+          printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
           IPA=$(ls "$GITHUB_WORKSPACE"/dist/*.ipa | head -1)
           xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
           rm -f ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
