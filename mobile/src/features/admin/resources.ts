@@ -198,7 +198,7 @@ export const resources: Record<string, Resource> = {
     order: [{ column: 'week', ascending: true }, { column: 'day_of_week', ascending: true }],
     fields: [
       { key: 'week', label: 'Semana', type: 'number', required: true },
-      { key: 'day_of_week', label: 'Dia', type: 'select', required: true, options: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((l, i) => ({ label: l, value: String(i + 1) })) },
+      { key: 'day_of_week', label: 'Ordem na semana', type: 'select', required: true, help: 'O corredor não vê dia da semana: vê "Treino 1 de 3" e escolhe os dias. 7 = último da semana (na semana da prova, o dia da prova)', options: Array.from({ length: 7 }, (_, i) => ({ label: i === 6 ? t('7 (último / dia da prova)') : String(i + 1), value: String(i + 1) })) },
       { key: 'title', label: 'Título', type: 'text', required: true },
       { key: 'type', label: 'Tipo', type: 'select', required: true, default: 'easy', options: Object.entries(sessionTypeMeta).map(([value, v]) => ({ value, label: v.label })) },
       { key: 'description', label: 'Resumo (aparece abaixo do título)', type: 'multiline', placeholder: 'Corrida leve' },
@@ -211,7 +211,7 @@ export const resources: Record<string, Resource> = {
       { key: 'treadmill_notes', label: 'Instruções para esteira', type: 'multiline', placeholder: 'Ex.: inclinação de 1% para simular a rua' },
     ],
     display: (r) => ({
-      title: `${t('S')}${r.week} · ${t(['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'][r.day_of_week - 1])} — ${r.title}`,
+      title: `${t('S')}${r.week} · #${r.day_of_week} — ${r.title}`,
       subtitle: [
         sessionTypeMeta[r.type]?.label,
         r.distance_km ? `${r.distance_km} km` : null,

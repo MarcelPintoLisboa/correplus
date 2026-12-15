@@ -2,28 +2,29 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-import { formatDate, formatKm, sessionTypeMeta } from '@/lib/format';
+import { formatKm, sessionTypeMeta } from '@/lib/format';
 import type { ScheduledSession } from '@/lib/plan';
-import { isSameDay } from '@/lib/plan';
+import { rotuloTreino, semanaComecou, treinoAtrasado } from '@/lib/plan';
 import { alpha, colors, font, onColor, radius } from '@/theme';
 
 import type { IconName } from './ui';
 import { t } from '@/i18n';
 
 /**
- * Treino do plano. Com onToggleCheck, treinos de hoje e de dias anteriores ganham o check
- * "corri neste dia" (um toque marca, outro desmarca). Treino registrado (com foto/km/tempo)
- * aparece sempre como feito.
+ * Treino do plano, sem dia fixo: "Treino 2 de 3 · Semana 4". O corredor escolhe os dias da semana.
+ * Com onToggleCheck, os treinos de uma semana que já começou ganham o check "corri" (um toque marca,
+ * outro desmarca). Treino registrado (com foto/km/tempo) aparece sempre como feito.
+ * destaque = o próximo treino (o primeiro não feito na ordem): ganha a cor e o botão Iniciar treino.
  */
-export function SessionCard({ s, compact, onToggleCheck }: { s: ScheduledSession; compact?: boolean; onToggleCheck?: ((s: ScheduledSession) => void) | null }) {
+export function SessionCard({ s, compact, onToggleCheck, destaque }: { s: ScheduledSession; compact?: boolean; onToggleCheck?: ((s: ScheduledSession) => void) | null; destaque?: boolean }) {
   const meta = sessionTypeMeta[s.type];
-  const today = isSameDay(s.date, new Date());
-  const past = s.date < new Date() && !today;
+  const today = !!destaque;
+  const past = treinoAtrasado(s);
   const canLog = s.type !== 'rest' && !s.done;
-  // dá para marcar: tem check, não é descanso, não tem treino registrado e já chegou o dia
-  const canCheck = !!onToggleCheck && s.type !== 'rest' && !s.workout && s.date <= new Date();
-  // treino de hoje ainda não registrado: botão para iniciar o treino guiado (voz + GPS)
-  const canStart = today && s.type !== 'rest' && !s.workout;
+  // dá para marcar: tem check, não é descanso, não tem treino registrado e a semana já começou
+  const canCheck = !!onToggleCheck && s.type !== 'rest' && !s.workout && semanaComecou(s);
+  // próximo treino ainda não registrado: botão para iniciar o treino guiado (voz + GPS)
+  const canStart = today && s.type !== 'rest' && !s.workout && semanaComecou(s);
 
   return (
     <Pressable
@@ -45,7 +46,7 @@ export function SessionCard({ s, compact, onToggleCheck }: { s: ScheduledSession
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={[font.tiny, { color: meta.color, fontSize: 9 }]}>{meta.label}</Text>
-          <Text style={{ color: colors.textDim, fontSize: 9 }}>· {today ? t('HOJE') : formatDate(s.date, true)}</Text>
+          <Text style={{ color: colors.textDim, fontSize: 9 }}>· {rotuloTreino(s, !compact)}{past ? ` · ${t('não feito')}` : ''}</Text>
         </View>
         <Text style={[font.h3, { color: colors.text, marginTop: 2 }]}>{s.title}</Text>
         {!compact && s.description ? (
@@ -63,7 +64,7 @@ export function SessionCard({ s, compact, onToggleCheck }: { s: ScheduledSession
           hitSlop={10}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: s.checked }}
-          accessibilityLabel={t(s.checked ? 'Desmarcar: não corri neste dia' : 'Marcar: corri neste dia')}
+          accessibilityLabel={t(s.checked ? 'Desmarcar: não corri este treino' : 'Marcar: corri este treino')}
           style={{ alignItems: 'center', gap: 2 }}>
           <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: s.checked ? colors.success : 'transparent', borderWidth: 2, borderColor: s.checked ? colors.success : meta.color }}>
             <Ionicons name="checkmark" size={20} color={s.checked ? '#000' : alpha(meta.color, 0.5)} />

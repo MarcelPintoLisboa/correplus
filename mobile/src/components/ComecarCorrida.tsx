@@ -4,8 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
-import { formatDate } from '@/lib/format';
-import { isSameDay, type ScheduledSession } from '@/lib/plan';
+import { proximoTreino, rotuloTreino, type ScheduledSession } from '@/lib/plan';
 import { alpha, colors, onColor, radius } from '@/theme';
 
 /**
@@ -13,9 +12,7 @@ import { alpha, colors, onColor, radius } from '@/theme';
  * e a corrida livre. Ao terminar, o treino é salvo sozinho e a pessoa escolhe entre concluir e postar.
  */
 export function ComecarCorrida({ scheduled, accent, accent2 }: { scheduled: ScheduledSession[]; accent: string; accent2: string }) {
-  const agora = new Date();
-  const hoje = scheduled.find((s) => isSameDay(s.date, agora) && !s.done);
-  const treino = hoje ?? scheduled.find((s) => s.date > agora && !s.done);
+  const treino = proximoTreino(scheduled);
 
   return (
     <View style={{ gap: 10, marginTop: 16 }}>
@@ -27,7 +24,7 @@ export function ComecarCorrida({ scheduled, accent, accent2 }: { scheduled: Sche
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 10, fontWeight: '800' }}>
-                {hoje ? t('TREINO DE HOJE · DA CORRIDA') : `${t('PRÓXIMO TREINO')} · ${formatDate(treino.date, true).toUpperCase()}`}
+                {`${t('PRÓXIMO TREINO')} · ${rotuloTreino(treino).toUpperCase()}`}
               </Text>
               <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 12 }} numberOfLines={1}>
                 {treino.title}

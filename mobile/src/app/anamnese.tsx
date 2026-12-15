@@ -35,7 +35,9 @@ import {
   linhasEstrategia,
   metaDeTempo,
   semanasAteProva,
+  textosPrazoCurto,
   validarEtapa,
+  viabilidadePrazo,
   type PlanoEstrategia,
 } from '@/lib/estrategia';
 import { formatDate, sessionTypeMeta } from '@/lib/format';
@@ -298,7 +300,7 @@ export default function AnamneseScreen() {
   // ------------------------------------------------ etapas
   let content: ReactNode;
   if (gerado) {
-    content = <PlanoPronto gen={gerado} prova={event.event_date} accent={accent} />;
+    content = <PlanoPronto gen={gerado} prova={event.event_date} accent={accent} prazo={viabilidadePrazo(data, event.event_date)} />;
   } else if (salvoSemPlano) {
     content = (
       <>
@@ -365,13 +367,8 @@ export default function AnamneseScreen() {
             t('Para a sua distância, rotina e histórico, o recomendado é de {a} a {b} semanas de preparação.', { a: faixa[0], b: faixa[2] }),
           ]}
         />
-        {semanas < faixa[0] ? (
-          <Aviso
-            cor={colors.warning}
-            icon="alert-circle"
-            titulo={t('Prazo mais curto que o recomendado')}
-            textos={[t('Até a prova são {n} semanas, menos que as {m} recomendadas para o seu perfil. O plano vai até a prova mesmo assim, com uma progressão mais curta: respeite seus limites.', { n: semanas, m: faixa[0] })]}
-          />
+        {viabilidadePrazo(data, event.event_date) ? (
+          <Aviso cor={colors.warning} icon="alert-circle" titulo={t('Prazo mais curto que o recomendado')} textos={textosPrazoCurto(viabilidadePrazo(data, event.event_date)!)} />
         ) : null}
       </>
     );
@@ -666,24 +663,17 @@ function Termo() {
   );
 }
 
-/** ordem da semana começando na segunda (day_of_week do JS: 0 = domingo) */
 /** "10 km", "21,1 km": os km cadastrados na distância da corrida */
 const kmDaDistancia = (d: EventDistance) => `${String(Number(d.distance_km)).replace('.', ',')} km`;
 
-const ordemSemana = (d: number) => (d === 0 ? 7 : d);
-const DIA_MS = 86_400_000;
 
 /** Saída da anamnese: o plano pronto, com os números, os avisos do protótipo e a primeira semana de treinos */
-function PlanoPronto({ gen, prova, accent }: { gen: PlanoEstrategia; prova: string; accent: string }) {
+function PlanoPronto({ gen, prova, accent, prazo }: { gen: PlanoEstrategia; prova: string; accent: string; prazo: ReturnType<typeof viabilidadePrazo> }) {
   const r = gen.resumo;
   const primeiraSemana = Math.min(...gen.sessions.map((s) => s.week));
-  const semana1 = gen.sessions.filter((s) => s.week === primeiraSemana).sort((a, b) => ordemSemana(a.day_of_week) - ordemSemana(b.day_of_week));
+  // sem dia da semana: os treinos da primeira semana na ordem (o corredor escolhe os dias)
+  const semana1 = gen.sessions.filter((s) => s.week === primeiraSemana && s.type !== 'rest').sort((a, b) => a.day_of_week - b.day_of_week);
   const porSemana = Math.round(((r.treinos + 1) / Math.max(1, gen.plan.weeks)) * 10) / 10;
-  const DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-  // data de cada sessão (semana N, dia 7 = dia da prova)
-  const dProva = new Date(prova);
-  dProva.setHours(0, 0, 0, 0);
-  const diaDe = (week: number, dow: number) => new Date(dProva.getTime() - ((gen.plan.weeks - week) * 7 + (7 - dow)) * DIA_MS).getDay();
 
   return (
     <>
@@ -721,7 +711,9 @@ function PlanoPronto({ gen, prova, accent }: { gen: PlanoEstrategia; prova: stri
             {t('A corrida final tem duração estimada de {a} min. Para esse dia, reserve uma janela maior que os {b} min que você indicou por treino.', { a: r.minutosFinal, b: r.limiteMin })}
           </Text>
         ) : null}
-        {r.prazoCurto ? (
+        {prazo ? (
+          <Text style={{ color: colors.warning, fontSize: 11, fontWeight: '700' }}>{textosPrazoCurto(prazo).join(' ')}</Text>
+        ) : r.prazoCurto ? (
           <Text style={{ color: colors.warning, fontSize: 11, fontWeight: '700' }}>{t('O prazo até a prova é mais curto que o recomendado para o seu perfil ({n} semanas).', { n: r.faixa[0] })}</Text>
         ) : null}
         <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('A cada 15 dias o app convida você a rever a estratégia.')}</Text>
@@ -740,7 +732,7 @@ function PlanoPronto({ gen, prova, accent }: { gen: PlanoEstrategia; prova: stri
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.textMuted, fontSize: 9, fontWeight: '800' }}>
-                {t(DIA[diaDe(s.week, s.day_of_week)] ?? '').toUpperCase()}{quanto ? ` · ${quanto}` : ''}
+                {(s.type === 'race' ? t('Dia da prova') : t('Treino {n}', { n: i + 1 })).toUpperCase()}{quanto ? ` · ${quanto}` : ''}
               </Text>
               <Text style={{ color: colors.text, fontWeight: '900', marginTop: 2 }}>{s.title}</Text>
               {s.description ? <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>{s.description}</Text> : null}
@@ -750,7 +742,7 @@ function PlanoPronto({ gen, prova, accent }: { gen: PlanoEstrategia; prova: stri
         );
       })}
       <Text style={{ color: colors.textMuted, fontSize: 10, marginTop: 4, marginBottom: 18 }}>
-        {t('Cada treino tem voz no fone, etapa por etapa, e o GPS registra tudo sozinho.')}
+        {t('Os treinos não têm dia fixo: escolha os dias da semana que forem melhores para você e faça na ordem. Cada treino tem voz no fone, etapa por etapa, e o GPS registra tudo sozinho.')}
       </Text>
 
       <Pressable onPress={() => router.replace('/training')} style={{ alignItems: 'center', paddingVertical: 15, borderRadius: 14, backgroundColor: accent }}>

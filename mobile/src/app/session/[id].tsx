@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, EmptyState, IconButton, Loading, Muted, Screen, type IconName } from '@/components/ui';
 import { useTraining } from '@/hooks/useTraining';
 import { t, tn } from '@/i18n';
-import { daysUntil, formatDate, formatDuration, formatKm, formatPace, sessionTypeMeta } from '@/lib/format';
-import { isSameDay } from '@/lib/plan';
+import { daysUntil, formatDuration, formatKm, formatPace, sessionTypeMeta } from '@/lib/format';
+import { rotuloTreino, semanaComecou, treinoAtrasado } from '@/lib/plan';
 import { STEP_META, defaultWarmup, durationRange, sessionSteps, stepSummary } from '@/lib/steps';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius, onColor } from '@/theme';
@@ -38,17 +38,23 @@ export default function SessionScreen() {
   const steps = sessionSteps(s);
   const range = durationRange(s);
   const isRest = s.type === 'rest';
-  const today = isSameDay(s.date, new Date());
-  const days = daysUntil(s.date.toISOString());
+  const prova = s.type === 'race';
+  const comecou = semanaComecou(s);
+  const atrasado = treinoAtrasado(s);
+  const days = daysUntil((prova ? s.date : s.inicioSemana).toISOString());
   const treadmill = mode === 'treadmill';
 
   const status = s.workout
     ? { icon: 'checkmark-circle' as IconName, color: colors.success, title: t('Treino realizado ✓'), text: `${formatKm(s.workout.distance_km, 3)} km · ${formatDuration(s.workout.duration_seconds)} · ${formatPace(s.workout.avg_pace_seconds)}/km` }
-    : today
-      ? { icon: 'today' as IconName, color: meta.color, title: t('Treino de hoje'), text: t('Bora! Registre quando terminar para acompanhar sua evolução.') }
-      : days > 0
-        ? { icon: 'calendar' as IconName, color: colors.cyan, title: t('Próximo treino'), text: tn(days, 'Disponível em {n} dia', 'Disponível em {n} dias') }
-        : { icon: 'time' as IconName, color: colors.warning, title: t('Treino pendente'), text: t('Ainda dá para registrar se você fez este treino.') };
+    : atrasado
+      ? { icon: 'time' as IconName, color: colors.warning, title: t('Treino pendente'), text: t('Ainda dá para registrar se você fez este treino.') }
+      : prova
+        ? days > 0
+          ? { icon: 'flag' as IconName, color: colors.cyan, title: t('Dia da prova'), text: tn(days, 'Falta {n} dia', 'Faltam {n} dias') }
+          : { icon: 'flag' as IconName, color: meta.color, title: t('Dia da prova'), text: t('Bora! Registre quando terminar para acompanhar sua evolução.') }
+        : comecou
+          ? { icon: 'today' as IconName, color: meta.color, title: t('Treino desta semana'), text: t('Faça no dia que for melhor para você. Siga a ordem: este é o treino {n} de {total} da semana.', { n: s.ordem, total: s.totalSemana }) }
+          : { icon: 'calendar' as IconName, color: colors.cyan, title: t('Próximas semanas'), text: tn(days, 'A semana deste treino começa em {n} dia', 'A semana deste treino começa em {n} dias') };
 
   const actions: { icon: IconName; label: string; onPress: () => void; on?: boolean }[] = [
     { icon: 'flame', label: 'Aquecimento', onPress: () => setShowWarmup(!showWarmup), on: showWarmup },
@@ -76,7 +82,7 @@ export default function SessionScreen() {
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 26 }}>
-            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 11, letterSpacing: 0.5 }}>{(today ? t('HOJE') : formatDate(s.date, true)).toUpperCase()}</Text>
+            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 11, letterSpacing: 0.5 }}>{rotuloTreino(s, false).toUpperCase()}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Ionicons name={meta.icon as IconName} size={15} color={meta.color} />
               <Text style={{ color: meta.color, fontWeight: '900', fontSize: 11, letterSpacing: 0.5 }}>{meta.label.toUpperCase()}</Text>

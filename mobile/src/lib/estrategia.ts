@@ -203,6 +203,44 @@ export function faixaDeSemanas(a: Answers): [number, number, number] {
   return [base + extra, base + extra + 2, base + extra + 4];
 }
 
+/**
+ * O prazo até a prova dá para a preparação? (quem demora a fazer a anamnese fica com menos semanas)
+ * Compara as semanas que faltam com o mínimo recomendado (faixaDeSemanas) e calcula quantos treinos por
+ * semana seriam precisos para fazer, no tempo que falta, o mesmo número de treinos do prazo recomendado.
+ * null = prazo suficiente.
+ */
+export function viabilidadePrazo(a: Answers, provaIso: string, agora = new Date()) {
+  const semanas = semanasAteProva(provaIso, agora);
+  const recomendadas = faixaDeSemanas(a)[0];
+  if (semanas >= recomendadas) return null;
+  const freq = Math.min(7, Math.max(1, Number(a.frequency) || 3));
+  const precisaria = Math.ceil((recomendadas * freq) / semanas);
+  return {
+    semanas,
+    recomendadas,
+    /** semanas a mais que seriam precisas */
+    faltamSemanas: recomendadas - semanas,
+    /** treinos por semana escolhidos na anamnese */
+    freq,
+    /** treinos por semana para caber no prazo (no máximo 7) */
+    porSemana: Math.min(7, precisaria),
+    /** nem treinando todo dia daria */
+    impossivel: precisaria > 7,
+  };
+}
+
+export type ViabilidadePrazo = NonNullable<ReturnType<typeof viabilidadePrazo>>;
+
+/** textos do aviso de prazo curto (anamnese, Plano pronto e aba Treino) */
+export function textosPrazoCurto(v: ViabilidadePrazo): string[] {
+  return [
+    t('Com {n} semanas até a prova, dificilmente você vai conseguir completar o plano no tempo que falta. Para o seu perfil, o recomendado são {r} semanas: precisaria de mais {x} semanas.', { n: v.semanas, r: v.recomendadas, x: v.faltamSemanas }),
+    v.impossivel
+      ? t('Nem treinando todos os dias daria para fazer a preparação recomendada até a prova. Corra respeitando seus limites e, se puder, escolha uma distância menor ou uma prova mais para frente.')
+      : t('Para ser possível no tempo que falta, seriam {p} treinos por semana (você escolheu {f}). Se não der, o plano vai até a prova mesmo assim, com uma progressão mais curta: respeite seus limites.', { p: v.porSemana, f: v.freq }),
+  ];
+}
+
 // ====================================================================== etapas e validação
 export function etapasDe(a: Answers): Etapa[] {
   const todas: Etapa[] = ['objetivo', 'nivel', 'ritmo', 'rotina', 'prazo', 'seguranca', 'revisao'];

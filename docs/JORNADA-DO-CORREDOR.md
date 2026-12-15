@@ -53,7 +53,7 @@ Sem distância cadastrada na corrida (`corre_event_distances`), a anamnese não 
 2. **Nível de corrida**: some para quem vai à primeira corrida.
 3. **Seu ritmo**: corridas por semana nas últimas 4 semanas, treino mais longo, tempo correndo sem caminhar e tempo recente na distância (para quem quer velocidade).
 4. **Rotina**: treinos por semana, tempo por treino, **Onde você costuma treinar?** (filtra `locais` do catálogo) e **Como você quer que os treinos sejam?** (Leves, Equilibrados ou Desafiadores). A **maior dificuldade** (etapa Seu ritmo) dá peso 3 no rodízio aos tipos de treino que ajudam nela (`FOCO_DA_DIFICULDADE` em `lib/estrategia.ts`). A pergunta **Prefere treinar por tempo ou por distância?** saiu: `gerarPlanoEstrategia` usa sempre `unidade: 'Indiferente'` (o filtro `unidades` do catálogo aceita os dois) e corridas em km, mesmo com `unit` antigo gravado na anamnese.
-5. **Prazo**: data da prova, semanas que faltam e o prazo recomendado (`faixaDeSemanas`); prazo curto mostra o aviso **Prazo mais curto que o recomendado**.
+5. **Prazo**: data da prova, semanas que faltam e o prazo recomendado (`faixaDeSemanas`); prazo curto mostra o aviso **Prazo mais curto que o recomendado** (`viabilidadePrazo` e `textosPrazoCurto` em `lib/estrategia.ts`): dificilmente completa o plano, quantas semanas a mais seriam precisas (`faixaDeSemanas[0]` − semanas) e quantos treinos por semana caberiam no prazo (`ceil(recomendadas × frequência ÷ semanas)`, ou "nem todos os dias"). Aparece também em **Plano pronto** e na aba Treino (`components/AvisoPrazoPlano.tsx`, contando de `estrategia_em`).
 6. **Segurança** (`avaliarSeguranca`): Não → liberado; Sim → marca as situações e responde como está cada uma. Sintoma agora → **Procure atendimento de urgência** (SAMU 192); situação não resolvida → **Confirme com um profissional antes de treinar** e o plano fica bloqueado (`safety_state` diferente de `eligible`).
 7. **Revisão**: **Seu ponto de partida**, termo de responsabilidade e **Gerar meu plano**.
 
@@ -84,9 +84,9 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 
 - **Início** (`app/(tabs)/index.tsx`):
   - **Informações da corrida** no topo (`components/InformacoesCorrida.tsx`): os avisos gerais que o organizador escreveu em Admin → corrida → **Informações para os corredores** (`corre_informacoes`). Aparecem para todos os corredores associados à corrida, os **importantes** em amarelo e primeiro, com **Ver mais** no texto longo, imagem e botão de link opcionais. Somem na data **Mostrar até** ou quando o organizador desliga **Aparecendo no Início**. O bloco recarrega sempre que o Início volta à tela;
-  - **Registrar treinos do plano** (`components/RegistrarPlano.tsx`): os treinos do plano que já chegaram (hoje e os últimos 7 dias) e ainda não foram registrados, cada um com **Registrar** (o registro fica ligado ao treino do plano) e, no de hoje, **Iniciar** (treino guiado); embaixo, o registro de um treino fora do plano;
+  - **Registrar treinos do plano** (`components/RegistrarPlano.tsx`): os treinos sem registro da semana atual e da anterior, cada um com **Registrar** (o registro fica ligado ao treino do plano) e, nos da semana atual, **Iniciar** (treino guiado); embaixo, o registro de um treino fora do plano;
   - **Corrida livre** (`app/guiado/[id].tsx` com o endereço `/guiado/livre`): corrida fora do plano, sem etapas, com GPS, voz a cada km, pace, parciais e o desenho do percurso; no fim, o registro abre preenchido e a corrida conta nos indicadores, no ranking e no acumulado (só não entra no % do plano);
-  - treino de hoje ou o próximo;
+  - **Próximo treino** (`proximoTreino` em `lib/plan.ts`: o primeiro não feito, na ordem, de uma semana que não acabou);
   - contagem até a prova;
   - totais de treinos e km;
   - dicas (sugestões, sem autor);
@@ -96,7 +96,7 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
   - o plano por semana;
   - quantos treinos já chegaram e quantos foram feitos.
 
-  Cada sessão aparece num cartão (`components/SessionCard.tsx`), e o treino de hoje tem o botão **Iniciar treino**.
+  Sem dia da semana: cada semana mostra o período e "N treinos nesta semana" e os treinos em ordem, como **Treino 1 de 3** (`scheduleSessions` calcula `ordem`, `totalSemana`, `inicioSemana` e `fimSemana`; `rotuloTreino` e `periodoSemana` em `lib/plan.ts`). Descanso não aparece. Cada sessão aparece num cartão (`components/SessionCard.tsx`); o próximo treino fica em destaque com o botão **Iniciar treino**. O check vale para treinos de semanas que já começaram; semana encerrada sem o treino feito mostra **não feito**. O `day_of_week` continua no banco só como ordem (no Admin: **Ordem na semana**).
 - **Sessão** (`app/session/[id].tsx`):
   - etapas do treino (aquecimento, blocos, desaquecimento), ritmo alvo e dicas;
   - atalhos para registrar, ver dicas e ver o plano;

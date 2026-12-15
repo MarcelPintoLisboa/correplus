@@ -21,7 +21,7 @@ import type { Registration } from '@/lib/types';
 import { useTraining } from '@/hooks/useTraining';
 import { api } from '@/lib/api';
 import { daysUntil, formatDate, formatKm, formatTime, tipCategoryLabel } from '@/lib/format';
-import { isSameDay, planProgress } from '@/lib/plan';
+import { planProgress, proximoTreino } from '@/lib/plan';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, brand, colors, font, onColor, radius } from '@/theme';
@@ -104,8 +104,8 @@ export default function HomeScreen() {
     );
   }
 
-  const today = training.scheduled.find((s) => isSameDay(s.date, new Date()));
-  const next = today ?? training.scheduled.find((s) => s.date > new Date());
+  // sem dia fixo: o próximo treino é o primeiro não feito, na ordem da semana
+  const next = proximoTreino(training.scheduled);
   const totalKm = training.workouts.reduce((a, w) => a + Number(w.distance_km), 0);
   const progress = planProgress(training.scheduled);
 
@@ -166,9 +166,9 @@ export default function HomeScreen() {
       {/* Treino do dia: a ação principal, logo abaixo da corrida */}
       {next ? (
         <>
-          <SectionHeader title={today ? 'Treino de hoje' : 'Próximo treino'} action="Ver plano" onAction={() => router.push('/training')} />
+          <SectionHeader title="Próximo treino" action="Ver plano" onAction={() => router.push('/training')} />
           <FadeIn delay={150}>
-            <SessionCard s={next} onToggleCheck={training.toggleCheck} />
+            <SessionCard s={next} onToggleCheck={training.toggleCheck} destaque />
           </FadeIn>
         </>
       ) : null}

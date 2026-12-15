@@ -1,4 +1,6 @@
-import { isEn } from '@/i18n';
+import { isEn, t } from '@/i18n';
+
+import { formatDate } from './format';
 
 import type { TrainingSession, Workout } from './types';
 
@@ -8,6 +10,15 @@ export interface ScheduledSession extends TrainingSession {
   workout?: Workout;
   /** o corredor marcou o check "corri neste dia" (sem registrar o treino completo) */
   checked: boolean;
+  /**
+   * O plano não marca dia da semana: cada semana tem N treinos em ordem e o corredor escolhe os dias.
+   * ordem = posição do treino na semana (1, 2, 3…), sem contar descanso e a prova.
+   */
+  ordem: number;
+  totalSemana: number;
+  /** primeiro e último dia da semana do plano (a última semana termina no dia da prova) */
+  inicioSemana: Date;
+  fimSemana: Date;
 }
 
 /**
@@ -26,16 +37,69 @@ export function scheduleSessions(
   race.setHours(0, 0, 0, 0);
   const bySession = new Map(workouts.filter((w) => w.session_id).map((w) => [w.session_id!, w]));
 
-  return sessions
+  const lista = sessions
     .map((s) => {
       const offsetDays = (weeks - s.week) * 7 + (7 - s.day_of_week);
       const date = new Date(race);
       date.setDate(race.getDate() - offsetDays);
+      const fimSemana = new Date(race);
+      fimSemana.setDate(race.getDate() - (weeks - s.week) * 7);
+      const inicioSemana = new Date(fimSemana);
+      inicioSemana.setDate(fimSemana.getDate() - 6);
       const workout = bySession.get(s.id);
       const checked = checks.has(s.id);
-      return { ...s, date, done: !!workout || checked || (s.type === 'rest' && date < new Date()), workout, checked };
+      return { ...s, date, done: !!workout || checked || (s.type === 'rest' && date < new Date()), workout, checked, ordem: 0, totalSemana: 0, inicioSemana, fimSemana };
     })
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
+    .sort((a, b) => a.week - b.week || a.date.getTime() - b.date.getTime());
+  // numera os treinos de cada semana (1, 2, 3…): a ordem sugerida, sem dia fixo
+  const porSemana = new Map<number, ScheduledSession[]>();
+  for (const s of lista) {
+    if (s.type === 'rest' || s.type === 'race') continue;
+    const l = porSemana.get(s.week) ?? [];
+    l.push(s);
+    porSemana.set(s.week, l);
+  }
+  for (const l of porSemana.values()) l.forEach((s, i) => Object.assign(s, { ordem: i + 1, totalSemana: l.length }));
+  return lista;
+}
+
+const inicioDeHoje = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+/** a semana do treino já começou (dá para fazer, marcar e registrar) */
+export function semanaComecou(s: ScheduledSession) {
+  return s.inicioSemana.getTime() <= Date.now();
+}
+
+/** a semana do treino já acabou e ele não foi feito */
+export function treinoAtrasado(s: ScheduledSession) {
+  return !s.done && s.type !== 'rest' && s.fimSemana.getTime() < inicioDeHoje().getTime();
+}
+
+/**
+ * O próximo treino: o primeiro ainda não feito, na ordem, de uma semana que não acabou.
+ * Não tem dia fixo: o corredor faz quando for melhor dentro da semana.
+ */
+export function proximoTreino(scheduled: ScheduledSession[]) {
+  const hoje = inicioDeHoje().getTime();
+  return scheduled.find((s) => s.type !== 'rest' && !s.done && s.fimSemana.getTime() >= hoje && (s.type !== 'race' || s.date.getTime() >= hoje));
+}
+
+/** "Treino 2 de 3 · Semana 4" (ou "Dia da prova · Dom, 12 abr") */
+export function rotuloTreino(s: ScheduledSession, comSemana = true) {
+  if (s.type === 'race') return t('Dia da prova · {d}', { d: formatDate(s.date, true) });
+  if (!s.ordem) return t('Semana {n}', { n: s.week });
+  const base = t('Treino {n} de {total}', { n: s.ordem, total: s.totalSemana });
+  return comSemana ? `${base} · ${t('Semana {n}', { n: s.week })}` : base;
+}
+
+/** "12 jan a 18 jan" */
+export function periodoSemana(s: Pick<ScheduledSession, 'inicioSemana' | 'fimSemana'>) {
+  const curta = (d: Date) => formatDate(d, true).replace(/^[^,]+,\s*/, '');
+  return t('{a} a {b}', { a: curta(s.inicioSemana), b: curta(s.fimSemana) });
 }
 
 export function isSameDay(a: Date, b: Date) {
@@ -43,9 +107,9 @@ export function isSameDay(a: Date, b: Date) {
 }
 
 export function currentWeek(scheduled: ScheduledSession[], weeks: number) {
-  const today = new Date();
-  const next = scheduled.find((s) => s.date >= new Date(today.getFullYear(), today.getMonth(), today.getDate()));
-  return next ? next.week : weeks;
+  const hoje = inicioDeHoje().getTime();
+  const atual = scheduled.find((s) => s.fimSemana.getTime() >= hoje);
+  return atual ? atual.week : weeks;
 }
 
 export type HistoryMode = 'pace' | 'km' | 'distance';

@@ -23,7 +23,7 @@ import { avisarFimBloqueio, esconderControleBloqueio, esconderFimBloqueio, mostr
 import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
 import { supabase } from '@/lib/supabase';
 import { compactar, decimar, parciaisKm } from '@/lib/trajeto';
-import type { ScheduledSession } from '@/lib/plan';
+import { semanaComecou, type ScheduledSession } from '@/lib/plan';
 import type { Workout } from '@/lib/types';
 import { STEP_META } from '@/lib/steps';
 import { useAuth } from '@/providers/AuthProvider';
@@ -860,7 +860,7 @@ function TreinoGuiado() {
               </View>
             ) : null}
 
-            {!livre && toggleCheck && !s.workout && s.date.getTime() <= Date.now() + 6 * 86400000 ? (
+            {!livre && toggleCheck && !s.workout && semanaComecou(s) ? (
               <Pressable
                 onPress={() => toggleCheck(s)}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22, paddingVertical: 14, paddingHorizontal: 20, borderRadius: 99, borderWidth: 1.5, borderColor: s.checked ? colors.success : colors.border, backgroundColor: s.checked ? alpha(colors.success, 0.15) : 'transparent', opacity: pressed ? 0.7 : 1 })}

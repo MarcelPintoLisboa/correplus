@@ -43,7 +43,11 @@ A anamnese é um questionário rápido (uns 5 minutos) que monta **um plano de t
 
 Pode parar no meio: o que você já respondeu fica guardado no celular. Se sair do app e voltar depois, a anamnese continua na mesma etapa, com as suas respostas marcadas.
 
-Pronto: a tela **Plano pronto** mostra quantas semanas e quantos treinos por semana você vai fazer. Você tem **um plano só**, o que saiu das suas respostas.
+Pronto: a tela **Plano pronto** mostra quantas semanas e quantos treinos por semana você vai fazer.
+
+**Os treinos não têm dia fixo.** Cada semana mostra quantos treinos você tem, em ordem: **Treino 1 de 3**, **Treino 2 de 3**… Você escolhe os dias que forem melhores para você. Faça na ordem e descanse pelo menos um dia depois dos treinos mais fortes. Só a prova tem data.
+
+**Começou a anamnese perto da prova?** Se faltar menos tempo que o recomendado, o app avisa que dificilmente você vai completar o plano a tempo, quantas semanas a mais seriam precisas e quantos treinos por semana deixariam o prazo possível. O aviso aparece na anamnese, no **Plano pronto** e na aba **Treino**. O plano vai até a prova mesmo assim: respeite seus limites. Você tem **um plano só**, o que saiu das suas respostas.
 
 **A organização também pode ajustar o seu plano.** Se você relatou um desconforto ou contou que os treinos estão pesados ou fáceis demais, a organização pode deixar os próximos treinos mais leves ou mais fortes. Na aba **Treino** aparece **Plano ajustado em** com o dia e o motivo.
 
@@ -56,7 +60,7 @@ De cima para baixo, o Início mostra:
 - os **avisos da organização** (os importantes vêm em amarelo);
 - o seu **acumulado de km** no app;
 - a sua corrida, com a **contagem regressiva**;
-- o **Treino de hoje** (ou o próximo);
+- o **Próximo treino** (o primeiro da semana que você ainda não fez);
 - o botão da **Corrida livre**;
 - o **progresso do plano**, com **Ver meu plano** e **Refazer anamnese**;
 - as **atualizações da corrida**, as dicas e os parceiros da prova. As dicas são sugestões gerais de alimentação, hidratação e treino: não substituem um médico, um nutricionista ou outro profissional.
@@ -67,7 +71,7 @@ No alto, à direita, fica o ícone **? Ajuda** (veja o item 12) e a sua foto, qu
 
 Você pode correr de dois jeitos:
 
-- **Treino do plano**: toque no **Treino de hoje**. A voz conduz cada etapa: aquecimento, corrida, caminhada e volta à calma.
+- **Treino do plano**: toque no **Próximo treino** e em **Iniciar treino**. A voz conduz cada etapa: aquecimento, corrida, caminhada e volta à calma.
 - **Corrida livre**: corrida fora do plano, do jeito que quiser. A cada km a voz fala o seu ritmo.
 
 Quando a tela da corrida abre:
@@ -259,6 +263,8 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 **A organização mudou o meu plano.** Na aba **Treino**, o cartão do plano mostra **Plano ajustado em** com o dia e o motivo. Se tiver dúvida, toque em **? Ajuda** ou responda a mensagem da organização.
 
 **Saí do app no meio da anamnese. Perdi tudo?** Não. As respostas ficam guardadas no celular: abra a anamnese de novo e ela continua de onde você parou. Se trocar de celular no meio, aí é preciso começar de novo.
+
+**Em que dia devo fazer cada treino?** No dia que for melhor para você, dentro da semana. Siga a ordem (Treino 1, depois o 2…) e deixe pelo menos um dia de folga depois dos treinos mais fortes. Se a semana acabar sem você fazer um treino, ele aparece como **não feito**: siga para os treinos da semana nova.
 
 **Meu plano está bloqueado.** Na anamnese você marcou algo de saúde que precisa de avaliação. Fale com um profissional e com a organização da corrida; depois, refaça a anamnese.
 

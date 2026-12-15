@@ -14,7 +14,8 @@ import { Avatar, Badge, Card, Chip, EmptyState, Loading, Muted, Screen, SectionH
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useTraining } from '@/hooks/useTraining';
 import { formatDate, formatDuration, formatKm, levelLabel } from '@/lib/format';
-import { currentWeek } from '@/lib/plan';
+import { AvisoPrazoPlano } from '@/components/AvisoPrazoPlano';
+import { currentWeek, periodoSemana, proximoTreino, semanaComecou } from '@/lib/plan';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius } from '@/theme';
 import { t, tn } from '@/i18n';
@@ -51,12 +52,14 @@ function TrainingScreen() {
   }
 
   const selected = week ?? nowWeek;
-  const weekSessions = scheduled.filter((s) => s.week === selected);
+  // sem dia da semana: só os treinos da semana, em ordem (descanso não aparece; o corredor escolhe os dias)
+  const weekSessions = scheduled.filter((s) => s.week === selected && s.type !== 'rest');
+  const proximo = proximoTreino(scheduled);
   const weekKm = weekSessions.reduce((a, s) => a + Number(s.distance_km ?? 0), 0);
   const weekDone = weekSessions.filter((s) => s.done && s.type !== 'rest').length;
   const weekTotal = weekSessions.filter((s) => s.type !== 'rest').length;
   // acompanhamento: treinos que já chegaram (até hoje) e quantos a pessoa conseguiu fazer
-  const ateHoje = scheduled.filter((s) => s.type !== 'rest' && s.date <= new Date());
+  const ateHoje = scheduled.filter((s) => s.type !== 'rest' && semanaComecou(s));
   const feitosAteHoje = ateHoje.filter((s) => s.done).length;
 
   return (
@@ -96,6 +99,7 @@ function TrainingScreen() {
               </View>
             </View>
           ) : null}
+          {plan.user_id ? <AvisoPrazoPlano eventId={event.id} provaIso={event.event_date} /> : null}
           {active.goal_time_seconds ? (
             <Text style={{ color: colors.lime, fontWeight: '800', marginTop: 10 }}>🎯 {t('Meta')}: {formatDuration(active.goal_time_seconds)}</Text>
           ) : null}
@@ -116,15 +120,23 @@ function TrainingScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4, marginTop: 2 }}>
           <Ionicons name="calendar-outline" size={16} color={colors.success} />
           <Text style={{ color: colors.textMuted, fontSize: 11, flex: 1 }}>
-            {t('Até hoje você correu {a} de {b} treinos do plano. Toque no ✓ de cada treino para marcar os dias que conseguiu correr.', { a: feitosAteHoje, b: ateHoje.length })}
+            {t('Até agora você correu {a} de {b} treinos do plano. Toque no ✓ de cada treino que conseguiu correr.', { a: feitosAteHoje, b: ateHoje.length })}
           </Text>
         </View>
       ) : null}
 
       <SectionHeader title={selected === plan.weeks ? t('Semana da prova') : t('Semana {n}', { n: selected })} action="Dicas" onAction={() => router.push('/tips')} />
+      {weekSessions[0] ? (
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginBottom: 10, padding: 10, borderRadius: radius.md, backgroundColor: alpha(accent, 0.08) }}>
+          <Ionicons name="swap-vertical" size={16} color={accent} style={{ marginTop: 1 }} />
+          <Text style={{ color: colors.textMuted, fontSize: 11, flex: 1 }}>
+            {t('{periodo}: {n} treinos nesta semana. Escolha os dias que forem melhores para você e faça na ordem, com pelo menos um dia de folga depois dos treinos mais fortes.', { periodo: periodoSemana(weekSessions[0]), n: weekSessions.filter((s) => s.type !== 'race').length })}
+          </Text>
+        </View>
+      ) : null}
       <Animated.View key={selected} entering={Platform.OS === 'android' ? undefined : RFadeIn.duration(300)} exiting={Platform.OS === 'android' ? undefined : FadeOut.duration(150)}>
         {weekSessions.map((s) => (
-          <SessionCard key={s.id} s={s} onToggleCheck={toggleCheck} />
+          <SessionCard key={s.id} s={s} onToggleCheck={toggleCheck} destaque={s.id === proximo?.id} />
         ))}
       </Animated.View>
     </Screen>
