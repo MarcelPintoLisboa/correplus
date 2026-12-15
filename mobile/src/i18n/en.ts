@@ -2618,4 +2618,6 @@ export const en: Record<string, string> = {
   'corrida': "race",
   'Boas-vindas': "Welcome",
   'Enviar boas-vindas pelo WhatsApp': "Send welcome on WhatsApp",
+  'Refazer anamnese': 'Redo anamnesis',
+  'Mudou a rotina, o objetivo ou a saúde? Responda de novo e o seu plano muda de hoje em diante.': 'Changed your routine, goal or health? Answer again and your plan changes from today on.',
 };

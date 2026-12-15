@@ -116,6 +116,7 @@ Com a segurança liberada, sai a tela **Plano pronto**: semanas, treinos por sem
 - 15 dias depois de montar (ou refazer) a estratégia, o Início e a aba **Treino** mostram o cartão **Hora de rever sua estratégia**.
 - **Refazer** abre a anamnese com as respostas anteriores já marcadas (menos o termo, que se aceita de novo). Ao gerar, o plano troca **só os treinos de hoje em diante**: os já feitos e os dias que passaram ficam (`corre_reajustar_plano_pessoal`, com o motivo "Estratégia refeita em …").
 - **Agora não** esconde o cartão por mais 15 dias (`corre_anamneses.estrategia_aviso_dispensado_em`).
+- Não precisa esperar os 15 dias: o botão **Refazer anamnese** fica sempre no Início (logo abaixo do progresso do plano) e a linha **Refazer** na aba **Treino**. O corredor tem **um plano só**, o que saiu da última anamnese: refazer troca esse plano, nunca cria outro.
 
 ### 3b. Saudades: lembrete para voltar
 Toda vez que o app é aberto, ele agenda no celular três lembretes (notificações locais, sem push) para **3, 7 e 14 dias** sem abrir o app: **"Estamos com saudades! 🏃"**, **"Seu plano sente a sua falta"** e **"Bora voltar a correr?"**, lembrando que o plano leva ao objetivo na corrida. Abrir o app de novo empurra os lembretes para a frente; sair da conta cancela.
@@ -127,7 +128,7 @@ De cima para baixo:
 - **Acumulado de km no app**: tudo o que o corredor já correu com o Corre+, com treinos, tempo e pace médio. Filtros de período (7 dias, Mês, Ano, Tudo) e de tipo (Todos, Corridas livres, Treinos do plano).
 - A corrida (capa, contagem regressiva) e o **Treino de hoje** (ou o próximo).
 - **Corrida livre** e o link **Histórico das corridas livres**.
-- Progresso do plano ("Ver meu plano"), atualizações da corrida, dicas e patrocinadores.
+- Progresso do plano ("Ver meu plano"), o botão **Refazer anamnese** (responder de novo e o plano muda de hoje em diante), atualizações da corrida, dicas e patrocinadores. As atualizações trazem publicações, patrocinadores, distâncias, dicas e mudanças da corrida; planos de treino não entram ali, porque o plano de cada um é pessoal.
 
 O Início não tem atalho de registrar treino: no fim da corrida, um toque em **Salvar corrida** já lança tudo.
 
@@ -297,8 +298,9 @@ Tudo o que o app usa no banco começa com **`corre_`**: tabelas, funções, tipo
 44. Cole `supabase/migrations/20261214000049_corre_desconforto_telefone.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria `corre_desconfortos.telefone` e troca `corre_responder_desconforto` por uma versão com `p_telefone`: o telefone para contato informado na tela **O que você sentiu?** fica no relato e, se o cadastro não tinha telefone, vai para `corre_usuarios.phone`.
 45. Cole `supabase/migrations/20261214000050_corre_desempenho.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Desempenho para muitos corredores ao mesmo tempo: cria os índices que faltavam (plano por pessoa, comentários por corrida, treino por sessão e outras chaves) e troca, nas regras de acesso das tabelas `corre_*`, `auth.uid()`, `corre_is_active()`, `corre_is_admin()` e `corre_is_admin_geral()` por `(select ...)`, que o banco calcula uma vez por consulta em vez de uma vez por linha. Quem pode o quê não muda. Pode rodar de novo.
 46. Cole `supabase/migrations/20261214000051_corre_ranking_prova.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Cria o **Ranking da prova**: a tabela `corre_resultados_prova` (um tempo por corredor e corrida, com a distância e a origem `gps` ou `oficial`), o gatilho que grava o tempo do GPS quando um treino marcado como prova é salvo no dia da prova (horário de Brasília), `corre_informar_tempo_prova` (tempo oficial digitado, do dia da prova em diante) e `corre_ranking_prova` (posição por distância, pelo menor tempo). Depois publique a Edge Function `corre-ranking-prova` (envio do ranking por e-mail; usa os mesmos segredos de e-mail da `st-boas-vindas`).
+47. Cole `supabase/migrations/20261215000052_corre_plano_fora_das_atualizacoes.sql` e clique em **Run** (no projeto `gchvpknsxvxozbfmsplf` já foi aplicada). Tira os planos de treino de **Atualizações da corrida**: os planos gerais da corrida apareciam no Início como vários "Plano de treino · novo" logo depois da anamnese. A função `corre_registrar_atualizacao` ignora planos e sessões, os gatilhos dessas tabelas saem e os avisos antigos são apagados.
 
-> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0051 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
+> Banco novo: rode 0001 → 0002 → … → 0015, depois do 0019 ao 0052 em ordem (o 0016, o 0017 e o 0018 só servem para o banco que já existia). Se rodar o 0001 de novo, rode os outros depois dele.
 
 Para apagar todos os dados e recomeçar do zero, rode `supabase/corre_reset.sql`. Ele mantém só o administrador geral e não altera nada do assistencia-ml.
 
@@ -364,7 +366,7 @@ flowchart LR
 ```
 
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
-2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0051). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
+2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0052). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
 4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
 5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**

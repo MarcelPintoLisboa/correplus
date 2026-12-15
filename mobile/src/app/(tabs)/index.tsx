@@ -205,6 +205,18 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       </Card>
+      {/* o plano é um só e sai da anamnese: refazer muda o plano com as novas respostas */}
+      <Pressable
+        onPress={() => router.push('/anamnese')}
+        accessibilityRole="button"
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -4, marginBottom: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
+        <Ionicons name="clipboard-outline" size={20} color={accent} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Refazer anamnese')}</Text>
+          <Muted style={{ fontSize: 10 }}>{t('Mudou a rotina, o objetivo ou a saúde? Responda de novo e o seu plano muda de hoje em diante.')}</Muted>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
+      </Pressable>
 
       {/* Dicas dos treinadores */}
       {content.data?.tips.length ? (

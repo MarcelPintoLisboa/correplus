@@ -61,7 +61,7 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 
 ### 3a. Rever a estratégia a cada 15 dias
 
-`components/RevisarEstrategia.tsx`, no Início e na aba Treino: 15 dias depois de `estrategia_em` (ou do último **Agora não**, `estrategia_aviso_dispensado_em`), aparece **Hora de rever sua estratégia**. **Refazer** abre a anamnese com as respostas anteriores marcadas; **Agora não** esconde o cartão por mais 15 dias.
+`components/RevisarEstrategia.tsx`, no Início e na aba Treino: 15 dias depois de `estrategia_em` (ou do último **Agora não**, `estrategia_aviso_dispensado_em`), aparece **Hora de rever sua estratégia**. **Refazer** abre a anamnese com as respostas anteriores marcadas; **Agora não** esconde o cartão por mais 15 dias. A qualquer hora, o botão **Refazer anamnese** do Início (abaixo do cartão de progresso) e a linha **Refazer** da aba Treino (`components/AnamneseCard.tsx`) abrem a mesma tela. O corredor tem um plano pessoal só (`corre_training_plans` com `user_id`); refazer troca os treinos de hoje em diante desse plano (`lib/gravarEstrategia.ts`). Os planos não entram em **Atualizações da corrida** (migração 0052).
 
 ### 3b. Lembrete de saudades
 
