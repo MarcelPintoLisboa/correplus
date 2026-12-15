@@ -454,7 +454,7 @@ Em PowerShell, converta para base64 com `[Convert]::ToBase64String([IO.File]::Re
 ### iPhone (compilado no macOS do GitHub, sem EAS)
 No fim da execução, o IPA fica na Release.
 
-O job **iOS (IPA)** roda na imagem **`macos-26`** (Mac Apple Silicon, Xcode 26.6; o Xcode até 26.3 da `macos-15` não compila o Expo 58) e leva uns 15 minutos, com limite de 50. Se não der certo (o GitHub não entregou o Mac, travou ou estourou o tempo), o job **iOS (IPA) - nova tentativa** roda **uma vez** na **`macos-26-intel`** (mesmo Xcode, outra fila de máquinas), e a Release publica o IPA de qualquer uma das duas. Os passos do iOS são escritos uma vez só no `build.yml` (âncora YAML `&ios_steps`) e reaproveitados na nova tentativa e no envio ao TestFlight.
+O job **iOS (IPA)** roda na imagem **`macos-26`** (Mac Apple Silicon, Xcode 26.6; o Xcode até 26.3 da `macos-15` não compila o Expo 58) e leva uns 15 minutos, com limite de 50. Se não der certo (o GitHub não entregou o Mac, travou ou estourou o tempo), o job **iOS (IPA) - nova tentativa** roda **uma vez** na **`macos-26-intel`** (mesmo Xcode, outra fila de máquinas), e a Release publica o IPA de qualquer uma das duas. A nova tentativa roda mesmo quando o GitHub marca o job do Mac como cancelado por falta de máquina; por isso, se você cancelar o build inteiro enquanto o iOS roda, a nova tentativa ainda começa e precisa ser cancelada também. Os passos do iOS são escritos uma vez só no `build.yml` (âncora YAML `&ios_steps`) e reaproveitados na nova tentativa e no envio ao TestFlight.
 
 **Sem certificados (padrão, grátis).** O workflow gera um IPA **sem assinatura**, que você instala com seu Apple ID comum:
 1. Instale o [Sideloadly](https://sideloadly.io) no PC (Windows ou Mac) e o iTunes ou os drivers da Apple.

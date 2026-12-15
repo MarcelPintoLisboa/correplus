@@ -502,7 +502,10 @@ jobs:
   ios_nova_tentativa:
     name: iOS (IPA) - nova tentativa
     needs: [versao, ios]
-    if: ${{ !cancelled() && needs.versao.outputs.ios == 'true' && (needs.ios.result == 'cancelled' || needs.ios.result == 'failure') }}
+    # always(), não !cancelled(): quando o GitHub não entrega o Mac ("job was not acquired"), o job do iOS sai
+    # como cancelado e o !cancelled() pulava justamente a nova tentativa. No dev continua !cancelled():
+    # lá um push novo cancela o build anterior, e a nova tentativa dele não deve ocupar um Mac
+    if: ${{ always() && (github.ref_name == 'main' || !cancelled()) && needs.versao.result == 'success' && needs.versao.outputs.ios == 'true' && (needs.ios.result == 'cancelled' || needs.ios.result == 'failure') }}
     runs-on: macos-26-intel
     timeout-minutes: 60
     env:
