@@ -113,13 +113,13 @@ export default function EscolherCorrida() {
                     <Text style={{ color: 'rgba(255,255,255,0.85)', marginTop: 4, fontWeight: '700' }}>{c.distancias.map((d) => d.label).join(' · ')}</Text>
                   ) : null}
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.inscrito ? 'rgba(255,255,255,0.16)' : colors.primary, borderRadius: 99, paddingVertical: 11 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.inscrito ? 'rgba(255,255,255,0.16)' : brand.lime, borderRadius: 99, paddingVertical: 11 }}>
                   {ocupado ? (
-                    <ActivityIndicator color={onColor(colors.primary)} />
+                    <ActivityIndicator color={onColor(brand.lime)} />
                   ) : (
                     <>
-                      <Ionicons name={c.inscrito ? 'arrow-forward' : 'flag'} size={18} color={c.inscrito ? '#fff' : onColor(colors.primary)} />
-                      <Text style={{ color: c.inscrito ? '#fff' : onColor(colors.primary), fontWeight: '900' }}>
+                      <Ionicons name={c.inscrito ? 'arrow-forward' : 'flag'} size={18} color={c.inscrito ? '#fff' : onColor(brand.lime)} />
+                      <Text style={{ color: c.inscrito ? '#fff' : onColor(brand.lime), fontWeight: '900' }}>
                         {t(c.inscrito ? 'Ir para esta corrida' : c.distancias.length > 1 ? 'Escolher distância' : 'Entrar nesta corrida')}
                       </Text>
                     </>
@@ -155,7 +155,7 @@ export default function EscolherCorrida() {
 
 function Selo({ texto, destaque }: { texto: string; destaque?: boolean }) {
   return (
-    <View style={{ backgroundColor: destaque ? colors.lime : 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
+    <View style={{ backgroundColor: destaque ? brand.lime : 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
       <Text style={{ color: destaque ? '#0C1511' : '#fff', fontWeight: '800', fontSize: 10 }}>{texto}</Text>
     </View>
   );

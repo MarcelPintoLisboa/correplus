@@ -1,4 +1,5 @@
 import { isEn, t } from '@/i18n';
+import { legivel } from '@/theme';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -8,7 +9,8 @@ function translated<T extends Record<string, string | { label: string }>>(map: T
     get(target, key) {
       const v = target[key as keyof T];
       if (typeof v === 'string') return t(v);
-      if (v && typeof v === 'object') return { ...v, label: t(v.label) };
+      // cores de destaque: escurecidas no modo claro para dar para ler no fundo claro
+      if (v && typeof v === 'object') return { ...v, label: t(v.label), ...('color' in v && typeof v.color === 'string' ? { color: legivel(v.color) } : {}) };
       return v;
     },
   });
@@ -124,13 +126,10 @@ export const leadStatusLabel: Record<string, string> = translated({
   lost: 'Perdido',
 });
 
-export const leadStatusColor: Record<string, string> = {
-  new: '#00E5FF',
-  contacted: '#FFC400',
-  qualified: '#7B2FF7',
-  converted: '#00E676',
-  lost: '#7D8C80',
-};
+export const leadStatusColor: Record<string, string> = new Proxy(
+  { new: '#00E5FF', contacted: '#FFC400', qualified: '#7B2FF7', converted: '#00E676', lost: '#7D8C80' } as Record<string, string>,
+  { get: (alvo, k) => (typeof k === 'string' && alvo[k] ? legivel(alvo[k]) : undefined) },
+);
 
 export const tipCategoryLabel: Record<string, { label: string; emoji: string; color: string }> = translated({
   training: { label: 'Treino', emoji: '🏃', color: '#84CC16' },

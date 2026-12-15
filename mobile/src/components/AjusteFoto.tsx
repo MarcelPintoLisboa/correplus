@@ -4,7 +4,7 @@ import { Pressable, Text, View, type GestureResponderEvent } from 'react-native'
 
 import { AJUSTE_PADRAO, MAPA_ESCALA, MAPA_PADRAO, limitesFoto, type AjusteFoto, type PosicaoMapa, type TamanhoFoto } from '@/components/ShareCard';
 import { t } from '@/i18n';
-import { alpha, colors, radius } from '@/theme';
+import { alpha, colors, onColor, radius } from '@/theme';
 
 const ZOOM_MAX = 4;
 const limitar = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
@@ -86,7 +86,7 @@ export function AjusteFotoArea({ ativo, ajuste, onAjuste, tamanho, largura, altu
             <Controle icon="refresh" rotulo={t('Centralizar')} onPress={() => onAjuste(AJUSTE_PADRAO)} />
           </View>
           <Pressable onPress={onPronto} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: cor, borderRadius: radius.pill, paddingVertical: 11, alignItems: 'center', opacity: pressed ? 0.85 : 1 })}>
-            <Text style={{ color: '#0C1511', fontWeight: '900' }}>{t('Salvar')}</Text>
+            <Text style={{ color: onColor(cor), fontWeight: '900' }}>{t('Salvar')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -164,7 +164,7 @@ export function AjusteMapaArea({ ativo, pos, onPos, largura, altura, cor, onPron
             <Controle icon="refresh" rotulo={t('Posição original')} onPress={() => onPos(MAPA_PADRAO)} />
           </View>
           <Pressable onPress={onPronto} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: cor, borderRadius: radius.pill, paddingVertical: 11, alignItems: 'center', opacity: pressed ? 0.85 : 1 })}>
-            <Text style={{ color: '#0C1511', fontWeight: '900' }}>{t('Salvar')}</Text>
+            <Text style={{ color: onColor(cor), fontWeight: '900' }}>{t('Salvar')}</Text>
           </Pressable>
         </View>
       ) : null}

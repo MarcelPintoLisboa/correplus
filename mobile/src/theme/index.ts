@@ -28,24 +28,25 @@ const DARK = {
   danger: '#FF3D71',
 };
 
-// Claro: fundo off-white do site, detalhes no verde #ADDA43
+// Claro: fundo off-white do site e o verde da marca mais escuro (o limão some no fundo claro).
+// Texto, ícones e bordas com contraste de pelo menos 4,5:1 no branco; botões verdes com texto branco.
 const LIGHT: typeof DARK = {
   bg: '#F4F5EF',
   bgElevated: '#FFFFFF',
   surface: '#FFFFFF',
   surfaceAlt: '#E9EDE3',
-  border: '#DCE1D6',
+  border: '#D3DACB',
   text: '#16231C',
-  textMuted: '#4B5B50',
-  textDim: '#7D8C80',
-  primary: '#ADDA43',
-  secondary: '#9CCB35',
-  onPrimary: '#0C1511',
+  textMuted: '#3F4E44',
+  textDim: '#66756A',
+  primary: '#4D7C0F',
+  secondary: '#5A8F12',
+  onPrimary: '#FFFFFF',
   pine: '#24463A',
-  lime: '#5A8F12',
-  cyan: '#0284C7',
-  success: '#15A34A',
-  warning: '#D97706',
+  lime: '#4D7C0F',
+  cyan: '#0369A1',
+  success: '#15803D',
+  warning: '#B45309',
   danger: '#E11D48',
 };
 
@@ -120,6 +121,34 @@ export function alpha(hex: string, a: number) {
   const h = hex.replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+function luminancia(hex: string) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+  const lin = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
+
+const cacheLegivel = new Map<string, string>();
+/**
+ * Cor de destaque legível no modo atual: no escuro, a própria cor; no claro, a mesma cor escurecida
+ * (mesmo tom) até ter contraste de 4,5:1 no branco. Ex.: o verde neon do treino Leve vira um verde fechado.
+ */
+export function legivel(hex: string) {
+  if (mode !== 'light' || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) return hex;
+  const salvo = cacheLegivel.get(hex);
+  if (salvo) return salvo;
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+  let [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  let cor = hex;
+  for (let i = 0; i < 40 && 1.05 / (luminancia(cor) + 0.05) < 4.5; i++) {
+    [r, g, b] = [r * 0.94, g * 0.94, b * 0.94];
+    cor = '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+  }
+  cacheLegivel.set(hex, cor);
+  return cor;
 }
 
 /** Cor de texto legível sobre um fundo: escura em cores claras (ex.: limão), branca nas escuras */

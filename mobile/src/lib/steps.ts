@@ -1,9 +1,10 @@
 import { t } from '@/i18n';
+import { legivel } from '@/theme';
 
 import { formatKm } from './format';
 import type { SessionStep, StepKind, TrainingSession } from './types';
 
-export const STEP_META: Record<StepKind, { label: string; icon: string; color: string }> = {
+const STEP_BASE: Record<StepKind, { label: string; icon: string; color: string }> = {
   warmup: { label: 'Aquecimento', icon: 'flame', color: '#FFC400' },
   run: { label: 'Corrida', icon: 'walk', color: '#00E676' },
   interval: { label: 'Tiro', icon: 'flash', color: '#F59E0B' },
@@ -12,7 +13,14 @@ export const STEP_META: Record<StepKind, { label: string; icon: string; color: s
   cooldown: { label: 'Desaquecimento', icon: 'snow', color: '#2979FF' },
   strength: { label: 'Fortalecimento', icon: 'barbell', color: '#7B2FF7' },
 };
-export const STEP_KINDS = Object.keys(STEP_META) as StepKind[];
+/** cores escurecidas no modo claro (legivel) */
+export const STEP_META = new Proxy(STEP_BASE, {
+  get: (alvo, k) => {
+    const v = alvo[k as StepKind];
+    return v ? { ...v, color: legivel(v.color) } : undefined;
+  },
+}) as Record<StepKind, { label: string; icon: string; color: string }>;
+export const STEP_KINDS = Object.keys(STEP_BASE) as StepKind[];
 
 const toSeconds = (p: string) => {
   const m = p.trim().match(/^(\d{1,2}):(\d{2})$/);

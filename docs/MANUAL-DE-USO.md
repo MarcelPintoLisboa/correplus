@@ -121,7 +121,7 @@ No Perfil (toque na sua foto, no Início) você:
 
 - coloca ou troca a sua **foto**;
 - edita nome, WhatsApp e Instagram;
-- escolhe o idioma (português ou inglês) e o tema claro ou escuro;
+- escolhe o idioma (português ou inglês) e o tema claro ou escuro. No claro, o verde do app fica mais escuro para dar para ler bem no fundo claro;
 - liga a entrada com Face ID ou digital e troca a senha;
 - entra em outra corrida;
 - abre **Ajuda e contato**;
