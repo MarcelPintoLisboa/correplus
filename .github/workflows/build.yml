@@ -1,0 +1,624 @@
+name: Gerar versão (APK, IPA e Windows)
+
+# O ÚNICO workflow do Corre+. Gera os instaladores completos (app inteiro embutido, funcionam sozinhos)
+# e publica numa Release do GitHub:
+#   Android → .apk (Ubuntu) · iPhone → .ipa (Mac) · Windows → -windows-setup.exe (Windows), em paralelo.
+#
+# Quando gera:
+#   main → quando a versão em mobile/app.json muda: Release "v<versão>" (a tag é criada aqui: nunca envie a tag à mão)
+#   dev  → a cada envio que mexa em mobile/: "Corre+ Dev" (com.streetrunning.app.dev, ícone DEV) na
+#          Release de pré-lançamento "dev" (a anterior é trocada). Não gera o Windows nem mexe nas lojas.
+#   Actions → Run workflow → sem marcar nada: completa a versão atual (gera só o instalador que faltou na Release);
+#                            marcando "teste": gera tudo numa Release de teste build-<n> (pré-lançamento).
+# Todo push e pull request também passa pelas verificações (TypeScript e lint), que só avisam: não seguram o build.
+# Push no main que não muda a versão (código, docs) só roda as verificações e NÃO cancela um build em andamento.
+#
+# Assinatura (automática, só se os secrets existirem):
+#   Android: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD → sua keystore;
+#            sem eles → chave de debug (instala normalmente, mas não serve para a Play Store)
+#   iOS:     IOS_P12_BASE64, IOS_P12_PASSWORD, IOS_PROVISION_PROFILE_BASE64, IOS_TEAM_ID → IPA assinado (ad-hoc);
+#            sem eles → IPA sem assinatura (Sideloadly/AltStore)
+# Lojas (só em versão nova do main, nunca no teste nem no dev; cada uma só quando os secrets dela existem):
+#   Google Play: ANDROID_* + PLAY_SERVICE_ACCOUNT_JSON → AAB assinado na faixa "Teste interno"
+#                (variável opcional PLAY_RELEASE_STATUS=completed depois que o app for publicado)
+#   App Store:   IOS_P12_*, IOS_TEAM_ID, IOS_APPSTORE_PROFILE_BASE64 + ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 → TestFlight
+# Os secrets são lidos pelo nome dentro dos passos (toJSON(secrets)): os que ainda não existem não geram
+# avisos de "Context access might be invalid" no editor.
+#
+# Roda na main (e não na tag) de propósito: o cache do GitHub só é compartilhado a partir da branch principal.
+# Assim a compilação nativa (ccache) e o Gradle reaproveitam a versão anterior.
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: "Gerar tudo numa Release de teste build-<n> (sem marcar: completa a versão atual)"
+        type: boolean
+        default: false
+
+# Só um build por ramo: versão nova cancela o build anterior do mesmo ramo. Push que não gera nada
+# (código ou docs no main sem mudar a versão) fica em outro grupo e não cancela o build que está rodando.
+concurrency:
+  group: build-${{ github.ref }}-${{ (github.event_name == 'workflow_dispatch' || contains(toJSON(github.event.commits), '.github/workflows/build.yml') || (github.ref_name == 'main' && contains(toJSON(github.event.commits), 'mobile/app.json')) || (github.ref_name == 'dev' && contains(toJSON(github.event.commits), '"mobile/'))) && 'gerar' || 'verificar' }}
+  cancel-in-progress: true
+
+jobs:
+  # ================================================================== VERIFICAÇÕES
+  verificar:
+    name: Verificações (lint e tipos)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Tipos (TypeScript)
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+
+  # ================================================================== O QUE GERAR
+  versao:
+    name: Versão
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+      variante: ${{ steps.v.outputs.variante }}
+      android: ${{ steps.v.outputs.android }}
+      ios: ${{ steps.v.outputs.ios }}
+      desktop: ${{ steps.v.outputs.desktop }}
+      loja_android: ${{ steps.v.outputs.loja_android }}
+      loja_ios: ${{ steps.v.outputs.loja_ios }}
+      tag: ${{ steps.v.outputs.tag }}
+      nome: ${{ steps.v.outputs.nome }}
+      pre: ${{ steps.v.outputs.pre }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          RAMO: ${{ github.ref_name }}
+          ANTES: ${{ github.event.before }}
+          TESTE: ${{ inputs.teste && 'true' || 'false' }}
+          S: ${{ toJSON(secrets) }}
+        run: |
+          set -e
+          # só os NOMES dos secrets que existem (os valores saem do passo aqui mesmo)
+          NOMES=",$(jq -r 'keys | join(",")' <<<"$S"),"; unset S
+          out() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
+          tem() { case "$NOMES" in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
+          V=$(node -p "require('./mobile/app.json').expo.version")
+          out v "$V"
+          for x in android ios desktop loja_android loja_ios; do out "$x" false; done
+          # o que este push mudou (todos os commits enviados de uma vez)
+          MUDOU=""
+          if [ "$EVENTO" = push ]; then
+            if [ -n "$ANTES" ] && [ "$ANTES" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$ANTES" 2>/dev/null; then
+              MUDOU=$(git diff --name-only "$ANTES" "$GITHUB_SHA")
+            else
+              MUDOU=$(git show --name-only --format= "$GITHUB_SHA")
+            fi
+          fi
+          mexeu() { echo "$MUDOU" | grep -qE "$1"; }
+
+          # ---------- ramo dev: Corre+ Dev ----------
+          if [ "$RAMO" = dev ]; then
+            out variante dev
+            if [ "$EVENTO" = push ] && ! mexeu '^(mobile/|\.github/workflows/build\.yml)'; then echo "Nada do app mudou no dev: só verificações."; exit 0; fi
+            out android true; out ios true
+            out tag dev; out nome "Corre+ Dev · build $GITHUB_RUN_NUMBER ($RAMO, ${GITHUB_SHA::7})"; out pre true
+            echo "Corre+ Dev: Android e iPhone."; exit 0
+          fi
+
+          # ---------- main (oficial) ----------
+          out variante oficial
+          if [ "$RAMO" != main ]; then echo "Ramo $RAMO: só verificações."; exit 0; fi
+          if [ "$EVENTO" = push ] && ! mexeu '^(mobile/app\.json|\.github/workflows/build\.yml)$'; then echo "A versão não mudou: só verificações."; exit 0; fi
+          if [ "$TESTE" = true ]; then
+            for x in android ios desktop; do out "$x" true; done
+            out tag "build-$GITHUB_RUN_NUMBER"; out nome "Corre+ · build $GITHUB_RUN_NUMBER (${GITHUB_SHA::7})"; out pre true
+            echo "Release de teste: gera tudo."; exit 0
+          fi
+          out tag "v$V"; out nome "Corre+ v$V"; out pre false
+          if [ -z "$(git ls-remote --tags origin "refs/tags/v$V")" ]; then
+            for x in android ios desktop; do out "$x" true; done
+            # lojas: só versão nova de verdade e só com os secrets
+            if tem PLAY_SERVICE_ACCOUNT_JSON && tem ANDROID_KEYSTORE_BASE64; then out loja_android true; fi
+            if tem IOS_P12_BASE64 && tem IOS_APPSTORE_PROFILE_BASE64 && tem IOS_TEAM_ID && tem ASC_KEY_ID && tem ASC_ISSUER_ID && tem ASC_KEY_P8; then out loja_ios true; fi
+            echo "Versão nova v$V: gera tudo."; exit 0
+          fi
+          # a versão já saiu: só o que falta na Release
+          ASSETS=$(gh release view "v$V" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null || true)
+          falta() { if echo "$ASSETS" | grep -q "\.$1$"; then echo false; else echo true; fi; }
+          A=$(falta apk); I=$(falta ipa); D=$(falta exe)
+          out android "$A"; out ios "$I"; out desktop "$D"
+          echo "Release v$V: falta android=$A ios=$I desktop=$D"
+
+  # ================================================================== ANDROID
+  android:
+    name: Android (APK)
+    needs: versao
+    if: needs.versao.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      APP_VARIANT: ${{ needs.versao.outputs.variante }}
+      LOJA: ${{ needs.versao.outputs.loja_android }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      # cache da compilação C++ (React Native, Reanimated, etc.): só recompila o que mudou.
+      # Nunca segura o build: no máximo 5 min e, se falhar, compila sem cache.
+      - uses: hendrikmuhs/ccache-action@v1.2
+        timeout-minutes: 5
+        continue-on-error: true
+        with:
+          key: android
+          max-size: 2G
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Versão do app
+        id: versao
+        run: |
+          V=$(node -p "require('./app.json').expo.version")
+          if [ "$APP_VARIANT" = dev ]; then echo "arquivo=correplus-dev-$V-build$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"; else echo "arquivo=correplus-$V" >> "$GITHUB_OUTPUT"; fi
+
+      # Keystore própria (só oficial). Secrets incompletos/inválidos: avisa e segue com a chave de debug.
+      - name: Preparar keystore própria (se houver secrets)
+        if: env.APP_VARIANT == 'oficial'
+        env:
+          S: ${{ toJSON(secrets) }}
+        run: |
+          B64=$(jq -r '.ANDROID_KEYSTORE_BASE64 // empty' <<<"$S")
+          PASS=$(jq -r '.ANDROID_KEYSTORE_PASSWORD // empty' <<<"$S")
+          ALIAS=$(jq -r '.ANDROID_KEY_ALIAS // empty' <<<"$S")
+          if [ -z "$B64" ]; then echo "Sem keystore própria: chave de debug."; exit 0; fi
+          KS="$RUNNER_TEMP/release.keystore"
+          if ! printf '%s' "$B64" | tr -d '\r\n\t ' | base64 --decode > "$KS" 2>/dev/null; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 não é um base64 válido — usando a chave de DEBUG."; exit 0
+          fi
+          if [ -z "$PASS" ] || [ -z "$ALIAS" ]; then echo "::warning::Faltam ANDROID_KEYSTORE_PASSWORD e/ou ANDROID_KEY_ALIAS — usando a chave de DEBUG."; exit 0; fi
+          if ! keytool -list -keystore "$KS" -storepass "$PASS" -alias "$ALIAS" >/dev/null 2>&1; then
+            echo "::warning::A keystore não abriu com a senha/alias informados — usando a chave de DEBUG."; exit 0
+          fi
+          echo "ANDROID_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+          echo "Keystore própria OK."
+
+      - name: Gerar projeto nativo (expo prebuild)
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+
+      - name: Compilar
+        working-directory: mobile/android
+        env:
+          S: ${{ toJSON(secrets) }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
+            export ANDROID_KEYSTORE_PASSWORD="$(jq -r '.ANDROID_KEYSTORE_PASSWORD // empty' <<<"$S")"
+            export ANDROID_KEY_ALIAS="$(jq -r '.ANDROID_KEY_ALIAS // empty' <<<"$S")"
+            export ANDROID_KEY_PASSWORD="$(jq -r '.ANDROID_KEY_PASSWORD // empty' <<<"$S")"
+          fi
+          unset S
+          # o gradle.properties gerado não termina com quebra de linha (o \n inicial evita colar na última linha)
+          sed -i '/^org.gradle.jvmargs/d;/^org.gradle.caching/d;/^org.gradle.parallel/d' gradle.properties
+          printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\norg.gradle.caching=true\norg.gradle.parallel=true\n' >> gradle.properties
+          chmod +x gradlew
+          # ccache no NDK e no CMake de todas as bibliotecas nativas (se o ccache foi instalado)
+          if command -v ccache >/dev/null 2>&1; then
+            export NDK_CCACHE="$(command -v ccache)" CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
+            export CCACHE_BASEDIR="$GITHUB_WORKSPACE" CCACHE_NOHASHDIR=true CCACHE_SLOPPINESS=file_macro,time_macros,include_file_mtime,include_file_ctime
+          fi
+          # o AAB (Google Play) sai na mesma compilação, só com a keystore própria
+          TAREFAS="assembleRelease"
+          if [ "$LOJA" = true ] && [ -n "$ANDROID_KEYSTORE_PATH" ]; then TAREFAS="assembleRelease bundleRelease"; fi
+          # só celulares de verdade (arm64 e arm 32 bits); x86_64 é só para emulador
+          ./gradlew $TAREFAS --no-daemon --build-cache -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+          ccache -s 2>/dev/null || true
+
+      - name: Separar os arquivos
+        run: |
+          mkdir -p ../dist
+          cp android/app/build/outputs/apk/release/app-release.apk "../dist/${{ steps.versao.outputs.arquivo }}.apk"
+          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab "../dist/${{ steps.versao.outputs.arquivo }}.aab"
+          fi
+          if [ "$APP_VARIANT" = oficial ] && [ -z "$ANDROID_KEYSTORE_PATH" ]; then
+            echo "::warning::APK assinado com chave de DEBUG (instala normalmente, mas não serve para a Play Store)."
+          fi
+
+      # Google Play → Teste interno. A 1ª vez o Google exige enviar o AAB à mão no Play Console (ele fica na Release).
+      - name: Preparar envio ao Google Play
+        id: play
+        if: env.LOJA == 'true' && hashFiles('dist/*.aab') != ''
+        env:
+          S: ${{ toJSON(secrets) }}
+          VARS: ${{ toJSON(vars) }}
+        run: |
+          jq -r '.PLAY_SERVICE_ACCOUNT_JSON // empty' <<<"$S" > "$RUNNER_TEMP/play.json"
+          echo "status=$(jq -r '.PLAY_RELEASE_STATUS // "draft"' <<<"$VARS")" >> "$GITHUB_OUTPUT"
+      - name: Enviar ao Google Play (Teste interno)
+        if: steps.play.outcome == 'success'
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: ${{ runner.temp }}/play.json
+          packageName: com.streetrunning.app
+          releaseFiles: dist/${{ steps.versao.outputs.arquivo }}.aab
+          track: internal
+          status: ${{ steps.play.outputs.status }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: |
+            dist/*.apk
+            dist/*.aab
+          if-no-files-found: error
+
+  # ====================================================================== iOS
+  # Mac Apple Silicon (macos-26, Xcode 26.6: o Xcode até 26.3 não compila o Expo 58), ~15 min.
+  ios:
+    name: iOS (IPA)
+    needs: versao
+    if: needs.versao.outputs.ios == 'true'
+    runs-on: macos-26
+    # build normal ~15 min: passou de 50, algo travou
+    timeout-minutes: 50
+    env:
+      APP_VARIANT: ${{ needs.versao.outputs.variante }}
+      DESTINO: release
+      CACHE_KEY: ios-arm
+    defaults: &ios_defaults
+      run:
+        working-directory: mobile
+    steps: &ios_steps
+      - uses: actions/checkout@v5
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Versão do app
+        id: versao
+        run: |
+          V=$(node -p "require('./app.json').expo.version")
+          if [ "$APP_VARIANT" = dev ]; then echo "arquivo=correplus-dev-$V-build$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"; else echo "arquivo=correplus-$V" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Gerar projeto nativo (expo prebuild)
+        run: |
+          # buildNumber = número da execução (cada IPA novo instala por cima do anterior)
+          node -e "const j=require('./app.json');j.expo.ios.buildNumber=String(process.env.GITHUB_RUN_NUMBER);require('fs').writeFileSync('app.json',JSON.stringify(j,null,2))"
+          npx expo prebuild --platform ios --no-install
+        env:
+          CI: 1
+
+      # cache da compilação C/C++/Objective-C. O ccache vem do Homebrew, que chegou a travar 40+ min (v1.0.80):
+      # sem auto-update do brew, no máximo 5 min e, se falhar, compila sem cache.
+      - uses: hendrikmuhs/ccache-action@v1.2
+        timeout-minutes: 5
+        continue-on-error: true
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+        with:
+          key: ${{ env.CACHE_KEY }}
+          max-size: 2G
+
+      - name: Instalar Pods
+        working-directory: mobile/ios
+        run: |
+          # USE_CCACHE=1: o Podfile do Expo liga o ccache do React Native (só se o ccache foi instalado)
+          if command -v ccache >/dev/null 2>&1; then export USE_CCACHE=1; echo "ccache ligado"; else echo "sem ccache: compila do zero"; fi
+          pod install
+
+      # O expo-modules-jsi declara swift_version 6.0 e Xcodes mais novos tratam um diagnóstico
+      # de concorrência dele como ERRO. Em modo Swift 5 é só aviso (o código gerado é o mesmo).
+      - name: Compatibilidade com o Xcode
+        working-directory: mobile/ios
+        run: |
+          xcodebuild -version
+          ruby -e '
+            require "xcodeproj"
+            p = Xcodeproj::Project.open("Pods/Pods.xcodeproj")
+            p.targets.select { |t| t.name == "ExpoModulesJSI" }.each do |t|
+              t.build_configurations.each { |c| c.build_settings["SWIFT_VERSION"] = "5.0" }
+              puts "SWIFT_VERSION=5.0 em #{t.name}"
+            end
+            p.save'
+
+      - name: Localizar workspace e scheme
+        id: proj
+        working-directory: mobile/ios
+        run: |
+          WS=$(ls -d *.xcworkspace | head -1)
+          echo "workspace=$WS" >> "$GITHUB_OUTPUT"
+          echo "scheme=${WS%.xcworkspace}" >> "$GITHUB_OUTPUT"
+
+      # ---------- IPA ASSINADO (só o oficial, quando os secrets IOS_* existem) ----------
+      - name: Instalar certificado e perfil de provisionamento
+        id: assinatura
+        if: env.APP_VARIANT == 'oficial'
+        env:
+          S: ${{ toJSON(secrets) }}
+        run: |
+          P12_B64=$(jq -r '.IOS_P12_BASE64 // empty' <<<"$S")
+          P12_PASSWORD=$(jq -r '.IOS_P12_PASSWORD // empty' <<<"$S")
+          TEAM_ID=$(jq -r '.IOS_TEAM_ID // empty' <<<"$S")
+          # release → perfil ad-hoc (instalar direto); loja → perfil App Store
+          if [ "$DESTINO" = loja ]; then PROFILE_B64=$(jq -r '.IOS_APPSTORE_PROFILE_BASE64 // empty' <<<"$S"); else PROFILE_B64=$(jq -r '.IOS_PROVISION_PROFILE_BASE64 // empty' <<<"$S"); fi
+          unset S
+          if [ -z "$P12_B64" ] || [ -z "$PROFILE_B64" ] || [ -z "$TEAM_ID" ]; then echo "Sem os secrets IOS_*: IPA sem assinatura."; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+          KC_PASS="$(openssl rand -base64 24)"
+          echo "$P12_B64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          echo "$PROFILE_B64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          security create-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KC_PASS" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/profile.plist")
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d" && cp "$RUNNER_TEMP/profile.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+          IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | head -1 | sed -E 's/.*"(.*)".*/\1/')
+          {
+            echo "ok=true"
+            echo "uuid=$UUID"
+            echo "identity=$IDENTITY"
+            echo "team=$TEAM_ID"
+            # identificador já resolvido pelo app.config.ts (oficial ou dev)
+            echo "bundle=$(npx expo config --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).ios.bundleIdentifier))")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Compilar IPA assinado
+        if: steps.assinatura.outputs.ok == 'true'
+        working-directory: mobile/ios
+        env:
+          UUID: ${{ steps.assinatura.outputs.uuid }}
+          IDENTITY: ${{ steps.assinatura.outputs.identity }}
+          BUNDLE_ID: ${{ steps.assinatura.outputs.bundle }}
+          TEAM_ID: ${{ steps.assinatura.outputs.team }}
+        run: |
+          set -o pipefail
+          if [ "$DESTINO" = loja ]; then EXPORT_METHOD=app-store-connect; else EXPORT_METHOD=ad-hoc; fi
+          PBX=$(ls -d *.xcodeproj | head -1)/project.pbxproj
+          sed -i '' -e '/CODE_SIGN_STYLE = /d' -e '/DEVELOPMENT_TEAM = /d' -e '/PROVISIONING_PROFILE_SPECIFIER = /d' -e '/"CODE_SIGN_IDENTITY\[sdk=iphoneos\*\]" = /d' "$PBX"
+          sed -i '' -E "s|PRODUCT_BUNDLE_IDENTIFIER = \"?$BUNDLE_ID\"?;|PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID; CODE_SIGN_STYLE = Manual; DEVELOPMENT_TEAM = $TEAM_ID; PROVISIONING_PROFILE_SPECIFIER = \"$UUID\"; \"CODE_SIGN_IDENTITY[sdk=iphoneos*]\" = \"$IDENTITY\";|g" "$PBX"
+          xcodebuild -workspace "${{ steps.proj.outputs.workspace }}" -scheme "${{ steps.proj.outputs.scheme }}" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" archive | xcbeautify --quieter --renderer github-actions
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>${EXPORT_METHOD}</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>${BUNDLE_ID}</key><string>${UUID}</string></dict>
+            <key>compileBitcode</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp "$RUNNER_TEMP"/export/*.ipa "$GITHUB_WORKSPACE/dist/${{ steps.versao.outputs.arquivo }}.ipa"
+
+      # ---------- IPA SEM ASSINATURA (sem secrets IOS_*, e sempre no Corre+ Dev) ----------
+      - name: Compilar IPA sem assinatura
+        if: steps.assinatura.outputs.ok != 'true' && env.DESTINO != 'loja'
+        working-directory: mobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace "${{ steps.proj.outputs.workspace }}" -scheme "${{ steps.proj.outputs.scheme }}" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive | xcbeautify --quieter --renderer github-actions
+          APP=$(ls -d "$RUNNER_TEMP"/app.xcarchive/Products/Applications/*.app | head -1)
+          # Sem assinatura o Xcode não grava os entitlements no binário, e o Sideloadly não pede essas capacidades
+          # à Apple ao reassinar. Assinatura "ad-hoc" (-) com o arquivo de entitlements: o Sideloadly lê os entitlements.
+          ENT=$(find . -maxdepth 2 -name "*.entitlements" -path "./${{ steps.proj.outputs.scheme }}/*" | head -1)
+          if [ -n "$ENT" ]; then
+            find "$APP/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -exec codesign --force --sign - --timestamp=none {} \; 2>/dev/null || true
+            find "$APP/PlugIns" -maxdepth 1 -name "*.appex" -exec codesign --force --sign - --timestamp=none {} \; 2>/dev/null || true
+            codesign --force --sign - --timestamp=none --entitlements "$ENT" "$APP"
+          fi
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" "$GITHUB_WORKSPACE/dist"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/dist/${{ steps.versao.outputs.arquivo }}-unsigned.ipa" Payload)
+          echo "::warning::IPA sem assinatura: instale com Sideloadly/AltStore usando seu Apple ID (ou configure os secrets IOS_*)."
+
+      # ---------- APP STORE CONNECT (TestFlight) ----------
+      - name: Enviar ao App Store Connect (TestFlight)
+        if: env.DESTINO == 'loja'
+        env:
+          S: ${{ toJSON(secrets) }}
+        run: |
+          if [ "${{ steps.assinatura.outputs.ok }}" != true ]; then echo "::error::Sem certificado e perfil App Store (secrets IOS_*): nada a enviar."; exit 1; fi
+          ASC_KEY_ID=$(jq -r '.ASC_KEY_ID // empty' <<<"$S"); ASC_ISSUER_ID=$(jq -r '.ASC_ISSUER_ID // empty' <<<"$S")
+          mkdir -p ~/.appstoreconnect/private_keys
+          jq -r '.ASC_KEY_P8 // empty' <<<"$S" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          unset S
+          IPA=$(ls "$GITHUB_WORKSPACE"/dist/*.ipa | head -1)
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          rm -f ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          echo "Enviado. Em alguns minutos o build aparece no App Store Connect → TestFlight."
+
+      - name: Limpar keychain
+        if: always() && steps.assinatura.outputs.ok == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/build.keychain-db" || true
+
+      # o IPA da loja não vai para a Release (só instala pela App Store / TestFlight)
+      - uses: actions/upload-artifact@v4
+        if: env.DESTINO != 'loja'
+        with:
+          name: ipa-${{ github.job }}
+          path: dist/*.ipa
+          if-no-files-found: error
+
+  # Uma nova tentativa quando o iOS não deu certo (o GitHub não entregou o Mac, travou ou estourou o tempo).
+  # Vai para outra fila de Macs (Intel, mesmo Xcode), com cache próprio. Antes eram até 3 tentativas em fila.
+  ios_nova_tentativa:
+    name: iOS (IPA) - nova tentativa
+    needs: [versao, ios]
+    if: ${{ !cancelled() && needs.versao.outputs.ios == 'true' && (needs.ios.result == 'cancelled' || needs.ios.result == 'failure') }}
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    env:
+      APP_VARIANT: ${{ needs.versao.outputs.variante }}
+      DESTINO: release
+      CACHE_KEY: ios-intel
+    defaults: *ios_defaults
+    steps: *ios_steps
+
+  # App Store / TestFlight: um build à parte, assinado com o perfil App Store (só versão nova e com os secrets)
+  ios_loja:
+    name: iOS (App Store / TestFlight)
+    needs: versao
+    if: needs.versao.outputs.loja_ios == 'true'
+    runs-on: macos-26
+    timeout-minutes: 50
+    env:
+      APP_VARIANT: ${{ needs.versao.outputs.variante }}
+      DESTINO: loja
+      CACHE_KEY: ios-arm
+    defaults: *ios_defaults
+    steps: *ios_steps
+
+  # ================================================================== WINDOWS
+  # Instalador para Windows (.exe): app Electron com a versão web (modelo desktop, menu lateral). Só o oficial.
+  desktop:
+    name: Desktop (Windows)
+    needs: versao
+    if: needs.versao.outputs.desktop == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Instalar dependências do app
+        working-directory: mobile
+        run: npm ci
+      - name: Gerar versão web
+        working-directory: mobile
+        run: |
+          npx expo export -p web --output-dir ../desktop/web
+          node ../desktop/prepare-web.js
+        env:
+          CI: 1
+      - name: Gerar instalador (.exe)
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          VERSAO: ${{ needs.versao.outputs.v }}
+        run: |
+          npm install --no-audit --no-fund
+          npm pkg set version="$VERSAO"
+          # o electron-builder baixa o NSIS do GitHub na hora; se a conexão cair, tenta de novo (até 3 vezes)
+          for i in 1 2 3; do
+            npx electron-builder --win nsis --publish never && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            echo "Falhou (tentativa $i); tentando de novo em 20 s..."; sleep 20
+          done
+          mkdir -p ../dist
+          cp dist/*.exe ../dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.exe
+          if-no-files-found: error
+
+  # ================================================================== RELEASE
+  # Publica com o que deu certo: uma falha do Mac não segura o APK e o .exe (rodar de novo completa o que faltou).
+  release:
+    name: Publicar Release
+    needs: [versao, android, ios, ios_nova_tentativa, desktop]
+    if: ${{ !cancelled() && (needs.android.result == 'success' || needs.ios.result == 'success' || needs.ios_nova_tentativa.result == 'success' || needs.desktop.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: ls -la dist
+
+      # Corre+ Dev: a Release "dev" é sempre a do build mais recente
+      - name: Trocar a Release dev pela nova
+        if: needs.versao.outputs.variante == 'dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete dev --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.versao.outputs.tag }}
+          name: ${{ needs.versao.outputs.nome }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ needs.versao.outputs.pre == 'true' }}
+          make_latest: ${{ needs.versao.outputs.variante == 'oficial' && needs.versao.outputs.pre != 'true' }}
+          files: dist/*
+          generate_release_notes: ${{ needs.versao.outputs.variante == 'oficial' }}
+          body: |
+            ${{ needs.versao.outputs.variante == 'dev' && '**Corre+ Dev** — versão para testar (instala ao lado do Corre+ oficial; ícone com a faixa DEV). Usa o mesmo banco do app oficial: o que você faz nele aparece para os corredores.' || '' }}
+
+            **Como instalar**
+            - **Android:** baixe o `.apk` direto no celular e abra (permita *instalar apps desconhecidos*). Se já tiver uma versão com outra assinatura, desinstale antes. O `.aab` (quando existir) é o arquivo do Google Play: não instala no celular.
+            - **iPhone:** baixe o `.ipa` no PC e instale pelo **Sideloadly** com seu Apple ID (versão sem assinatura vale 7 dias).
+            - **Windows:** baixe o `-windows-setup.exe` e abra. Se o Windows mostrar "O Windows protegeu o computador", clique em *Mais informações → Executar assim mesmo* (o instalador não tem certificado pago).

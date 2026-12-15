@@ -258,7 +258,7 @@ mobile/                                    ← app Expo (SDK 58, expo-router)
   src/app/corridas.tsx  escolher corrida · src/app/livres.tsx  histórico das corridas livres
   src/app/admin       área do administrador
 desktop/                                   ← versão para computador (Electron com a versão web do app)
-.github/workflows/build-apps.yml           ← gera APK, IPA e instalador do Windows e publica a Release
+.github/workflows/build.yml                ← o único workflow: verificações, APK, IPA, instalador do Windows, Corre+ Dev e Release
 ```
 
 ## 1. Banco de dados (Supabase)
@@ -386,7 +386,7 @@ flowchart LR
   E -- não --> F[Fica no main<br/>entra na próxima versão]
   E -- sim --> G[Subir a versão<br/>app.json + desktop/package.json]
   G --> H[Push no main]
-  H --> I[Gerar instaladores<br/>Android · iOS · Windows]
+  H --> I[Gerar versão<br/>Android · iOS · Windows]
   I --> J[Release vX.Y.Z<br/>APK · IPA · .exe]
   J --> K[Aviso de nova versão<br/>no Início do app]
   I -- com os secrets das lojas --> L[Google Play: Teste interno<br/>App Store: TestFlight]
@@ -395,17 +395,23 @@ flowchart LR
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
 2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0057). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
-4. **Testar no Corre+ Dev** (opcional, recomendado): envie a mudança para o ramo `dev` (`git push origin HEAD:refs/heads/dev`). O workflow **Corre+ Dev** gera o app de teste e publica na Release de pré-lançamento `dev` (veja "Duas versões" na seção 3).
+4. **Testar no Corre+ Dev** (opcional, recomendado): envie a mudança para o ramo `dev` (`git push origin HEAD:refs/heads/dev`). O workflow **Gerar versão** gera o Corre+ Dev e publica na Release de pré-lançamento `dev` (veja "Duas versões" na seção 3).
 5. **Commit no `main`**. Sem mudar a versão, nenhum build oficial roda: a mudança espera a próxima versão.
 6. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**
-7. **Build em andamento**: um push com versão nova **cancela** o build que ainda estiver rodando (só o mais novo conta). A versão nova já leva tudo, então não se perde nada, mas a anterior fica sem Release.
-8. **Acompanhar**: a página *Actions → Gerar instaladores* mostra o andamento; os arquivos saem em *Releases → vX.Y.Z*. Um build leva uns 25 a 30 minutos (Android ~13, iOS ~17, Windows ~3, em paralelo).
+7. **Build em andamento**: um push com versão nova **cancela** o build que ainda estiver rodando (só o mais novo conta). A versão nova já leva tudo, então não se perde nada, mas a anterior fica sem Release. Push no `main` que não muda a versão (código, docs) só roda as verificações e **não** cancela o build em andamento.
+8. **Acompanhar**: a página *Actions → Gerar versão (APK, IPA e Windows)* mostra o andamento; os arquivos saem em *Releases → vX.Y.Z*. Um build leva uns 15 a 20 minutos (Android ~13, iOS ~15, Windows ~3, em paralelo).
 9. **Chegar ao corredor**: o Início avisa da versão nova (componente `NovaVersao`). No Android, o APK novo instala por cima do anterior.
 10. **README e manual**: recurso novo ou mudança de comportamento entra no "Fluxo do app" abaixo, em [docs/JORNADA-DO-CORREDOR.md](docs/JORNADA-DO-CORREDOR.md) e no [manual de uso](docs/MANUAL-DE-USO.md).
 
-## 3. Gerar instaladores pelo GitHub Actions
+## 3. Gerar a versão pelo GitHub Actions (APK, IPA e Windows)
 
-Abra **Actions → "Gerar instaladores (APK e IPA)" → Run workflow**. Não há nenhuma opção para escolher. Cada execução gera os **dois instaladores completos**, com o app inteiro dentro, que funcionam sozinhos:
+Há **um workflow só**: `.github/workflows/build.yml`, **Gerar versão (APK, IPA e Windows)**. Ele roda as verificações (TypeScript e lint) em todo push e pull request e gera os instaladores completos, com o app inteiro dentro, que funcionam sozinhos:
+
+- **versão nova no `main`** (mudou `mobile/app.json`): APK, IPA e Windows em paralelo, e a Release `vX.Y.Z`;
+- **push no ramo `dev`** que mexa em `mobile/`: o Corre+ Dev (APK e IPA) na Release `dev`;
+- **Actions → Run workflow**: sem marcar nada, completa a versão atual; marcando **teste**, gera tudo numa Release de teste.
+
+Os arquivos:
 
 - Android: `correplus-<versão>.apk`
 - iOS: `correplus-<versão>-unsigned.ipa`, ou `correplus-<versão>.ipa` se houver os secrets IOS_*
@@ -446,9 +452,9 @@ Em PowerShell, converta para base64 com `[Convert]::ToBase64String([IO.File]::Re
 **Outro projeto Supabase:** altere `DEFAULT_URL` e `DEFAULT_ANON_KEY` em `mobile/src/lib/supabase.ts`.
 
 ### iPhone (compilado no macOS do GitHub, sem EAS)
-No fim da execução, o IPA fica na Release (e em **Artifacts → ios-oficial**).
+No fim da execução, o IPA fica na Release.
 
-Os passos do iOS ficam em `.github/workflows/ios.yml` e rodam na imagem **`macos-26`** (Xcode 26.6; o Xcode até 26.3 da `macos-15` não compila o Expo 58). Se o iOS falhar, por exemplo quando o GitHub não entrega o Mac ("job was not acquired by Runner"), o job **iOS (IPA) - nova tentativa** roda sozinho uma vez na **`macos-26-intel`** (Mac Intel com o mesmo Xcode 26.6, outra fila de máquinas do GitHub), e a Release publica o IPA de qualquer uma das duas.
+O job **iOS (IPA)** roda na imagem **`macos-26`** (Mac Apple Silicon, Xcode 26.6; o Xcode até 26.3 da `macos-15` não compila o Expo 58) e leva uns 15 minutos, com limite de 50. Se não der certo (o GitHub não entregou o Mac, travou ou estourou o tempo), o job **iOS (IPA) - nova tentativa** roda **uma vez** na **`macos-26-intel`** (mesmo Xcode, outra fila de máquinas), e a Release publica o IPA de qualquer uma das duas. Os passos do iOS são escritos uma vez só no `build.yml` (âncora YAML `&ios_steps`) e reaproveitados na nova tentativa e no envio ao TestFlight.
 
 **Sem certificados (padrão, grátis).** O workflow gera um IPA **sem assinatura**, que você instala com seu Apple ID comum:
 1. Instale o [Sideloadly](https://sideloadly.io) no PC (Windows ou Mac) e o iTunes ou os drivers da Apple.
@@ -481,14 +487,14 @@ Para gerar no seu PC: `cd desktop && npm install && npm run web && npm run dist`
 ### Release
 Toda execução publica uma **GitHub Release** com o APK, o IPA e o instalador do Windows para baixar direto, sem .zip. Quando a versão do `mobile/app.json` muda na `main`, o build roda sozinho e publica a versão oficial `vX.Y.Z` (a tag é criada pelo próprio workflow). Pelo botão **Run workflow** com **teste** marcado, sai como pré-lançamento `build-<número>`. Um build novo no `main` cancela o que ainda estiver rodando.
 
-**Completar uma versão:** às vezes o GitHub não entrega a máquina macOS ("The job was not acquired by Runner"). O job do iOS então fica como cancelado, e o workflow tenta de novo até 2 vezes (Mac Intel `macos-26-intel` e de novo o `macos-26`). A Release sai com o que deu certo. Se faltar algum instalador, rode o mesmo workflow de novo (**Actions → Gerar instaladores → Run workflow**, sem marcar nada): como a versão já saiu, ele gera **só o que falta** (APK, IPA ou `.exe`) e acrescenta na mesma Release, sem versão nova. Ele também roda sozinho quando o arquivo do workflow muda na `main`. Marcando **teste**, gera tudo numa Release de teste `build-<número>`.
+**Completar uma versão:** às vezes o GitHub não entrega a máquina macOS ("The job was not acquired by Runner"). O workflow tenta o iOS de novo uma vez (Mac Intel `macos-26-intel`). A Release sai com o que deu certo. Se faltar algum instalador, rode o workflow de novo (**Actions → Gerar versão → Run workflow**, sem marcar nada): como a versão já saiu, ele gera **só o que falta** (APK, IPA ou `.exe`) e acrescenta na mesma Release, sem versão nova. Ele também roda sozinho quando o `build.yml` muda na `main`. Marcando **teste**, gera tudo numa Release de teste `build-<número>`.
 
-**Tempo de build:** a compilação nativa usa cache (ccache no Android e no iOS, cache do Gradle) e o APK leva só arm64 e arm 32 bits (sem x86_64, que é de emulador). O cache só é compartilhado a partir da `main`, por isso o build roda nela e não na tag. A primeira versão depois de limpar o cache compila tudo; as seguintes só o que mudou.
+**Tempo de build:** a compilação nativa usa cache (ccache no Android e no iOS, cache do Gradle) e o APK leva só arm64 e arm 32 bits (sem x86_64, que é de emulador). O cache só é compartilhado a partir da `main`, por isso o build roda nela e não na tag. A primeira versão depois de limpar o cache compila tudo; as seguintes só o que mudou. O ccache é instalado pelo Homebrew no Mac, que na v1.0.80 travou mais de 40 minutos: agora a instalação tem limite de 5 minutos, sem atualizar o Homebrew, e se falhar o build segue sem cache em vez de parar.
 
 **Gerar uma versão nova:**
 1. Rode `npx tsc --noEmit` e `npx expo lint` em `mobile/` (os dois devem passar sem erros).
 2. Suba a versão em `mobile/app.json` (`expo.version`) e em `desktop/package.json` (`version`).
-3. Faça o commit e envie o `main`. A versão nova no `app.json` dispara o "Gerar instaladores", que cria a tag `vX.Y.Z` e a Release. **Não envie a tag à mão**: com a tag já existente, o build entende que a versão já foi gerada e não roda.
+3. Faça o commit e envie o `main`. A versão nova no `app.json` dispara o "Gerar versão", que cria a tag `vX.Y.Z` e a Release. **Não envie a tag à mão**: com a tag já existente, o build entende que a versão já foi gerada e não roda.
 4. O app avisa os corredores da versão nova pela Release mais recente (componente `NovaVersao`).
 
 ### Duas versões: Corre+ Dev (para testar) e Corre+ oficial (lojas)
@@ -500,8 +506,8 @@ São dois apps que instalam **lado a lado** no mesmo celular. O [app.config.ts](
 | Identificador | `com.streetrunning.app.dev` | `com.streetrunning.app` |
 | Nome e ícone | "Corre+ Dev", ícone com a faixa laranja **DEV** | "Corre+" |
 | Banco | o mesmo do oficial (o que se faz no Dev aparece para os corredores) | o de sempre |
-| Workflow | **Corre+ Dev (para testar)** (`build-dev.yml`) | **Gerar instaladores** (`build-apps.yml`) |
-| Quando gera | a cada push no ramo `dev` que mexa em `mobile/`, ou **Run workflow** escolhendo o ramo | quando a versão sobe no `main` |
+| Workflow | **Gerar versão** (`build.yml`), ramo `dev` | **Gerar versão** (`build.yml`), ramo `main` |
+| Quando gera | a cada push no ramo `dev` que mexa em `mobile/`, ou **Run workflow** escolhendo o ramo `dev` | quando a versão sobe no `main` |
 | Onde sai | Release de pré-lançamento `dev` (só a mais recente; a anterior é trocada): `correplus-dev-<versão>-build<n>.apk` e `-unsigned.ipa` | Release `vX.Y.Z` e, com os secrets, as lojas |
 | Aviso de versão nova | não mostra (o Dev se atualiza pelo ramo `dev`) | mostra |
 
@@ -538,7 +544,7 @@ O build oficial envia sozinho às lojas **em toda versão nova** (nunca no "test
 **Nas duas lojas** é preciso ainda: política de privacidade (link de uma página), descrição, capturas de tela, ícone, classificação etária e o questionário de dados coletados (o app usa localização, câmera e fotos, e guarda dados de saúde da anamnese). O app já tem a exclusão de conta pelo próprio usuário, que as lojas exigem.
 
 ### Verificações (lint e tipos)
-O workflow `.github/workflows/checks.yml` roda `npm run typecheck` e `npm run lint` a cada push no `main` e em pull requests. Ele só avisa: não impede gerar os instaladores.
+O job **Verificações (lint e tipos)** do `build.yml` roda `npm run typecheck` e `npm run lint` em todo push (`main` e `dev`) e em pull requests, ao lado do build. Ele só avisa: não impede gerar os instaladores.
 
 ### Alternativa: EAS Build (nuvem da Expo)
 O script `npm run setup:ios` / `setup:android`, em `mobile/`, gera os builds pela EAS, com login na Expo e na Apple. Ele é opcional e o workflow não depende dele.

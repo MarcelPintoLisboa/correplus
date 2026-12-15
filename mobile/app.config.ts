@@ -2,7 +2,7 @@
  * Duas versões do mesmo app, instaláveis lado a lado no mesmo celular:
  *
  *   oficial (padrão)      → "Corre+",     com.streetrunning.app      → lojas (Google Play e App Store) e Release do GitHub
- *   APP_VARIANT=dev        → "Corre+ Dev", com.streetrunning.app.dev → para testar antes (workflow build-dev.yml, ramo dev)
+ *   APP_VARIANT=dev        → "Corre+ Dev", com.streetrunning.app.dev → para testar antes (workflow build.yml, ramo dev)
  *
  * O resto da configuração fica no app.json (versão, permissões, plugins). Este arquivo só troca,
  * na versão Dev, o nome, o identificador, o esquema de links e o ícone (com a faixa DEV).
