@@ -388,7 +388,7 @@ flowchart LR
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
 2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0056). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
-4. **Testar no Corre+ Dev** (opcional, recomendado): envie a mudança para o ramo `dev` (`git push origin HEAD:dev`). O workflow **Corre+ Dev** gera o app de teste e publica na Release de pré-lançamento `dev` (veja "Duas versões" na seção 3).
+4. **Testar no Corre+ Dev** (opcional, recomendado): envie a mudança para o ramo `dev` (`git push origin HEAD:refs/heads/dev`). O workflow **Corre+ Dev** gera o app de teste e publica na Release de pré-lançamento `dev` (veja "Duas versões" na seção 3).
 5. **Commit no `main`**. Sem mudar a versão, nenhum build oficial roda: a mudança espera a próxima versão.
 6. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**
 7. **Build em andamento**: um push com versão nova **cancela** o build que ainda estiver rodando (só o mais novo conta). A versão nova já leva tudo, então não se perde nada, mas a anterior fica sem Release.
@@ -498,7 +498,7 @@ São dois apps que instalam **lado a lado** no mesmo celular. O [app.config.ts](
 | Onde sai | Release de pré-lançamento `dev` (só a mais recente; a anterior é trocada): `correplus-dev-<versão>-build<n>.apk` e `-unsigned.ipa` | Release `vX.Y.Z` e, com os secrets, as lojas |
 | Aviso de versão nova | não mostra (o Dev se atualiza pelo ramo `dev`) | mostra |
 
-**Testar uma mudança:** `git push origin HEAD:dev` (ou trabalhe no ramo `dev` e envie). Em uns 25 minutos o **Corre+ Dev** novo está na Release `dev`: no Android, baixe o `.apk` e instale; no iPhone, use o Sideloadly. Ficou bom: junte no `main` e suba a versão. O Corre+ Dev sempre sai sem assinatura no iPhone e com a chave de debug no Android (os certificados são só do oficial).
+**Testar uma mudança:** `git push origin HEAD:refs/heads/dev` (ou trabalhe no ramo `dev` e envie). Em uns 25 minutos o **Corre+ Dev** novo está na Release `dev`: no Android, baixe o `.apk` e instale; no iPhone, use o Sideloadly. Ficou bom: junte no `main` e suba a versão. O Corre+ Dev sempre sai sem assinatura no iPhone e com a chave de debug no Android (os certificados são só do oficial).
 
 #### Publicar nas lojas (Google Play e App Store)
 
