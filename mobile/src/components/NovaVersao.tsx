@@ -39,6 +39,8 @@ export function NovaVersao() {
   useEffect(() => {
     // no navegador o site já é sempre o mais novo
     if (Platform.OS === 'web') return;
+    // o Corre+ Dev é atualizado pelo build do ramo dev, não pelas versões oficiais
+    if (Constants.expoConfig?.extra?.variante === 'dev') return;
     const atual = Constants.expoConfig?.version;
     if (!atual) return;
     let vivo = true;

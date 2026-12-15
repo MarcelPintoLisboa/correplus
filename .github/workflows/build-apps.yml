@@ -19,6 +19,11 @@ name: Gerar instaladores (APK e IPA)
 # Assinatura (automática, só se os secrets existirem):
 #   Android: secrets ANDROID_* → sua keystore; sem eles → chave de debug (instala normalmente)
 #   iOS:     secrets IOS_*     → IPA assinado (ad-hoc); sem eles → IPA sem assinatura (Sideloadly/AltStore)
+#
+# Lojas (só em versão nova, nunca no "teste"; cada uma só quando os secrets dela existem):
+#   Google Play: ANDROID_* + PLAY_SERVICE_ACCOUNT_JSON → AAB assinado na faixa "Teste interno"
+#   App Store:   IOS_P12_*, IOS_TEAM_ID, IOS_APPSTORE_PROFILE_BASE64 + ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 → TestFlight
+# Este é o app OFICIAL (com.streetrunning.app). O Corre+ Dev, para testar, sai do build-dev.yml (ramo dev).
 on:
   workflow_dispatch:
     inputs:
@@ -28,7 +33,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['mobile/app.json', '.github/workflows/build-apps.yml', '.github/workflows/ios.yml']
+    paths: ['mobile/app.json', '.github/workflows/build-apps.yml', '.github/workflows/ios.yml', '.github/workflows/android.yml']
 
 concurrency:
   group: build-${{ github.ref }}
@@ -51,16 +56,27 @@ jobs:
       ios: ${{ steps.v.outputs.ios }}
       desktop: ${{ steps.v.outputs.desktop }}
       teste: ${{ steps.v.outputs.teste }}
+      loja_android: ${{ steps.v.outputs.loja_android }}
+      loja_ios: ${{ steps.v.outputs.loja_ios }}
     steps:
       - uses: actions/checkout@v5
       - id: v
         env:
           GH_TOKEN: ${{ github.token }}
           TESTE: ${{ inputs.teste && 'true' || 'false' }}
+          # só para saber se existem (o valor não aparece no log)
+          TEM_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          TEM_ASC: ${{ secrets.IOS_P12_BASE64 != '' && secrets.IOS_APPSTORE_PROFILE_BASE64 != '' && secrets.IOS_TEAM_ID != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' }}
         run: |
           V=$(node -p "require('./mobile/app.json').expo.version")
           echo "v=$V" >> "$GITHUB_OUTPUT"
           echo "teste=$TESTE" >> "$GITHUB_OUTPUT"
+          # lojas: só versão nova de verdade (não teste e não "completar" uma versão que já saiu)
+          NOVA=false
+          if [ "$TESTE" != "true" ] && [ -z "$(git ls-remote --tags origin "refs/tags/v$V")" ]; then NOVA=true; fi
+          if [ "$NOVA" = true ] && [ "$TEM_PLAY" = true ]; then echo "loja_android=true" >> "$GITHUB_OUTPUT"; else echo "loja_android=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$NOVA" = true ] && [ "$TEM_ASC" = true ]; then echo "loja_ios=true" >> "$GITHUB_OUTPUT"; else echo "loja_ios=false" >> "$GITHUB_OUTPUT"; fi
+          echo "Lojas: Google Play=$([ "$TEM_PLAY" = true ] && echo configurado || echo 'sem secrets') · App Store=$([ "$TEM_ASC" = true ] && echo configurado || echo 'sem secrets')"
           tudo() { for x in android ios desktop; do echo "$x=true" >> "$GITHUB_OUTPUT"; done; echo "gerar=true" >> "$GITHUB_OUTPUT"; }
           if [ "$TESTE" = "true" ]; then
             echo "Release de teste: gera tudo."; tudo; exit 0
@@ -80,111 +96,17 @@ jobs:
           fi
 
   # ================================================================== ANDROID
+  # Os passos ficam em android.yml. Versão nova (não teste) com os secrets do Google Play: também gera o AAB
+  # e envia para o Teste interno da loja.
   android:
     name: Android (APK)
     needs: versao
     if: needs.versao.outputs.android == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      # cache da compilação C++ (React Native, Reanimated, etc.): só recompila o que mudou
-      - uses: hendrikmuhs/ccache-action@v1.2
-        with:
-          key: android
-          max-size: 2G
-
-      - name: Instalar dependências
-        run: npm ci
-
-      - name: Versão do app
-        id: versao
-        run: echo "v=$(node -p "require('./app.json').expo.version")" >> "$GITHUB_OUTPUT"
-
-      # Se os secrets estiverem incompletos/inválidos, avisa e segue com a chave de debug
-      # (o APK continua instalando) em vez de derrubar o build.
-      - name: Preparar keystore própria (se houver secrets)
-        if: env.KEYSTORE_B64 != ''
-        env:
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: |
-          KS="$RUNNER_TEMP/release.keystore"
-          # remove \r, \n e espaços (comuns ao copiar o base64 no Windows)
-          if ! printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$KS" 2>/dev/null; then
-            echo "::warning::ANDROID_KEYSTORE_BASE64 não é um base64 válido — usando a chave de DEBUG. Gere de novo com: [Convert]::ToBase64String([IO.File]::ReadAllBytes(\"release.keystore\")) | Set-Clipboard"
-            exit 0
-          fi
-          if [ -z "$KS_PASS" ] || [ -z "$KS_ALIAS" ]; then
-            echo "::warning::Faltam os secrets ANDROID_KEYSTORE_PASSWORD e/ou ANDROID_KEY_ALIAS — usando a chave de DEBUG."
-            exit 0
-          fi
-          if ! keytool -list -keystore "$KS" -storepass "$KS_PASS" -alias "$KS_ALIAS" >/dev/null 2>&1; then
-            echo "::warning::A keystore não abriu com a senha/alias informados (confira ANDROID_KEYSTORE_PASSWORD e ANDROID_KEY_ALIAS) — usando a chave de DEBUG."
-            exit 0
-          fi
-          echo "ANDROID_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
-          echo "Keystore própria OK (alias $KS_ALIAS)."
-
-      - name: Gerar projeto nativo (expo prebuild)
-        run: npx expo prebuild --platform android --no-install
-        env:
-          CI: 1
-
-      - name: Compilar APK
-        working-directory: mobile/android
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_VERSION_CODE: ${{ github.run_number }}
-        run: |
-          # o gradle.properties gerado não termina com quebra de linha (o \n inicial evita colar na última linha)
-          sed -i '/^org.gradle.jvmargs/d;/^org.gradle.caching/d;/^org.gradle.parallel/d' gradle.properties
-          printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\norg.gradle.caching=true\norg.gradle.parallel=true\n' >> gradle.properties
-          chmod +x gradlew
-          # o NDK usa o ccache quando NDK_CCACHE aponta para ele
-          export NDK_CCACHE="$(command -v ccache)"
-          # e o CMake de TODAS as bibliotecas nativas (Reanimated, Expo, etc.), não só o do app (CMake 3.17+ lê estas variáveis)
-          export CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
-          # caminhos diferentes entre execuções não podem impedir o acerto do cache
-          export CCACHE_BASEDIR="$GITHUB_WORKSPACE" CCACHE_NOHASHDIR=true CCACHE_SLOPPINESS=file_macro,time_macros,include_file_mtime,include_file_ctime
-          # só celulares de verdade (arm64 e arm 32 bits); x86_64 é só para emulador e custava 1/3 da compilação
-          ./gradlew assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
-          ccache -s || true
-
-      - name: Renomear APK
-        run: |
-          mkdir -p ../dist
-          cp android/app/build/outputs/apk/release/app-release.apk "../dist/correplus-${{ steps.versao.outputs.v }}.apk"
-          if [ -z "$ANDROID_KEYSTORE_PATH" ]; then
-            echo "::warning::APK assinado com chave de DEBUG (instala normalmente, mas não serve para a Play Store)."
-          fi
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android-apk
-          path: dist/*.apk
-          if-no-files-found: error
+    uses: ./.github/workflows/android.yml
+    with:
+      variante: oficial
+      loja: ${{ needs.versao.outputs.loja_android == 'true' }}
+    secrets: inherit
 
   # ====================================================================== iOS
   # Os passos ficam em ios.yml. Se o GitHub não entregar o Mac (ou outra falha), tenta de novo até 2 vezes.
@@ -216,6 +138,16 @@ jobs:
     with:
       # de volta à fila ARM: alguns minutos depois costuma ter Mac livre
       runner: macos-26
+    secrets: inherit
+
+  # App Store / TestFlight: um build à parte, assinado com o perfil App Store (só versão nova e com os secrets)
+  ios_loja:
+    name: iOS (App Store / TestFlight)
+    needs: versao
+    if: needs.versao.outputs.loja_ios == 'true'
+    uses: ./.github/workflows/ios.yml
+    with:
+      destino: loja
     secrets: inherit
 
   # ================================================================== DESKTOP
@@ -322,6 +254,6 @@ jobs:
           generate_release_notes: true
           body: |
             **Como instalar**
-            - **Android:** baixe o `.apk` abaixo direto no celular e abra (permita *instalar apps desconhecidos*). Se já tiver uma versão com outra assinatura, desinstale antes.
+            - **Android:** baixe o `.apk` abaixo direto no celular e abra (permita *instalar apps desconhecidos*). Se já tiver uma versão com outra assinatura, desinstale antes. O `.aab` (quando existir) é o arquivo do Google Play: não instala no celular.
             - **iPhone:** baixe o `.ipa` no PC e instale pelo **Sideloadly** com seu Apple ID (versão sem assinatura vale 7 dias).
             - **Windows:** baixe o `-windows-setup.exe` e abra. Se o Windows mostrar "O Windows protegeu o computador", clique em *Mais informações → Executar assim mesmo* (o instalador não tem certificado pago).

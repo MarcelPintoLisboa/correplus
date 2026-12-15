@@ -1,0 +1,79 @@
+name: Corre+ Dev (para testar)
+
+# Gera o "Corre+ Dev": o mesmo app, com outro nome, ícone com a faixa DEV e outro identificador
+# (com.streetrunning.app.dev), para instalar AO LADO do Corre+ oficial e testar antes de lançar.
+#
+# Dispara sozinho a cada envio no ramo "dev" que mexa no app, e pela aba Actions → Run workflow
+# (escolha o ramo). Publica na Release de pré-lançamento "dev" (sempre a mais recente; a anterior é trocada):
+#   Android → .apk direto no celular · iPhone → .ipa pelo Sideloadly (sem assinatura)
+# O Corre+ Dev usa o mesmo banco do oficial (cuidado: o que se faz nele aparece para todos).
+# Não mexe nas versões oficiais nem nas lojas, e o app oficial não vê esta Release (é pré-lançamento).
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ['mobile/**', '.github/workflows/build-dev.yml', '.github/workflows/android.yml', '.github/workflows/ios.yml']
+
+concurrency:
+  group: build-dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android Dev (APK)
+    uses: ./.github/workflows/android.yml
+    with:
+      variante: dev
+    secrets: inherit
+
+  ios:
+    name: iOS Dev (IPA)
+    uses: ./.github/workflows/ios.yml
+    with:
+      variante: dev
+    secrets: inherit
+
+  # se o GitHub não entregar o Mac, tenta mais uma vez na outra fila
+  ios_nova_tentativa:
+    name: iOS Dev (IPA) - nova tentativa
+    needs: ios
+    if: ${{ !cancelled() && needs.ios.result != 'success' }}
+    uses: ./.github/workflows/ios.yml
+    with:
+      variante: dev
+      runner: macos-26-intel
+    secrets: inherit
+
+  release:
+    name: Publicar Release dev
+    needs: [android, ios, ios_nova_tentativa]
+    if: ${{ !cancelled() && (needs.android.result == 'success' || needs.ios.result == 'success' || needs.ios_nova_tentativa.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Trocar a Release dev pela nova
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          gh release delete dev --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dev
+          name: Corre+ Dev · build ${{ github.run_number }} (${{ github.ref_name }}, ${{ github.sha }})
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          files: dist/*
+          body: |
+            **Corre+ Dev** — versão para testar (instala ao lado do Corre+ oficial; ícone com a faixa DEV).
+            Usa o mesmo banco do app oficial: o que você faz nele aparece para os corredores.
+            - **Android:** baixe o `.apk` no celular e abra (permita *instalar apps desconhecidos*).
+            - **iPhone:** baixe o `.ipa` no PC e instale pelo **Sideloadly** com seu Apple ID (vale 7 dias).

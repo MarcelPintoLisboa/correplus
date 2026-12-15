@@ -367,7 +367,8 @@ Como uma mudança sai do código e chega no celular dos corredores:
 flowchart LR
   A[Mudança no app<br/>mobile/src] --> C[tsc e lint<br/>em mobile/]
   M[Mudança no banco<br/>migration corre_*] --> N[Rodar o SQL<br/>no Supabase] --> C
-  C --> D[Commit no main]
+  C --> T[Testar no Corre+ Dev<br/>push no ramo dev]
+  T --> D[Commit no main]
   D --> E{Gerar versão?}
   E -- não --> F[Fica no main<br/>entra na próxima versão]
   E -- sim --> G[Subir a versão<br/>app.json + desktop/package.json]
@@ -375,17 +376,19 @@ flowchart LR
   H --> I[Gerar instaladores<br/>Android · iOS · Windows]
   I --> J[Release vX.Y.Z<br/>APK · IPA · .exe]
   J --> K[Aviso de nova versão<br/>no Início do app]
+  I -- com os secrets das lojas --> L[Google Play: Teste interno<br/>App Store: TestFlight]
 ```
 
 1. **Código do app** em `mobile/src` (telas em `src/app`, componentes em `src/components`, regras em `src/lib`). Textos novos na tela entram em português no código e ganham a tradução em `src/i18n/en.ts`.
 2. **Banco**: toda mudança vira uma migration nova em `supabase/migrations`, com o nome `AAAAMMDD0000NN_corre_<assunto>.sql` e o próximo número da sequência (a última é a 0054). Só se mexe em objetos `corre_*`: nada de `estoque_*`, `assistencia_*`, e-mails e modelos do Auth ou remetente. Rode o SQL no projeto `gchvpknsxvxozbfmsplf` e acrescente o passo na seção 1, atualizando o "do 0019 ao 00NN".
 3. **Conferir**: `npx tsc --noEmit` e `npx expo lint` em `mobile/` têm de passar sem erros (o lint segue as regras do React Compiler: nada de `Date.now()` nem leitura de ref durante a renderização).
-4. **Commit no `main`**. Sem mudar a versão, nenhum build roda: a mudança espera a próxima versão.
-5. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**
-6. **Build em andamento**: um push com versão nova **cancela** o build que ainda estiver rodando (só o mais novo conta). A versão nova já leva tudo, então não se perde nada, mas a anterior fica sem Release.
-7. **Acompanhar**: a página *Actions → Gerar instaladores* mostra o andamento; os arquivos saem em *Releases → vX.Y.Z*. Um build leva uns 25 a 30 minutos (Android ~13, iOS ~17, Windows ~3, em paralelo).
-8. **Chegar ao corredor**: o Início avisa da versão nova (componente `NovaVersao`). No Android, o APK novo instala por cima do anterior.
-9. **README**: recurso novo ou mudança de comportamento entra no "Fluxo do app" abaixo e, se mudar a jornada, em [docs/JORNADA-DO-CORREDOR.md](docs/JORNADA-DO-CORREDOR.md).
+4. **Testar no Corre+ Dev** (opcional, recomendado): envie a mudança para o ramo `dev` (`git push origin HEAD:dev`). O workflow **Corre+ Dev** gera o app de teste e publica na Release de pré-lançamento `dev` (veja "Duas versões" na seção 3).
+5. **Commit no `main`**. Sem mudar a versão, nenhum build oficial roda: a mudança espera a próxima versão.
+6. **Versão nova**: suba `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), faça o commit e o push no `main`. O workflow gera os três instaladores, cria a tag e publica a Release (veja a seção 3). **Não crie a tag à mão.**
+7. **Build em andamento**: um push com versão nova **cancela** o build que ainda estiver rodando (só o mais novo conta). A versão nova já leva tudo, então não se perde nada, mas a anterior fica sem Release.
+8. **Acompanhar**: a página *Actions → Gerar instaladores* mostra o andamento; os arquivos saem em *Releases → vX.Y.Z*. Um build leva uns 25 a 30 minutos (Android ~13, iOS ~17, Windows ~3, em paralelo).
+9. **Chegar ao corredor**: o Início avisa da versão nova (componente `NovaVersao`). No Android, o APK novo instala por cima do anterior.
+10. **README e manual**: recurso novo ou mudança de comportamento entra no "Fluxo do app" abaixo, em [docs/JORNADA-DO-CORREDOR.md](docs/JORNADA-DO-CORREDOR.md) e no [manual de uso](docs/MANUAL-DE-USO.md).
 
 ## 3. Gerar instaladores pelo GitHub Actions
 
@@ -430,7 +433,7 @@ Em PowerShell, converta para base64 com `[Convert]::ToBase64String([IO.File]::Re
 **Outro projeto Supabase:** altere `DEFAULT_URL` e `DEFAULT_ANON_KEY` em `mobile/src/lib/supabase.ts`.
 
 ### iPhone (compilado no macOS do GitHub, sem EAS)
-No fim da execução, baixe o IPA em **Artifacts → ios-ipa**.
+No fim da execução, o IPA fica na Release (e em **Artifacts → ios-oficial**).
 
 Os passos do iOS ficam em `.github/workflows/ios.yml` e rodam na imagem **`macos-26`** (Xcode 26.6; o Xcode até 26.3 da `macos-15` não compila o Expo 58). Se o iOS falhar, por exemplo quando o GitHub não entrega o Mac ("job was not acquired by Runner"), o job **iOS (IPA) - nova tentativa** roda sozinho uma vez na **`macos-26-intel`** (Mac Intel com o mesmo Xcode 26.6, outra fila de máquinas do GitHub), e a Release publica o IPA de qualquer uma das duas.
 
@@ -474,6 +477,52 @@ Toda execução publica uma **GitHub Release** com o APK, o IPA e o instalador d
 2. Suba a versão em `mobile/app.json` (`expo.version`) e em `desktop/package.json` (`version`).
 3. Faça o commit e envie o `main`. A versão nova no `app.json` dispara o "Gerar instaladores", que cria a tag `vX.Y.Z` e a Release. **Não envie a tag à mão**: com a tag já existente, o build entende que a versão já foi gerada e não roda.
 4. O app avisa os corredores da versão nova pela Release mais recente (componente `NovaVersao`).
+
+### Duas versões: Corre+ Dev (para testar) e Corre+ oficial (lojas)
+
+São dois apps que instalam **lado a lado** no mesmo celular. O [app.config.ts](mobile/app.config.ts) monta um ou outro pela variável `APP_VARIANT`:
+
+| | **Corre+ Dev** | **Corre+** (oficial) |
+|---|---|---|
+| Identificador | `com.streetrunning.app.dev` | `com.streetrunning.app` |
+| Nome e ícone | "Corre+ Dev", ícone com a faixa laranja **DEV** | "Corre+" |
+| Banco | o mesmo do oficial (o que se faz no Dev aparece para os corredores) | o de sempre |
+| Workflow | **Corre+ Dev (para testar)** (`build-dev.yml`) | **Gerar instaladores** (`build-apps.yml`) |
+| Quando gera | a cada push no ramo `dev` que mexa em `mobile/`, ou **Run workflow** escolhendo o ramo | quando a versão sobe no `main` |
+| Onde sai | Release de pré-lançamento `dev` (só a mais recente; a anterior é trocada): `correplus-dev-<versão>-build<n>.apk` e `-unsigned.ipa` | Release `vX.Y.Z` e, com os secrets, as lojas |
+| Aviso de versão nova | não mostra (o Dev se atualiza pelo ramo `dev`) | mostra |
+
+**Testar uma mudança:** `git push origin HEAD:dev` (ou trabalhe no ramo `dev` e envie). Em uns 25 minutos o **Corre+ Dev** novo está na Release `dev`: no Android, baixe o `.apk` e instale; no iPhone, use o Sideloadly. Ficou bom: junte no `main` e suba a versão. O Corre+ Dev sempre sai sem assinatura no iPhone e com a chave de debug no Android (os certificados são só do oficial).
+
+#### Publicar nas lojas (Google Play e App Store)
+
+O build oficial envia sozinho às lojas **em toda versão nova** (nunca no "teste" nem ao completar uma versão), cada loja só quando os secrets dela existem. O resumo do job **Versão** mostra "Lojas: Google Play=configurado/sem secrets · App Store=…".
+
+**Google Play** (conta do Play Console: US$ 25, pagamento único):
+1. Crie a keystore e os secrets `ANDROID_*` (seção Android acima). **Guarde a keystore e as senhas**: sem elas não dá para atualizar o app na loja.
+2. No Play Console, crie o app "Corre+" com o pacote `com.streetrunning.app` e ative a assinatura de apps do Google Play.
+3. A **primeira** versão o Google exige enviar à mão: gere uma versão (com os secrets `ANDROID_*` a Release passa a ter o `correplus-<versão>.aab`) e envie esse `.aab` em **Teste → Teste interno → Criar versão**.
+4. Para os envios automáticos: no Google Cloud, crie uma conta de serviço, gere a chave JSON e, no Play Console, em **Usuários e permissões**, convide o e-mail dessa conta com permissão de lançar versões. Cadastre o JSON inteiro no secret `PLAY_SERVICE_ACCOUNT_JSON`.
+5. A partir daí, cada versão nova entra sozinha no **Teste interno**. Enquanto o app não foi publicado, ela entra como **rascunho**; depois da primeira publicação, crie a variável do repositório `PLAY_RELEASE_STATUS` = `completed` (Settings → Secrets and variables → Actions → Variables) para ela já sair liberada para os testadores. Para os corredores, promova a versão para **Produção** no Play Console.
+
+**App Store** (Apple Developer Program: US$ 99 por ano):
+1. No [developer.apple.com](https://developer.apple.com), registre o identificador `com.streetrunning.app` e crie o certificado **Apple Distribution** (exporte o `.p12` com senha).
+2. Crie o perfil de provisionamento **App Store** para esse identificador e baixe o `.mobileprovision`.
+3. No [App Store Connect](https://appstoreconnect.apple.com), crie o app "Corre+" com esse identificador e, em **Usuários e acesso → Integrações → API do App Store Connect**, gere uma chave com acesso **App Manager** (baixe o `.p8`; ele só pode ser baixado uma vez).
+4. Cadastre os secrets:
+
+| Secret | Conteúdo |
+|---|---|
+| `IOS_P12_BASE64` / `IOS_P12_PASSWORD` | o certificado Apple Distribution `.p12` em base64 e a senha (os mesmos da seção iPhone) |
+| `IOS_TEAM_ID` | Team ID da conta Apple |
+| `IOS_APPSTORE_PROFILE_BASE64` | o perfil **App Store** `.mobileprovision` em base64 |
+| `ASC_KEY_ID` | o Key ID da chave da API |
+| `ASC_ISSUER_ID` | o Issuer ID (aparece no topo da página das chaves) |
+| `ASC_KEY_P8` | o conteúdo do arquivo `.p8` (abra no Bloco de Notas e copie tudo) |
+
+5. A partir daí, cada versão nova roda também o job **iOS (App Store / TestFlight)**: compila assinado com o perfil App Store e envia ao App Store Connect. Em uns 15 minutos o build aparece no **TestFlight**; para os corredores, envie para revisão da Apple e publique.
+
+**Nas duas lojas** é preciso ainda: política de privacidade (link de uma página), descrição, capturas de tela, ícone, classificação etária e o questionário de dados coletados (o app usa localização, câmera e fotos, e guarda dados de saúde da anamnese). O app já tem a exclusão de conta pelo próprio usuário, que as lojas exigem.
 
 ### Verificações (lint e tipos)
 O workflow `.github/workflows/checks.yml` roda `npm run typecheck` e `npm run lint` a cada push no `main` e em pull requests. Ele só avisa: não impede gerar os instaladores.

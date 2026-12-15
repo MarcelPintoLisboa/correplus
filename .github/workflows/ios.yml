@@ -1,6 +1,8 @@
 # Compila o IPA do iOS. Chamado pelo build-apps.yml até 3 vezes (as outras só rodam se a anterior não der certo)
 # (e sozinho, quando a Release da versão saiu sem o IPA: o build-apps.yml gera só o que falta)
 # (em 12/2026 o GitHub às vezes não entrega o Mac: "job was not acquired by Runner").
+# Também é chamado pelo build-dev.yml (variante dev: "Corre+ Dev", com.streetrunning.app.dev, IPA sem assinatura)
+# e, para a App Store, com destino "loja": assina com o perfil App Store e envia ao TestFlight.
 name: iOS (IPA)
 
 on:
@@ -10,6 +12,14 @@ on:
         description: Imagem do Mac (as duas têm o Xcode 26.6)
         type: string
         default: macos-26
+      variante:
+        description: oficial ou dev
+        type: string
+        default: oficial
+      destino:
+        description: release (IPA para a Release do GitHub) ou loja (App Store Connect / TestFlight)
+        type: string
+        default: release
 
 jobs:
   ipa:
@@ -20,10 +30,14 @@ jobs:
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 120
     env:
-      P12_B64: ${{ secrets.IOS_P12_BASE64 }}
+      APP_VARIANT: ${{ inputs.variante }}
+      # o Corre+ Dev sai sem assinatura (instala pelo Sideloadly); o certificado é só do app oficial
+      P12_B64: ${{ inputs.variante == 'oficial' && secrets.IOS_P12_BASE64 || '' }}
       P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
-      PROFILE_B64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+      # release → perfil ad-hoc (instalar direto); loja → perfil App Store
+      PROFILE_B64: ${{ inputs.destino == 'loja' && secrets.IOS_APPSTORE_PROFILE_BASE64 || secrets.IOS_PROVISION_PROFILE_BASE64 }}
       TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+      EXPORT_METHOD: ${{ inputs.destino == 'loja' && 'app-store-connect' || 'ad-hoc' }}
     defaults:
       run:
         working-directory: mobile
@@ -45,7 +59,10 @@ jobs:
 
       - name: Versão do app
         id: versao
-        run: echo "v=$(node -p "require('./app.json').expo.version")" >> "$GITHUB_OUTPUT"
+        run: |
+          V=$(node -p "require('./app.json').expo.version")
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          if [ "$APP_VARIANT" = dev ]; then echo "arquivo=correplus-dev-$V-build$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"; else echo "arquivo=correplus-$V" >> "$GITHUB_OUTPUT"; fi
 
       - name: Gerar projeto nativo (expo prebuild)
         run: |
@@ -114,7 +131,8 @@ jobs:
           IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | head -1 | sed -E 's/.*"(.*)".*/\1/')
           echo "uuid=$UUID" >> "$GITHUB_OUTPUT"
           echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
-          echo "bundle=$(node -p "require('./app.json').expo.ios.bundleIdentifier")" >> "$GITHUB_OUTPUT"
+          # identificador já resolvido pelo app.config.ts (oficial ou dev)
+          echo "bundle=$(npx expo config --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).ios.bundleIdentifier))")" >> "$GITHUB_OUTPUT"
 
       - name: Compilar IPA assinado
         if: steps.assinatura.outcome == 'success'
@@ -135,7 +153,7 @@ jobs:
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
-            <key>method</key><string>ad-hoc</string>
+            <key>method</key><string>${EXPORT_METHOD}</string>
             <key>teamID</key><string>${TEAM_ID}</string>
             <key>signingStyle</key><string>manual</string>
             <key>provisioningProfiles</key><dict><key>${BUNDLE_ID}</key><string>${UUID}</string></dict>
@@ -145,11 +163,11 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export"
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp "$RUNNER_TEMP"/export/*.ipa "$GITHUB_WORKSPACE/dist/correplus-${{ steps.versao.outputs.v }}.ipa"
+          cp "$RUNNER_TEMP"/export/*.ipa "$GITHUB_WORKSPACE/dist/${{ steps.versao.outputs.arquivo }}.ipa"
 
       # ---------- IPA SEM ASSINATURA (sem secrets IOS_*) ----------
       - name: Compilar IPA sem assinatura
-        if: steps.assinatura.outcome != 'success'
+        if: steps.assinatura.outcome != 'success' && inputs.destino != 'loja'
         working-directory: mobile/ios
         run: |
           set -o pipefail
@@ -174,16 +192,36 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/ipa/Payload" "$GITHUB_WORKSPACE/dist"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
-          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/dist/correplus-${{ steps.versao.outputs.v }}-unsigned.ipa" Payload)
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/dist/${{ steps.versao.outputs.arquivo }}-unsigned.ipa" Payload)
           echo "::warning::IPA sem assinatura: instale com Sideloadly/AltStore usando seu Apple ID (ou configure os secrets IOS_*)."
+
+      # ---------- APP STORE CONNECT (TestFlight) ----------
+      # Precisa da chave da API do App Store Connect: ASC_KEY_ID, ASC_ISSUER_ID e ASC_KEY_P8 (conteúdo do .p8).
+      - name: Enviar ao App Store Connect (TestFlight)
+        if: inputs.destino == 'loja'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ "${{ steps.assinatura.outcome }}" != success ]; then echo "::error::Sem certificado e perfil App Store (secrets IOS_P12_BASE64, IOS_P12_PASSWORD, IOS_APPSTORE_PROFILE_BASE64, IOS_TEAM_ID): nada a enviar."; exit 1; fi
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then echo "::error::Faltam os secrets ASC_KEY_ID, ASC_ISSUER_ID e ASC_KEY_P8 (chave da API do App Store Connect)."; exit 1; fi
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          IPA=$(ls "$GITHUB_WORKSPACE"/dist/*.ipa | head -1)
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          rm -f ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          echo "Enviado. Em alguns minutos o build aparece no App Store Connect → TestFlight."
 
       - name: Limpar keychain
         if: always() && steps.assinatura.outcome == 'success'
         run: security delete-keychain "$RUNNER_TEMP/build.keychain-db" || true
 
+      # o IPA da loja não vai para a Release (só instala pela App Store / TestFlight)
       - uses: actions/upload-artifact@v4
+        if: inputs.destino != 'loja'
         with:
-          name: ios-ipa
+          name: ios-${{ inputs.variante }}
           path: dist/*.ipa
           if-no-files-found: error
 
