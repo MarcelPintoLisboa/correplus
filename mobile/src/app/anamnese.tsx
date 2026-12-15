@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
@@ -51,6 +52,12 @@ import { alpha, colors, font, onColor, radius, themed } from '@/theme';
 /** largura máxima do conteúdo da anamnese (tablet e computador: não estica de ponta a ponta) */
 const LARGURA_MAX = 680;
 
+/** rascunho da anamnese no aparelho: o que já foi respondido não se perde ao sair e voltar ao app */
+const RASCUNHO = 'corre:anamnese-rascunho';
+/** rascunho mais velho que isso é descartado */
+const RASCUNHO_VALIDADE = 30 * 86400000;
+type Rascunho = { data: Answers; stage: number; em: number };
+
 /**
  * Anamnese pela regra do protótipo (correplus.com.br/demo.html) → plano de treino pessoal, só de corrida:
  *   Objetivo · Nível de corrida (não para "Minha primeira corrida") · Seu ritmo · Rotina · Prazo · Segurança · Revisão
@@ -77,6 +84,9 @@ export default function AnamneseScreen() {
   const [loaded, setLoaded] = useState(false);
   const [access, setAccess] = useState<RaceAccess | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
+  /** para qual pessoa e corrida as respostas já foram carregadas (a volta do app ao primeiro plano recarrega a corrida e não pode zerar o que foi preenchido) */
+  const carregadoPara = useRef<string | null>(null);
+  const chaveRascunho = event && session ? `${RASCUNHO}:${session.user.id}:${event.id}` : null;
 
   // antes de preencher: a corrida está liberada para esta pessoa? (se não, explica o motivo)
   useEffect(() => {
@@ -86,11 +96,14 @@ export default function AnamneseScreen() {
 
   // retoma a estratégia anterior (refazer) ou pré-preenche com a inscrição
   useEffect(() => {
-    if (!event || !session) return;
+    if (!event || !session || !chaveRascunho) return;
+    if (carregadoPara.current === chaveRascunho) return;
+    carregadoPara.current = chaveRascunho;
     Promise.all([
       supabase.from('corre_anamneses').select('answers').eq('event_id', event.id).eq('user_id', session.user.id).maybeSingle(),
       api.distances(event.id).catch(() => [] as EventDistance[]),
-    ]).then(([{ data: row }, dists]) => {
+      AsyncStorage.getItem(chaveRascunho).catch(() => null),
+    ]).then(([{ data: row }, dists, salvo]) => {
       setDistEvento(dists);
       const antes = (row?.answers ?? {}) as Answers;
       // refazendo a estratégia: volta com as respostas de antes (o termo é aceito de novo)
@@ -107,10 +120,36 @@ export default function AnamneseScreen() {
         const escolhida = anterior ?? daInscricao ?? (dists.length === 1 ? dists[0] : undefined);
         if (escolhida) Object.assign(reaproveita, { distance: kmDaDistancia(escolhida), distanceKm: String(escolhida.distance_km) });
       }
+      // continua de onde parou: o rascunho guardado no aparelho vale por cima
+      let rascunho: Rascunho | null = null;
+      try {
+        rascunho = salvo ? (JSON.parse(salvo) as Rascunho) : null;
+      } catch {
+        rascunho = null;
+      }
+      if (rascunho && rascunho.data?.versao === VERSAO_ESTRATEGIA && Date.now() - rascunho.em < RASCUNHO_VALIDADE) {
+        const r = { ...rascunho.data };
+        // a distância do rascunho só vale se ainda estiver cadastrada nesta corrida
+        if (r.distance && !dists.some((d) => kmDaDistancia(d) === r.distance)) {
+          delete r.distance;
+          delete r.distanceKm;
+        }
+        Object.assign(reaproveita, r);
+        setStage(Math.max(1, rascunho.stage || 1));
+      } else if (salvo) {
+        AsyncStorage.removeItem(chaveRascunho).catch(() => {});
+      }
       setData({ ...reaproveita, versao: VERSAO_ESTRATEGIA });
       setLoaded(true);
     });
-  }, [event, session, active]);
+  }, [event, session, active, chaveRascunho]);
+
+  // a cada resposta ou etapa: guarda o rascunho no aparelho (até a anamnese ser enviada)
+  useEffect(() => {
+    if (!loaded || !chaveRascunho || gerado || salvoSemPlano) return;
+    const r: Rascunho = { data, stage, em: Date.now() };
+    AsyncStorage.setItem(chaveRascunho, JSON.stringify(r)).catch(() => {});
+  }, [data, stage, loaded, chaveRascunho, gerado, salvoSemPlano]);
 
   const etapas = etapasDe(data);
   const etapa = etapas[Math.min(stage, etapas.length) - 1];
@@ -166,6 +205,8 @@ export default function AnamneseScreen() {
         { onConflict: 'user_id,event_id' },
       );
       if (e1) throw new Error(friendlyError(e1.message));
+      // anamnese enviada: o rascunho do aparelho não é mais necessário
+      if (chaveRascunho) AsyncStorage.removeItem(chaveRascunho).catch(() => {});
       // anamnese respondida: libera as funcionalidades do corredor
       reload();
       if (state !== 'eligible') {

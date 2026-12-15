@@ -41,6 +41,8 @@ A anamnese é um questionário rápido (uns 5 minutos) que monta **um plano de t
 6. **Segurança**: se você tem algum sintoma, lesão ou orientação médica. Se houver algo a avaliar, o plano fica bloqueado até um profissional liberar. Se for urgente, o app mostra o botão para ligar para o **SAMU 192**.
 7. **Revisão**: confira as respostas, aceite o termo de responsabilidade e toque em **Gerar meu plano**.
 
+Pode parar no meio: o que você já respondeu fica guardado no celular. Se sair do app e voltar depois, a anamnese continua na mesma etapa, com as suas respostas marcadas.
+
 Pronto: a tela **Plano pronto** mostra quantas semanas e quantos treinos por semana você vai fazer. Você tem **um plano só**, o que saiu das suas respostas.
 
 **A organização também pode ajustar o seu plano.** Se você relatou um desconforto ou contou que os treinos estão pesados ou fáceis demais, a organização pode deixar os próximos treinos mais leves ou mais fortes. Na aba **Treino** aparece **Plano ajustado em** com o dia e o motivo.
@@ -254,6 +256,8 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 **Apareceu um plano diferente do que eu queria.** Toque em **Refazer anamnese** no Início e mude as respostas. O plano muda de hoje em diante.
 
 **A organização mudou o meu plano.** Na aba **Treino**, o cartão do plano mostra **Plano ajustado em** com o dia e o motivo. Se tiver dúvida, toque em **? Ajuda** ou responda a mensagem da organização.
+
+**Saí do app no meio da anamnese. Perdi tudo?** Não. As respostas ficam guardadas no celular: abra a anamnese de novo e ela continua de onde você parou. Se trocar de celular no meio, aí é preciso começar de novo.
 
 **Meu plano está bloqueado.** Na anamnese você marcou algo de saúde que precisa de avaliação. Fale com um profissional e com a organização da corrida; depois, refaça a anamnese.
 
