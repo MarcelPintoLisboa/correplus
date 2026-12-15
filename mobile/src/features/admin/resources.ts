@@ -18,6 +18,8 @@ export interface Resource {
   fields: Field[];
   /** opções carregadas do banco (ex.: distâncias do evento) */
   loadOptions?: (parentId: string) => Promise<Record<string, Option[]>>;
+  /** valores que já vêm preenchidos ao criar um item novo (ex.: largada = data da corrida) */
+  loadDefaults?: (parentId: string) => Promise<Row>;
   display: (r: Row) => { title: string; subtitle?: string; image?: string | null; badge?: string };
   rowAction?: { label: string; icon: IconName; href: (r: Row) => string };
   showInMenu?: boolean;
@@ -129,10 +131,14 @@ export const resources: Record<string, Resource> = {
     fields: [
       { key: 'label', label: 'Nome', type: 'text', required: true, placeholder: '10K' },
       { key: 'distance_km', label: 'Distância (km)', type: 'number', required: true },
-      { key: 'start_time', label: 'Data da largada', timeLabel: 'Hora da largada', type: 'datetime' },
+      { key: 'start_time', label: 'Data da largada', timeLabel: 'Hora da largada', type: 'datetime', help: 'Já vem com a data e a hora da corrida. Mude se esta distância largar em outro horário.' },
       { key: 'max_participants', label: 'Vagas', type: 'number' },
       { key: 'sort_order', label: 'Ordem', type: 'number', default: 0 },
     ],
+    loadDefaults: async (eventId) => {
+      const { data } = await supabase.from('corre_events').select('event_date').eq('id', eventId).maybeSingle();
+      return data?.event_date ? { start_time: data.event_date } : {};
+    },
     display: (r) => ({ title: r.label, subtitle: `${r.distance_km} km${r.start_time ? ` · ${t('largada')} ${formatTime(r.start_time)}` : ''}` }),
   },
 

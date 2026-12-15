@@ -30,8 +30,11 @@ export default function CrudScreen() {
     for (const o of cfg.order) query = query.order(o.column, { ascending: o.ascending });
     // planos pessoais (anamnese) não aparecem na lista de planos gerais da corrida
     const rows = (unwrap(await query) as Row[]).filter((r) => cfg.table !== 'corre_training_plans' || !r.user_id);
-    const options = cfg.loadOptions ? await cfg.loadOptions(parentId) : {};
-    return { rows, options };
+    const [options, defaults] = await Promise.all([
+      cfg.loadOptions ? cfg.loadOptions(parentId) : Promise.resolve({} as Record<string, Option[]>),
+      cfg.loadDefaults ? cfg.loadDefaults(parentId).catch(() => ({})) : Promise.resolve({}),
+    ]);
+    return { rows, options, defaults: defaults as Row };
   }, [resource, parentId]);
 
   if (!cfg) return <EmptyState title="Recurso não encontrado" />;
@@ -41,7 +44,7 @@ export default function CrudScreen() {
 
   function openForm(row: Row | null) {
     setEditing(row);
-    setValues(toFormValues(fields, row));
+    setValues(toFormValues(fields, row ?? q.data!.defaults));
     setOpen(true);
   }
 

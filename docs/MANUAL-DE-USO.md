@@ -147,7 +147,7 @@ O organizador (administrador) vê a aba **Admin**, que o corredor não vê. Cada
 ### 1. Criar a corrida
 
 1. Em **Admin**, crie a corrida com nome, data e horário da largada, local, logo, capa e cores.
-2. Cadastre as **distâncias** (5 km, 10 km, 21 km…). **Sem distância cadastrada, o corredor não consegue responder a anamnese.**
+2. Cadastre as **distâncias** (5 km, 10 km, 21 km…). **Sem distância cadastrada, o corredor não consegue responder a anamnese.** A **Data da largada** e a **Hora da largada** já vêm preenchidas com a data e a hora da corrida; mude só se essa distância largar em outro horário.
 3. Em **Personalizar corrida**:
    - informe o **Instagram da corrida**, que o app pede para os corredores marcarem nos posts;
    - ajuste em quantas horas depois da largada a corrida fecha para os corredores;

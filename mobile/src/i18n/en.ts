@@ -640,6 +640,7 @@ export const en: Record<string, string> = {
   'Não foi possível alterar': "Couldn't update",
   'Remover acesso?': 'Remove access?',
   'Remover e apagar tudo?': 'Remove and delete everything?',
+  'Já vem com a data e a hora da corrida. Mude se esta distância largar em outro horário.': 'Comes with the race date and time. Change it if this distance starts at another time.',
   '{email} deixa de acessar o Corre+.': '{email} will lose access to Corre+.',
   'Informe um e-mail válido': 'Enter a valid email',
   'Este e-mail já está cadastrado.': 'This email is already registered.',

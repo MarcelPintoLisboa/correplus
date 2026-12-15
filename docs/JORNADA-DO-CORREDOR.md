@@ -46,7 +46,7 @@ O corredor só usa o app dentro de uma corrida, e quem associa é o organizador 
 Enquanto a anamnese não é respondida, as abas Treino, Evolução, Stories e Corrida ficam com cadeado. O Início mostra só o convite para responder (`components/AnamneseObrigatoria.tsx`).
 
 A anamnese segue as regras do protótipo correplus.com.br/demo.html (`app/anamnese.tsx`, regras em `lib/estrategia.ts`, gravação em `lib/gravarEstrategia.ts`). Até 7 etapas:
-Sem distância cadastrada na corrida (`corre_event_distances`), a anamnese não abre: a tela **Cadastre a distância da corrida** pede que a organização cadastre os km antes.
+Sem distância cadastrada na corrida (`corre_event_distances`), a anamnese não abre: a tela **Cadastre a distância da corrida** pede que a organização cadastre os km antes. No cadastro da distância (Admin → corrida → Distâncias, `app/admin/crud/[resource].tsx` com `features/admin/resources.ts`), a distância nova já abre com a **Data da largada** e a **Hora da largada** iguais às da corrida (`loadDefaults` lê `corre_events.event_date`); o gestor muda se a largada for em outro horário.
 
 1. **Objetivo**: **Qual é o seu próximo passo?** (primeira corrida, retomar, chegar mais longe, chegar mais rápido ou preparar uma prova), a distância (só os km cadastrados na corrida; a da inscrição já vem marcada) e a meta (completar ou bater um tempo).
 2. **Nível de corrida**: some para quem vai à primeira corrida.
