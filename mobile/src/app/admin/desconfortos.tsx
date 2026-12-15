@@ -40,7 +40,8 @@ const NOME_INTENSIDADE = { leve: 'Leve', moderado: 'Moderado', forte: 'Forte' } 
 
 /**
  * Desconfortos relatados pelos corredores depois do treino (corre_desconfortos).
- * O gestor vê o que a pessoa sentiu, o treino, abre a anamnese, fala pelo WhatsApp e marca como resolvido
+ * O gestor vê o que a pessoa sentiu, o treino, abre a anamnese, fala pelo WhatsApp (mensagem pronta com o
+ * resumo do relato) e marca como resolvido
  * com uma nota (ex.: "plano ajustado: duas semanas mais leves").
  * Com ?eventId, só os da corrida; sem, os de todas as corridas que a pessoa gerencia.
  */
@@ -83,6 +84,31 @@ export default function DesconfortosAdmin() {
     setResolvendo(null);
     setNota('');
     q.reload();
+  }
+
+  /** Abre o WhatsApp da pessoa com a mensagem pronta: o resumo do relato e a pergunta sobre o treino */
+  function abrirWhatsApp(d: Desconforto, fone: string) {
+    const p = q.data?.pessoas.get(d.user_id);
+    const w = d.workout_id ? q.data?.treinos.get(d.workout_id) : undefined;
+    const corrida = d.event_id ? q.data?.corridas.get(d.event_id) : null;
+    const nome = (p?.full_name ?? '').trim().split(/\s+/)[0];
+    const linhas = [
+      nome ? t('Olá, {n}! Tudo bem?', { n: nome }) : t('Olá! Tudo bem?'),
+      corrida ? t('Aqui é a organização da {c}. Recebemos o seu relato de desconforto:', { c: corrida }) : t('Aqui é a organização da corrida. Recebemos o seu relato de desconforto:'),
+      '',
+      `*${t('Relato de desconforto')}*`,
+      `📅 ${t('Relatado em {d}', { d: formatDateTime(d.criado_em) })}`,
+      w ? `🏃 ${t('Treino:')} ${t('{titulo} · {km} km · {data}', { titulo: w.title ?? t('Treino'), km: formatKm(w.distance_km, 2), data: formatDateTime(w.performed_at) })}` : null,
+      d.locais.length ? `📍 ${t('Onde:')} ${d.locais.join(', ')}` : null,
+      d.intensidade ? `⚡ ${t('Intensidade:')} ${t(NOME_INTENSIDADE[d.intensidade])}` : null,
+      d.descricao ? `📝 "${d.descricao.trim()}"` : null,
+      '',
+      t('Como você está agora? Precisa que a gente ajuste o seu treino? Se puder, conte mais detalhes do que sentiu (quando começou, se dói parado ou só correndo).'),
+    ].filter((l): l is string => l !== null);
+    const numero = fone.length <= 11 ? '55' + fone : fone;
+    Linking.openURL(`https://wa.me/${numero}?text=${encodeURIComponent(linhas.join('\n'))}`).catch(() =>
+      Alert.alert(t('Não foi possível abrir o WhatsApp'), t('Confira se o WhatsApp está instalado.'))
+    );
   }
 
   async function reabrir(d: Desconforto) {
@@ -190,7 +216,7 @@ export default function DesconfortosAdmin() {
                 </Pressable>
               ) : null}
               {fone.length >= 10 ? (
-                <Pressable onPress={() => Linking.openURL(`https://wa.me/${fone.length <= 11 ? '55' + fone : fone}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Pressable onPress={() => abrirWhatsApp(d, fone)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Ionicons name="logo-whatsapp" size={16} color={colors.success} />
                   <Text style={{ color: colors.success, fontWeight: '800', fontSize: 12 }}>WhatsApp</Text>
                 </Pressable>
