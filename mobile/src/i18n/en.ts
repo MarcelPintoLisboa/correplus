@@ -2097,6 +2097,7 @@ export const en: Record<string, string> = {
   'Foto salva no registro da corrida ✓': 'Photo saved to your run ✓',
   'Remover foto?': 'Remove photo?',
   'A arte fica sem foto. Você pode colocar outra quando quiser.': 'The image will have no photo. You can add another one anytime.',
+  'Removendo a foto…': 'Removing the photo…',
   'Foto removida do registro da corrida ✓': 'Photo removed from your run ✓',
   'Não foi possível remover a foto. Tente de novo.': "Couldn't remove the photo. Try again.",
   'Não foi possível salvar a foto. Toque em Trocar foto para tentar de novo.': 'Could not save the photo. Tap Change photo to try again.',

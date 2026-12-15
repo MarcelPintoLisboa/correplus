@@ -54,9 +54,8 @@ export default function WorkoutShare() {
   const [chartMode, setChartMode] = useState<'pace' | 'km'>('pace');
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
   // foto nova vai para o treino (corre_workouts.photo_url): fica salva no registro e sai no mural
-  const [fotoEstado, setFotoEstado] = useState<'enviando' | 'ok' | 'erro' | 'removida' | 'erro-remover' | null>(null);
-  // tocou em Remover foto: a arte fica sem foto, mesmo que o treino carregado ainda tenha a antiga
-  const [fotoRemovida, setFotoRemovida] = useState(false);
+  const [fotoEstado, setFotoEstado] = useState<'enviando' | 'ok' | 'erro' | 'removendo' | 'removida' | 'erro-remover' | null>(null);
+  const removendo = fotoEstado === 'removendo';
   const envioFoto = useRef<Promise<string | null> | null>(null);
   // enquadramento da foto de fundo (arrastar, pinçar, zoom e escurecer) e o tamanho original dela
   // null = ainda não mexeu nesta visita: vale o que ficou salvo no treino (post_layout)
@@ -273,7 +272,7 @@ export default function WorkoutShare() {
       .insert({
         event_id: workout.event_id,
         body: `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')}${workout.notes ? ` — ${workout.notes}` : ''}`,
-        image_url: arte ?? fotoNova ?? (fotoRemovida ? null : workout.photo_url),
+        image_url: arte ?? fotoNova ?? workout.photo_url,
         workout_id: workout.id,
       })
       .select('id')
@@ -303,13 +302,12 @@ export default function WorkoutShare() {
     ]);
   }
 
-  const foto = localPhoto ?? (fotoRemovida ? null : workout.photo_url);
+  const foto = localPhoto ?? workout.photo_url;
   // foto nova: sem recorte fixo na galeria; o enquadramento é feito na própria arte
   async function trocarFoto() {
     const a = await pickImage();
     if (!a) return;
     setLocalPhoto(a.uri);
-    setFotoRemovida(false);
     setFotoTam(a.width && a.height ? { w: a.width, h: a.height } : null);
     setAjuste(AJUSTE_PADRAO);
     // não entra sozinho no ajuste: lá a rolagem trava (o arrasto move a foto) e a pessoa ficava presa.
@@ -340,23 +338,23 @@ export default function WorkoutShare() {
         text: t('Remover'),
         style: 'destructive',
         onPress: async () => {
+          setFotoEstado('removendo');
           // espera uma foto que ainda estava subindo, para ela não voltar depois de removida
-          if (envioFoto.current) await envioFoto.current;
+          const pendente = envioFoto.current;
+          if (pendente) await pendente;
+          // trocou de foto enquanto esperava: vale a foto nova, não remove
+          if (envioFoto.current !== pendente) return;
+          // o envio que terminou mudou o aviso: os botões seguem travados até gravar a remoção
+          setFotoEstado('removendo');
           envioFoto.current = null;
-          const antes = { local: localPhoto, tam: fotoTam };
+          const post_layout = { ajuste: AJUSTE_PADRAO, mapa: posMapa };
+          const { error } = await supabase.from('corre_workouts').update({ photo_url: null, post_layout }).eq('id', workout.id);
+          // não conseguiu gravar: a foto e o enquadramento continuam como estão no registro
+          if (error) return setFotoEstado('erro-remover');
           setLocalPhoto(null);
-          setFotoRemovida(true);
           setFotoTam(null);
           setAjuste(AJUSTE_PADRAO);
-          const { error } = await supabase.from('corre_workouts').update({ photo_url: null, post_layout: { ajuste: AJUSTE_PADRAO, mapa: posMapa } }).eq('id', workout.id);
-          if (error) {
-            // não conseguiu gravar: a foto volta para a tela, como está no registro
-            setLocalPhoto(antes.local);
-            setFotoTam(antes.tam);
-            setFotoRemovida(false);
-            setFotoEstado('erro-remover');
-            return;
-          }
+          q.setData((d) => d && { ...d, workout: { ...d.workout, photo_url: null, post_layout } });
           setFotoEstado('removida');
         },
       },
@@ -449,16 +447,16 @@ export default function WorkoutShare() {
       {/* telas estreitas: os botões quebram em duas linhas em vez de espremer o texto */}
       {!editando ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
-          <GradientButton small title={foto ? 'Trocar foto' : 'Colocar foto'} icon="image" variant="ghost" colorsPair={[accent, accent2]} onPress={trocarFoto} style={{ flexGrow: 1, flexBasis: 140 }} />
-          {foto ? <GradientButton small title="Ajustar foto" icon="crop" variant="ghost" colorsPair={[accent, accent2]} onPress={() => {
+          <GradientButton small title={foto ? 'Trocar foto' : 'Colocar foto'} icon="image" variant="ghost" colorsPair={[accent, accent2]} disabled={removendo} onPress={trocarFoto} style={{ flexGrow: 1, flexBasis: 120 }} />
+          {foto ? <GradientButton small title="Ajustar foto" icon="crop" variant="ghost" colorsPair={[accent, accent2]} disabled={removendo} onPress={() => {
                 setAntesDoAjuste({ ajuste: ajusteEdit, mapa: posMapaEdit });
                 setAjustando(true);
-              }} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
-          {foto ? <GradientButton small title="Remover foto" icon="trash-outline" variant="ghost" colorsPair={[colors.danger, colors.danger]} onPress={removerFoto} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
-          {temMapa && show.map ? <GradientButton small title="Mover mapa" icon="move" variant="ghost" colorsPair={[accent, accent2]} onPress={() => {
+              }} style={{ flexGrow: 1, flexBasis: 120 }} /> : null}
+          {foto ? <GradientButton small title="Remover foto" icon="trash-outline" variant="ghost" colorsPair={[colors.danger, colors.danger]} loading={removendo} disabled={removendo} onPress={removerFoto} style={{ flexGrow: 1, flexBasis: 120 }} /> : null}
+          {temMapa && show.map ? <GradientButton small title="Mover mapa" icon="move" variant="ghost" colorsPair={[accent, accent2]} disabled={removendo} onPress={() => {
                 setAntesDoAjuste({ ajuste: ajusteEdit, mapa: posMapaEdit });
                 setMovendoMapa(true);
-              }} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
+              }} style={{ flexGrow: 1, flexBasis: 120 }} /> : null}
           {layoutSalvo ? (
             <Muted style={{ flexBasis: '100%', textAlign: 'center', fontSize: 11, color: layoutSalvo === 'ok' ? colors.success : colors.danger }}>
               {t(layoutSalvo === 'ok' ? 'Posição da foto e do mapa salva ✓' : 'Não foi possível salvar a posição. Toque em Salvar de novo.')}
@@ -468,6 +466,7 @@ export default function WorkoutShare() {
             <Muted style={{ flexBasis: '100%', textAlign: 'center', fontSize: 10, color: fotoEstado === 'erro' || fotoEstado === 'erro-remover' ? colors.danger : fotoEstado === 'ok' || fotoEstado === 'removida' ? colors.success : colors.textMuted }}>
               {t(
                 fotoEstado === 'enviando' ? 'Salvando a foto no registro da corrida…'
+                  : fotoEstado === 'removendo' ? 'Removendo a foto…'
                   : fotoEstado === 'ok' ? 'Foto salva no registro da corrida ✓'
                     : fotoEstado === 'removida' ? 'Foto removida do registro da corrida ✓'
                       : fotoEstado === 'erro-remover' ? 'Não foi possível remover a foto. Tente de novo.'
