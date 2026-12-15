@@ -1,8 +1,0 @@
-{
-  // Os workflows abrem como YAML comum. A extensão do GitHub Actions marcava "Context access might be
-  // invalid" em cada secret das lojas que ainda não foi cadastrado no repositório (o workflow já trata
-  // secret vazio). Quando os secrets existirem, dá para apagar esta linha.
-  "files.associations": {
-    "**/.github/workflows/*.yml": "yaml"
-  }
-}
