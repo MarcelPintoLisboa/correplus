@@ -54,7 +54,9 @@ export default function WorkoutShare() {
   const [chartMode, setChartMode] = useState<'pace' | 'km'>('pace');
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
   // foto nova vai para o treino (corre_workouts.photo_url): fica salva no registro e sai no mural
-  const [fotoEstado, setFotoEstado] = useState<'enviando' | 'ok' | 'erro' | null>(null);
+  const [fotoEstado, setFotoEstado] = useState<'enviando' | 'ok' | 'erro' | 'removida' | 'erro-remover' | null>(null);
+  // tocou em Remover foto: a arte fica sem foto, mesmo que o treino carregado ainda tenha a antiga
+  const [fotoRemovida, setFotoRemovida] = useState(false);
   const envioFoto = useRef<Promise<string | null> | null>(null);
   // enquadramento da foto de fundo (arrastar, pinçar, zoom e escurecer) e o tamanho original dela
   // null = ainda não mexeu nesta visita: vale o que ficou salvo no treino (post_layout)
@@ -271,7 +273,7 @@ export default function WorkoutShare() {
       .insert({
         event_id: workout.event_id,
         body: `${workout.is_race ? '🏆' : '🏃'} ${workout.title ?? t('Treino')}${workout.notes ? ` — ${workout.notes}` : ''}`,
-        image_url: arte ?? fotoNova ?? workout.photo_url,
+        image_url: arte ?? fotoNova ?? (fotoRemovida ? null : workout.photo_url),
         workout_id: workout.id,
       })
       .select('id')
@@ -301,12 +303,13 @@ export default function WorkoutShare() {
     ]);
   }
 
-  const foto = localPhoto ?? workout.photo_url;
+  const foto = localPhoto ?? (fotoRemovida ? null : workout.photo_url);
   // foto nova: sem recorte fixo na galeria; o enquadramento é feito na própria arte
   async function trocarFoto() {
     const a = await pickImage();
     if (!a) return;
     setLocalPhoto(a.uri);
+    setFotoRemovida(false);
     setFotoTam(a.width && a.height ? { w: a.width, h: a.height } : null);
     setAjuste(AJUSTE_PADRAO);
     // não entra sozinho no ajuste: lá a rolagem trava (o arrasto move a foto) e a pessoa ficava presa.
@@ -327,6 +330,37 @@ export default function WorkoutShare() {
       }
     })();
     envioFoto.current = envio;
+  }
+
+  /** tira a foto da arte e do registro da corrida (a arte volta ao fundo padrão) */
+  function removerFoto() {
+    Alert.alert(t('Remover foto?'), t('A arte fica sem foto. Você pode colocar outra quando quiser.'), [
+      { text: t('Cancelar'), style: 'cancel' },
+      {
+        text: t('Remover'),
+        style: 'destructive',
+        onPress: async () => {
+          // espera uma foto que ainda estava subindo, para ela não voltar depois de removida
+          if (envioFoto.current) await envioFoto.current;
+          envioFoto.current = null;
+          const antes = { local: localPhoto, tam: fotoTam };
+          setLocalPhoto(null);
+          setFotoRemovida(true);
+          setFotoTam(null);
+          setAjuste(AJUSTE_PADRAO);
+          const { error } = await supabase.from('corre_workouts').update({ photo_url: null, post_layout: { ajuste: AJUSTE_PADRAO, mapa: posMapa } }).eq('id', workout.id);
+          if (error) {
+            // não conseguiu gravar: a foto volta para a tela, como está no registro
+            setLocalPhoto(antes.local);
+            setFotoTam(antes.tam);
+            setFotoRemovida(false);
+            setFotoEstado('erro-remover');
+            return;
+          }
+          setFotoEstado('removida');
+        },
+      },
+    ]);
   }
 
   const toggles: { key: ShareMetric; label: string }[] = [
@@ -420,6 +454,7 @@ export default function WorkoutShare() {
                 setAntesDoAjuste({ ajuste: ajusteEdit, mapa: posMapaEdit });
                 setAjustando(true);
               }} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
+          {foto ? <GradientButton small title="Remover foto" icon="trash-outline" variant="ghost" colorsPair={[colors.danger, colors.danger]} onPress={removerFoto} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
           {temMapa && show.map ? <GradientButton small title="Mover mapa" icon="move" variant="ghost" colorsPair={[accent, accent2]} onPress={() => {
                 setAntesDoAjuste({ ajuste: ajusteEdit, mapa: posMapaEdit });
                 setMovendoMapa(true);
@@ -430,8 +465,14 @@ export default function WorkoutShare() {
             </Muted>
           ) : null}
           {fotoEstado ? (
-            <Muted style={{ flexBasis: '100%', textAlign: 'center', fontSize: 10, color: fotoEstado === 'erro' ? colors.danger : fotoEstado === 'ok' ? colors.success : colors.textMuted }}>
-              {t(fotoEstado === 'enviando' ? 'Salvando a foto no registro da corrida…' : fotoEstado === 'ok' ? 'Foto salva no registro da corrida ✓' : 'Não foi possível salvar a foto. Toque em Trocar foto para tentar de novo.')}
+            <Muted style={{ flexBasis: '100%', textAlign: 'center', fontSize: 10, color: fotoEstado === 'erro' || fotoEstado === 'erro-remover' ? colors.danger : fotoEstado === 'ok' || fotoEstado === 'removida' ? colors.success : colors.textMuted }}>
+              {t(
+                fotoEstado === 'enviando' ? 'Salvando a foto no registro da corrida…'
+                  : fotoEstado === 'ok' ? 'Foto salva no registro da corrida ✓'
+                    : fotoEstado === 'removida' ? 'Foto removida do registro da corrida ✓'
+                      : fotoEstado === 'erro-remover' ? 'Não foi possível remover a foto. Tente de novo.'
+                        : 'Não foi possível salvar a foto. Toque em Trocar foto para tentar de novo.',
+              )}
             </Muted>
           ) : null}
         </View>

@@ -39,10 +39,11 @@ on:
         type: boolean
         default: false
 
-# Só um build por ramo: versão nova cancela o build anterior do mesmo ramo. Push que não gera nada
-# (código ou docs no main sem mudar a versão) fica em outro grupo e não cancela o build que está rodando.
+# No main nenhum build cancela outro: cada execução tem o próprio grupo (o run_id). Assim um push de
+# código ou docs nunca derruba o build de uma versão (o filtro pelos arquivos do push não é confiável).
+# No dev e nos pull requests, o push mais novo cancela o build anterior do mesmo ramo.
 concurrency:
-  group: build-${{ github.ref }}-${{ (github.event_name == 'workflow_dispatch' || contains(toJSON(github.event.commits), '.github/workflows/build.yml') || (github.ref_name == 'main' && contains(toJSON(github.event.commits), 'mobile/app.json')) || (github.ref_name == 'dev' && contains(toJSON(github.event.commits), '"mobile/'))) && 'gerar' || 'verificar' }}
+  group: build-${{ github.ref }}-${{ github.ref_name == 'main' && github.run_id || 'ultimo' }}
   cancel-in-progress: true
 
 jobs:

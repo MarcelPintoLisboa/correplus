@@ -47,7 +47,7 @@ O que fazer com o relatório:
 
 - Antes de dizer que terminou: `npx tsc --noEmit` e `npx expo lint` em `mobile/`, os dois sem erros.
 - Textos novos na tela: em português no código e com a tradução em `mobile/src/i18n/en.ts` (sem chave duplicada).
-- Versão nova: subir `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), commit e push no `main`. O workflow cria a tag e a Release sozinho: **nunca crie nem envie a tag à mão**. Um push com versão nova cancela o build que estiver rodando.
+- Versão nova: subir `expo.version` em `mobile/app.json` e `version` em `desktop/package.json` (o mesmo número), commit e push no `main`. O workflow cria a tag e a Release sozinho: **nunca crie nem envie a tag à mão**. No `main` nenhum push cancela o build que estiver rodando.
 - Testar antes da versão: push no ramo `dev` gera o **Corre+ Dev** (app separado, `com.streetrunning.app.dev`, mesmo banco) na Release `dev` (o mesmo workflow `build.yml`, o único do repositório). O oficial sai do `main` e vai às lojas quando os secrets existem (README, seção "Duas versões").
 - Detalhes do processo: seção "Fluxo de trabalho (mudança → versão nova)" do README.
 
