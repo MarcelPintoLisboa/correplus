@@ -68,6 +68,10 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 
 `lib/saudades.ts`, chamado em `app/(tabs)/_layout.tsx` sempre que o app volta para a frente: agenda três notificações locais (canal `corre-lembretes`) para 3, 7 e 14 dias sem abrir o app (**Estamos com saudades! 🏃**, **Seu plano sente a sua falta**, **Bora voltar a correr?**), com o nome da corrida. Abrir o app reagenda; sair da conta cancela (`providers/AuthProvider.tsx`).
 
+## Ajuste de carga pela organização
+
+- **Ajustar a carga do plano** (`components/AjusteCargaPlano.tsx`, dentro de `app/admin/anamnese.tsx` quando a triagem está liberada): mostra a carga dos próximos 7 dias e até a prova, as opções −30%, −15%, +10% e +20%, a chave **Trocar os treinos fortes por corrida leve** e o motivo. **Aplicar ajuste** chama `corre_ajustar_carga_plano` (migração 0054): só sessões de hoje até a véspera da prova, não feitas (sem registro nem check), fora prova, descanso e fortalecimento; repetições ou tempo/distância multiplicados pelo fator; aquecimento e volta à calma iguais. Grava `ajustado_em`/`ajuste_motivo` no plano e uma linha em `corre_ajustes_plano`. Depois oferece **Avisar pelo WhatsApp** com a mensagem pronta. O corredor vê **Plano ajustado em …** no cartão do plano da aba Treino (`app/(tabs)/training.tsx`).
+
 ## Ajuda do corredor
 
 - **Ajuda** (`app/ajuda.tsx`): só para corredores (`!isAdmin`). Entradas: o ícone **?** **Ajuda** no cabeçalho do Início (`app/(tabs)/index.tsx`) e **Perfil → Ajuda e contato** (`app/profile.tsx`). A pessoa escolhe o assunto, escreve o que aconteceu (mínimo 10 caracteres) e toca em **Enviar e-mail para a equipe**: abre um `mailto:` para **contato@clubecorporesano.com.br** com o assunto "[Corre+] <assunto> · <nome>" e, no corpo, a mensagem seguida dos dados (nome, e-mail, telefone, corrida e distância ativas, versão do app, sistema do aparelho). Sem app de e-mail, copia tudo para a área de transferência.

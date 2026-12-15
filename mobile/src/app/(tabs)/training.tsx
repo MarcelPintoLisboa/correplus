@@ -13,7 +13,7 @@ import { SessionCard } from '@/components/SessionCard';
 import { Avatar, Badge, Card, Chip, EmptyState, Loading, Muted, Screen, SectionHeader, Title } from '@/components/ui';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useTraining } from '@/hooks/useTraining';
-import { formatDuration, formatKm, levelLabel } from '@/lib/format';
+import { formatDate, formatDuration, formatKm, levelLabel } from '@/lib/format';
 import { currentWeek } from '@/lib/plan';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius } from '@/theme';
@@ -77,6 +77,16 @@ function TrainingScreen() {
           </View>
           <Text style={[font.h2, { color: colors.text }]}>{plan.name}</Text>
           {plan.description ? <Text style={{ color: colors.textMuted, marginTop: 4 }}>{plan.description}</Text> : null}
+          {/* plano ajustado (pela organização ou ao refazer a anamnese) */}
+          {plan.ajustado_em ? (
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 10, padding: 10, borderRadius: radius.md, backgroundColor: alpha(colors.bg, 0.35) }}>
+              <Ionicons name="options" size={16} color={colors.lime} style={{ marginTop: 1 }} />
+              <Text style={{ color: colors.text, fontSize: 12, flex: 1 }}>
+                <Text style={{ fontWeight: '800' }}>{t('Plano ajustado em {d}', { d: formatDate(plan.ajustado_em) })}</Text>
+                {plan.ajuste_motivo ? `: ${plan.ajuste_motivo}` : ''}
+              </Text>
+            </View>
+          ) : null}
           {plan.coach_name ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
               <Avatar uri={plan.coach_avatar_url} name={plan.coach_name} size={34} />

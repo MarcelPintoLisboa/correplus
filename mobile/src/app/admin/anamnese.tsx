@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { AjusteCargaPlano } from '@/components/AjusteCargaPlano';
 import { BackHeader } from '@/components/Header';
 import { Card, EmptyState, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
@@ -61,7 +62,10 @@ export default function AdminAnamnese() {
               </View>
             ))}
           </Card>
-          <Muted style={{ fontSize: 10, marginBottom: 30 }}>{t('Atualizada em {date}', { date: formatDateTime(row.updated_at) })}</Muted>
+          <Muted style={{ fontSize: 10, marginBottom: 14 }}>{t('Atualizada em {date}', { date: formatDateTime(row.updated_at) })}</Muted>
+          {/* plano liberado: o gestor aumenta ou diminui a carga pelo retorno do corredor */}
+          {row.safety_state === 'eligible' ? <AjusteCargaPlano eventId={eventId} userId={userId} nome={user?.full_name ?? null} telefone={user?.phone ?? null} /> : null}
+          <View style={{ height: 30 }} />
         </>
       )}
     </Screen>

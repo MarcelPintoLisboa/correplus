@@ -43,6 +43,8 @@ A anamnese é um questionário rápido (uns 5 minutos) que monta **um plano de t
 
 Pronto: a tela **Plano pronto** mostra quantas semanas e quantos treinos por semana você vai fazer. Você tem **um plano só**, o que saiu das suas respostas.
 
+**A organização também pode ajustar o seu plano.** Se você relatou um desconforto ou contou que os treinos estão pesados ou fáceis demais, a organização pode deixar os próximos treinos mais leves ou mais fortes. Na aba **Treino** aparece **Plano ajustado em** com o dia e o motivo.
+
 **Mudou alguma coisa** na rotina, no objetivo ou na saúde? Toque em **Refazer anamnese**, no Início, ou em **Refazer**, na aba **Treino**. As respostas anteriores já vêm marcadas: mude o que precisar e gere de novo. O plano muda **de hoje em diante**; o que você já fez continua registrado. A cada 15 dias o app também pergunta se você quer **rever a sua estratégia**: toque em **Refazer** ou em **Agora não**.
 
 ### 4. O Início
@@ -196,7 +198,19 @@ A mensagem de boas-vindas pronta leva o nome da pessoa, a corrida, a distância,
   - **WhatsApp**: abre a conversa já com o resumo do relato e a pergunta se a pessoa precisa ajustar o treino ou pode contar mais detalhes;
   - **Marcar como resolvido**, com uma nota do que foi feito.
 
-### 6. Ranking da prova
+### 6. Ajustar a carga do plano de um corredor
+
+O corredor contou que está sentindo dor, que está cansado demais ou que os treinos estão fáceis? Você pode mudar a carga do plano dele a qualquer momento:
+
+1. Abra **Ver anamnese** do corredor: em **Desconfortos**, no relato dele, ou em **Corredores da corrida**, no selo da anamnese.
+2. No cartão **Ajustar a carga do plano**, veja a carga dos **Próximos 7 dias** e **Até a prova**.
+3. Escolha **Bem mais leve (−30%)**, **Mais leve (−15%)**, **Mais forte (+10%)** ou **Bem mais forte (+20%)**. Se quiser, ligue **Trocar os treinos fortes por corrida leve**.
+4. Escreva o **motivo**: o corredor vê esse texto.
+5. Toque em **Aplicar ajuste** e confirme.
+
+O ajuste vale para os treinos de hoje até a véspera da prova; o que ele já fez e a prova não mudam. No fim, toque em **Avisar pelo WhatsApp** para mandar a mensagem pronta. O cartão guarda o histórico dos ajustes. Se o corredor refizer a anamnese depois, o plano novo substitui o ajuste.
+
+### 7. Ranking da prova
 
 Em **Admin → corrida → Painel e resultados → Ranking da prova**, você vê o mesmo ranking dos corredores e pode:
 
@@ -205,7 +219,7 @@ Em **Admin → corrida → Painel e resultados → Ranking da prova**, você vê
 - **Enviar por e-mail a todos** o ranking completo;
 - **Compartilhar no WhatsApp** o texto do ranking para mandar no grupo da corrida.
 
-### 7. Acessos
+### 8. Acessos
 
 Em **Controle de acesso**, você:
 
@@ -222,6 +236,8 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 **O GPS está demorando para começar.** Vá para um lugar aberto, longe de prédios altos e árvores fechadas, e espere alguns segundos. Se tiver pressa, toque em **Começar mesmo assim**.
 
 **Apareceu um plano diferente do que eu queria.** Toque em **Refazer anamnese** no Início e mude as respostas. O plano muda de hoje em diante.
+
+**A organização mudou o meu plano.** Na aba **Treino**, o cartão do plano mostra **Plano ajustado em** com o dia e o motivo. Se tiver dúvida, toque em **? Ajuda** ou responda a mensagem da organização.
 
 **Meu plano está bloqueado.** Na anamnese você marcou algo de saúde que precisa de avaliação. Fale com um profissional e com a organização da corrida; depois, refaça a anamnese.
 
