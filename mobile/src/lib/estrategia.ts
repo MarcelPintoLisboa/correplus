@@ -75,9 +75,6 @@ export const DESAFIOS = [
 /** onde o corredor treina (filtra os treinos do catálogo: subidas, pista, esteira) */
 export const LOCAIS_TREINO = ['Rua', 'Esteira', 'Pista', 'Misto'];
 export const ROTULO_LOCAL: Record<string, string> = { Rua: 'Rua ou parque', Esteira: 'Esteira', Pista: 'Pista de atletismo', Misto: 'Mais de um lugar' };
-/** treinar pelo relógio ou pelo km */
-export const UNIDADES_TREINO = ['Tempo', 'Distância', 'Indiferente'];
-export const ROTULO_UNIDADE: Record<string, string> = { Tempo: 'Por tempo (minutos)', Distância: 'Por distância (km)', Indiferente: 'Tanto faz' };
 /**
  * Maior dificuldade → tipos de treino (modelos do catálogo) que ganham mais espaço no rodízio.
  * "Saber o que treinar em cada sessão" não muda a escolha: todo treino já vem com as etapas e o ritmo.
@@ -258,7 +255,6 @@ export function validarEtapa(etapa: Etapa, a: Answers): string {
     if (!FREQUENCIAS.includes(str(a.frequency))) return 'Escolha quantos treinos cabem na semana.';
     if (!LIMITES.includes(str(a.sessionLimit))) return 'Informe o tempo disponível ou escolha Ainda não sei.';
     if (!LOCAIS_TREINO.includes(str(a.surface))) return 'Escolha onde você costuma treinar.';
-    if (!UNIDADES_TREINO.includes(str(a.unit))) return 'Escolha se prefere treinar por tempo ou por distância.';
     if (!INTENSIDADES_TREINO.some((x) => x.nome === a.intensity)) return 'Escolha como você quer que os treinos sejam.';
   }
   if (etapa === 'seguranca') {
@@ -314,7 +310,6 @@ export function linhasEstrategia(a: Answers): { label: string; value: string }[]
   add('Treinos por semana', str(a.frequency));
   add('Tempo por treino', str(a.sessionLimit));
   add('Onde treina', ROTULO_LOCAL[str(a.surface)] ?? '');
-  add('Treina por', ROTULO_UNIDADE[str(a.unit)] ?? '');
   add('Como quer os treinos', str(a.intensity));
   add('Algo que limite a corrida', str(a.health));
   for (const k of lista(a.healthTopics)) {
@@ -523,7 +518,7 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
 
   // ------------------------------------------------ sessões do app
   // prefere treinar por tempo: os trechos por distância viram minutos no ritmo leve da pessoa
-  const porTempo = a.unit === 'Tempo';
+  const porTempo = false; // a pergunta "por tempo ou por distância" saiu da anamnese: todos no padrão
   const ritmoLeve = ritmosDe(a).easy;
   const minutosDe = (metros: number) => Math.max(0.5, Math.round(((metros / 1000) * ritmoLeve) / 30) / 2);
   const naEsteira = a.surface === 'Esteira' || a.surface === 'Misto';
@@ -586,7 +581,7 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
     progressao: intensidade === 'Desafiadores' ? 'Desafiadora' : intensidade === 'Equilibrados' ? 'Equilibrada' : 'Conservadora',
     frequencia: freq,
     local: str(a.surface),
-    unidade: str(a.unit) || 'Indiferente',
+    unidade: 'Indiferente',
     foco: FOCO_DA_DIFICULDADE[str(a.challenge)] ?? [],
   };
   const desafio = intensidade === 'Desafiadores';
@@ -621,7 +616,7 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
         const km = Math.round(Math.min(kmBase * (desafio ? 1.1 : 1) * (maisLonge ? 1.1 : 1), (limite * 60) / (ritmos.easy + 20)) * 10) / 10;
         const r = km >= 3 ? escolher(opcoesEstrategia(catalogo, 'longao', perfil, fase).filter((x) => km >= Number(x.parametros?.km_min ?? 0) && x.modelo !== 'longao'), rodadaL++, semanaLeve, usadosL) : undefined;
         if (r) {
-          montados.set(longo.i, montarLongao(r, ritmos, km, a.unit === 'Tempo'));
+          montados.set(longo.i, montarLongao(r, ritmos, km));
           usadosL.push(r);
           longoes++;
         }

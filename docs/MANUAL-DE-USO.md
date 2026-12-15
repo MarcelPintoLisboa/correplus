@@ -36,7 +36,7 @@ A anamnese é um questionário rápido (uns 5 minutos) que monta **um plano de t
 1. **Objetivo**: primeira corrida, voltar a correr, ir mais longe, correr mais rápido ou se preparar para uma prova, a distância e a sua meta.
 2. **Nível**: iniciante, intermediário, avançado ou "não sei".
 3. **Seu ritmo**: quantas vezes você correu por semana, o treino mais longo, quanto tempo corre sem caminhar e a sua maior dificuldade.
-4. **Rotina**: quantos treinos cabem na semana, quanto tempo você tem por treino, onde treina (rua, esteira ou pista), se prefere treinar por tempo ou por distância e como quer os treinos: **Leves**, **Equilibrados** ou **Desafiadores**.
+4. **Rotina**: quantos treinos cabem na semana, quanto tempo você tem por treino, onde treina (rua, esteira ou pista) e como quer os treinos: **Leves**, **Equilibrados** ou **Desafiadores**.
 5. **Prazo**: quantas semanas faltam para a prova.
 6. **Segurança**: se você tem algum sintoma, lesão ou orientação médica. Se houver algo a avaliar, o plano fica bloqueado até um profissional liberar. Se for urgente, o app mostra o botão para ligar para o **SAMU 192**.
 7. **Revisão**: confira as respostas, aceite o termo de responsabilidade e toque em **Gerar meu plano**.

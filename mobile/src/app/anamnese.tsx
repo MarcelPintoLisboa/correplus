@@ -14,8 +14,6 @@ import {
   INTENSIDADES_TREINO,
   LOCAIS_TREINO,
   ROTULO_LOCAL,
-  ROTULO_UNIDADE,
-  UNIDADES_TREINO,
   LIMITES,
   METAS_PROVA,
   NIVEIS,
@@ -309,7 +307,6 @@ export default function AnamneseScreen() {
         <Options k="frequency" label="Quantos treinos cabem na sua semana?" values={FREQUENCIAS} />
         <Options k="sessionLimit" label="Quanto tempo você terá disponível por treino?" values={LIMITES} />
         <Options k="surface" label="Onde você costuma treinar?" hint="Sem pista não entram treinos de pista; na pista não entram subidas." values={LOCAIS_TREINO} rotulo={(v) => ROTULO_LOCAL[v] ?? v} />
-        <Options k="unit" label="Prefere treinar por tempo ou por distância?" hint="Por tempo, as corridas aparecem em minutos; por distância, em km." values={UNIDADES_TREINO} rotulo={(v) => ROTULO_UNIDADE[v] ?? v} />
         <Text style={{ color: colors.text, fontWeight: '800', marginTop: 18, marginBottom: 8 }}>{t('Como você quer que os treinos sejam?')}</Text>
         <Cards k="intensity" itens={INTENSIDADES_TREINO.map((x) => ({ valor: x.nome, titulo: x.nome, texto: x.descricao }))} />
       </>
