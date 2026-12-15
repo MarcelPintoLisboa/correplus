@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { BackHeader } from '@/components/Header';
+import { AvisoSugestao } from '@/components/AvisoSugestao';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
-import { Avatar, Card, Chip, EmptyState, Loading, Muted, Screen } from '@/components/ui';
+import { Card, Chip, EmptyState, Loading, Muted, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { api } from '@/lib/api';
-import { daysUntil, tipCategoryLabel } from '@/lib/format';
+import { daysUntil, sessionTypeMeta, tipCategoryLabel } from '@/lib/format';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius } from '@/theme';
 import { t, tn } from '@/i18n';
@@ -23,8 +24,9 @@ function TipsScreen() {
 
   return (
     <Screen refreshing={q.refreshing} onRefresh={q.refresh} bottomInset={false}>
-      <BackHeader title="Dicas dos treinadores" />
+      <BackHeader title="Dicas" />
       <RaceSwitcher />
+      <AvisoSugestao />
       {days != null && days > 0 ? (
         <View style={{ backgroundColor: alpha(accent, 0.12), borderRadius: radius.md, padding: 12, marginBottom: 12 }}>
           <Text style={{ color: colors.text }}>
@@ -46,18 +48,12 @@ function TipsScreen() {
           <Card key={tip.id} delay={i * 60} style={{ padding: 0, overflow: 'hidden' }}>
             {tip.image_url ? <Image source={tip.image_url} style={{ width: '100%', height: 160 }} contentFit="cover" /> : null}
             <View style={{ padding: 16 }}>
-              <Text style={[font.tiny, { color: c.color, fontSize: 9 }]}>{c.emoji} {c.label}</Text>
+              <Text style={[font.tiny, { color: c.color, fontSize: 9 }]}>
+                {c.emoji} {c.label}
+                {tip.treino && sessionTypeMeta[tip.treino] ? ` · ${t('Para: {treino}', { treino: sessionTypeMeta[tip.treino].label })}` : ''}
+              </Text>
               <Text style={[font.h2, { color: colors.text, marginTop: 4 }]}>{tip.title}</Text>
               <Muted style={{ marginTop: 6, lineHeight: 18 }}>{tip.body}</Muted>
-              {tip.author_name ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
-                  <Avatar name={tip.author_name} size={32} />
-                  <View>
-                    <Text style={{ color: colors.text, fontWeight: '700' }}>{tip.author_name}</Text>
-                    {tip.author_role ? <Muted style={{ fontSize: 10 }}>{tip.author_role}</Muted> : null}
-                  </View>
-                </View>
-              ) : null}
             </View>
           </Card>
         );

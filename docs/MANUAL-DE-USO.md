@@ -59,7 +59,7 @@ De cima para baixo, o Início mostra:
 - o **Treino de hoje** (ou o próximo);
 - o botão da **Corrida livre**;
 - o **progresso do plano**, com **Ver meu plano** e **Refazer anamnese**;
-- as **atualizações da corrida**, as dicas dos treinadores e os parceiros da prova.
+- as **atualizações da corrida**, as dicas e os parceiros da prova. As dicas são sugestões gerais de alimentação, hidratação e treino: não substituem um médico, um nutricionista ou outro profissional.
 
 No alto, à direita, fica o ícone **? Ajuda** (veja o item 12) e a sua foto, que abre o **Perfil**.
 
@@ -191,6 +191,7 @@ A mensagem de boas-vindas pronta leva o nome da pessoa, a corrida, a distância,
 
 - **Informações para os corredores** (Admin → corrida): avisos que aparecem no topo do Início de todos da corrida. Escreva o título e a mensagem; se quiser, acrescente uma imagem e um botão com link. Marque **Importante** para o destaque em amarelo e escolha até quando o aviso aparece.
 - **Publicações, dicas e patrocinadores**: aparecem nas atualizações da corrida, no Início e na aba **Corrida**.
+- **Dicas**: toda corrida nova já começa com dicas de alimentação e hidratação para o treino leve, o longão, os tiros, o treino de ritmo e a prova, com imagem. Para escolher quais ficam, abra a corrida, toque em **Dicas** e depois em **Biblioteca de dicas**: use **Tirar da corrida**, **Pôr na corrida** ou **Adicionar todas que faltam**. Corridas criadas antes da biblioteca começam sem essas dicas: toque em **Adicionar todas que faltam**. As dicas valem para todos os corredores da corrida. Escreva sempre como sugestão e não coloque nome de treinador, médico ou nutricionista: o app mostra um aviso de que as dicas não são orientação profissional.
 - **Mural**: você também pode postar e comentar.
 
 ### 5. Acompanhar a saúde e os planos

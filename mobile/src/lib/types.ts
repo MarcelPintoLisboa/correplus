@@ -176,6 +176,10 @@ export interface Tip {
   author_role: string | null;
   image_url: string | null;
   days_before_race: number | null;
+  /** tipo de treino a que a dica se refere (leve, longão, tiros…); só informativo, não liga ao plano do corredor */
+  treino?: string | null;
+  /** veio da biblioteca de dicas */
+  biblioteca_id?: string | null;
 }
 
 export interface Sponsor {

@@ -225,10 +225,10 @@ export default function HomeScreen() {
         <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
       </Pressable>
 
-      {/* Dicas dos treinadores */}
+      {/* Dicas (sugestões) */}
       {content.data?.tips.length ? (
         <>
-          <SectionHeader title="Dicas dos treinadores" action="Ver todas" onAction={() => router.push('/tips')} />
+          <SectionHeader title="Dicas" action="Ver todas" onAction={() => router.push('/tips')} />
           <FlatList
             horizontal
             data={content.data.tips}
@@ -243,7 +243,7 @@ export default function HomeScreen() {
                   <LinearGradient colors={[alpha(cat.color, 0.35), 'rgba(0,0,0,0.9)']} style={{ flex: 1, padding: 14, justifyContent: 'flex-end' }}>
                     <Text style={[font.tiny, { color: cat.color, fontSize: 9 }]}>{cat.emoji} {cat.label}</Text>
                     <Text style={[font.h3, { color: '#fff' }]} numberOfLines={2}>{item.title}</Text>
-                    {item.author_name ? <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, marginTop: 2 }}>{item.author_name}</Text> : null}
+                    <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, marginTop: 2 }}>{t('Sugestão')}</Text>
                   </LinearGradient>
                 </Pressable>
               );

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,6 +24,8 @@ export default function CrudScreen() {
   const [values, setValues] = useState<FormValues>({});
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** voltou de outra tela (ex.: biblioteca de dicas): recarrega a lista */
+  const jaFocou = useRef(false);
 
   const q = useAsync(async () => {
     let query = supabase.from(cfg.table).select('*').eq(cfg.parentKey, parentId);
@@ -36,6 +38,16 @@ export default function CrudScreen() {
     ]);
     return { rows, options, defaults: defaults as Row };
   }, [resource, parentId]);
+  const recarregar = useRef(q.reload);
+  useEffect(() => {
+    recarregar.current = q.reload;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      if (jaFocou.current) recarregar.current();
+      jaFocou.current = true;
+    }, []),
+  );
 
   if (!cfg) return <EmptyState title="Recurso não encontrado" />;
   if (q.loading || !q.data) return <Loading />;
@@ -91,6 +103,16 @@ export default function CrudScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen refreshing={q.refreshing} onRefresh={q.refresh} bottomInset={false}>
         <BackHeader title={cfg.title} right={<IconButton icon="add" bg={colors.primary} onPress={() => openForm(null)} />} />
+        {cfg.topAction ? (
+          <Card onPress={() => router.push(cfg.topAction!.href(parentId) as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: alpha(colors.primary, 0.5), borderWidth: 1 }}>
+            <Ionicons name={cfg.topAction.icon} size={22} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={[font.h3, { color: colors.text }]}>{t(cfg.topAction.label)}</Text>
+              {cfg.topAction.help ? <Muted style={{ fontSize: 10 }}>{t(cfg.topAction.help)}</Muted> : null}
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
+          </Card>
+        ) : null}
         {!q.data.rows.length ? <EmptyState icon={cfg.icon} title="Nada cadastrado ainda" action="Adicionar" onAction={() => openForm(null)} /> : null}
         {q.data.rows.map((row, i) => {
           const d = cfg.display(row);

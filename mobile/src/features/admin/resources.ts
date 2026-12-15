@@ -22,6 +22,8 @@ export interface Resource {
   loadDefaults?: (parentId: string) => Promise<Row>;
   display: (r: Row) => { title: string; subtitle?: string; image?: string | null; badge?: string };
   rowAction?: { label: string; icon: IconName; href: (r: Row) => string };
+  /** botão no topo da lista (ex.: biblioteca de dicas) */
+  topAction?: { label: string; help?: string; icon: IconName; href: (parentId: string) => string };
   showInMenu?: boolean;
 }
 
@@ -147,20 +149,20 @@ export const resources: Record<string, Resource> = {
     table: 'corre_tips',
     title: 'Dicas',
     icon: 'bulb',
-    description: 'Treinadores, alimentação, hidratação',
+    description: 'Sugestões de alimentação, hidratação e treino',
     parentKey: 'event_id',
     order: [{ column: 'created_at', ascending: false }],
     fields: [
       { key: 'category', label: 'Categoria', type: 'select', required: true, default: 'training', options: Object.entries(tipCategoryLabel).map(([value, v]) => ({ value, label: `${v.emoji} ${v.label}` })) },
       { key: 'title', label: 'Título', type: 'text', required: true },
       { key: 'body', label: 'Conteúdo', type: 'multiline', required: true },
-      { key: 'author_name', label: 'Autor', type: 'text' },
-      { key: 'author_role', label: 'Cargo do autor', type: 'text', placeholder: 'Nutricionista esportiva' },
+      { key: 'treino', label: 'Para qual treino', type: 'select', help: 'Só informa ao corredor. Vazio = qualquer treino', options: Object.entries(sessionTypeMeta).filter(([k]) => !['rest', 'strength'].includes(k)).map(([value, v]) => ({ value, label: v.label })) },
       { key: 'image_url', label: 'Imagem', type: 'image', aspect: [16, 9] },
       { key: 'days_before_race', label: 'Liberar X dias antes da prova', type: 'number', help: 'Vazio = sempre visível' },
       { key: 'published', label: 'Publicada', type: 'bool', default: true },
     ],
-    display: (r) => ({ title: r.title, subtitle: `${tipCategoryLabel[r.category]?.label}${r.days_before_race ? ` · ${t('libera D-{n}', { n: r.days_before_race })}` : ''}`, image: r.image_url }),
+    topAction: { label: 'Biblioteca de dicas', help: 'Dicas prontas de alimentação e hidratação: ponha ou tire da corrida', icon: 'library', href: (id) => `/admin/dicas-biblioteca?eventId=${id}` },
+    display: (r) => ({ title: r.title, subtitle: `${tipCategoryLabel[r.category]?.label}${r.treino && sessionTypeMeta[r.treino] ? ` · ${sessionTypeMeta[r.treino].label}` : ''}${r.days_before_race ? ` · ${t('libera D-{n}', { n: r.days_before_race })}` : ''}`, image: r.image_url }),
   },
 
   plans: {

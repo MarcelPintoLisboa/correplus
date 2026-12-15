@@ -89,7 +89,7 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
   - treino de hoje ou o próximo;
   - contagem até a prova;
   - totais de treinos e km;
-  - dicas dos treinadores;
+  - dicas (sugestões, sem autor);
   - parceiros da prova;
   - atualizações da corrida.
 - **Treino** (`app/(tabs)/training.tsx`):
@@ -201,7 +201,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 - **Corrida** (`app/(tabs)/event.tsx`): informações, percurso e mural da prova.
 - **Outras telas:**
   - **Atualizações** (`app/updates.tsx`): o que mudou na corrida;
-  - **Dicas** (`app/tips.tsx`);
+  - **Dicas** (`app/tips.tsx`): com o aviso de que são sugestões gerais, não orientação médica ou profissional (`components/AvisoSugestao.tsx`); sem nome nem cargo de autor; cada dica mostra a categoria e, se tiver, **Para: <treino>** (só informativo). Admin → corrida → **Dicas** (`app/admin/crud/[resource].tsx`, recurso `tips`) tem no topo **Biblioteca de dicas** (`app/admin/dicas-biblioteca.tsx`): as dicas de `corre_dicas_biblioteca` com **Na corrida** / **Fora da corrida**, **Tirar da corrida** (apaga a cópia em `corre_tips`), **Pôr na corrida** e **Adicionar todas que faltam** (`corre_dicas_da_biblioteca`). Corrida nova recebe as dicas ativas pelo gatilho `trg_corre_zz_dicas_corrida_nova` (migração 0057);
   - **Patrocinadores** (`app/sponsors.tsx`): ofertas, cupons e materiais.
 - **Perfil** (`app/profile.tsx`): dados, foto, @ do Instagram (que vai nas artes), senha, biometria, tema e idioma.
   - **Foto**: tocar na foto (selo de câmera) ou em **Colocar foto** / **Trocar foto** → câmera ou galeria → recorte quadrado → envia para `corre_media/<usuário>/avatars/` e grava em `corre_usuarios.avatar_url`. **Remover foto** apaga o link. O `Avatar` (`components/ui.tsx`) mostra as iniciais quando a imagem não carrega.
