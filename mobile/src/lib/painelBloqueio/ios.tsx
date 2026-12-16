@@ -7,7 +7,7 @@
  * de fora, hook ou `t()`. Por isso as cores estão escritas aqui dentro (as do tema escuro do app).
  */
 import { Button, HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { activityBackgroundTint, buttonStyle, controlSize, font, foregroundStyle, lineLimit, monospacedDigit, padding, tint } from '@expo/ui/swift-ui/modifiers';
+import { activityBackgroundTint, buttonStyle, controlSize, font, foregroundStyle, labelStyle, lineLimit, monospacedDigit, padding, tint } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity } from 'expo-widgets';
 
 import type { PainelCorrida } from './tipos';
@@ -27,8 +27,11 @@ export const CorridaAoVivo = createLiveActivity<PainelCorrida>('CorridaAoVivo', 
     </VStack>
   );
 
+  // com três botões (treino do plano rodando), só os ícones: em iPhone estreito ou em inglês o texto cortaria.
+  // O texto continua como rótulo de acessibilidade (VoiceOver).
+  const tres = p.temEtapas && !p.pausado;
   const botoes = (
-    <HStack spacing={6}>
+    <HStack spacing={6} modifiers={tres ? [labelStyle('iconOnly')] : []}>
       {p.pausado ? (
         <Button target="continuar" label={p.r.continuar} systemImage="play.fill" modifiers={[buttonStyle('borderedProminent'), controlSize('small'), tint(verde)]} />
       ) : (
