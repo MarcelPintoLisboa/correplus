@@ -20,7 +20,7 @@
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationPriority, AndroidNotificationVisibility } from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { t } from '@/i18n';
 import { fecharPainel, mostrarPainel, ouvirPainel, type PainelCorrida } from '@/lib/painelBloqueio';
@@ -46,6 +46,8 @@ let preparo: Promise<boolean> | null = null;
 let geracao = 0;
 /** quando a notificação simples foi postada pela última vez (ms) */
 let simplesEm = 0;
+/** a última notificação simples foi postada com o app aberto (no iPhone ela vai direto para a Central, não para a tela bloqueada) */
+let postadaAberto = false;
 
 /** último toque despachado: o mesmo toque pode chegar pelos dois caminhos (Android em segundo plano) */
 let ultimoToque = { acao: '', em: 0 };
@@ -165,9 +167,17 @@ export async function mostrarControleBloqueio(info: { titulo: string; texto: str
     }
   }
   if (!permitido) return;
+  // iPhone: a notificação postada com o app aberto vai para a Central de Notificações, e a atualização com o
+  // mesmo id fica lá; ao bloquear, posta de novo na hora (sem esperar os 15 s) para aparecer na tela bloqueada
+  const aberto = AppState.currentState === 'active';
+  const bloqueou = Platform.OS === 'ios' && postadaAberto && !aberto;
   // sem o painel, a notificação simples acompanha a corrida a cada 15 s (não a cada 5 s)
-  if (info.periodica && Date.now() - simplesEm < 15000) return;
+  if (info.periodica && !bloqueou && Date.now() - simplesEm < 15000) return;
   simplesEm = Date.now();
+  postadaAberto = aberto;
+  // iPhone: tira a anterior e entrega uma nova (atualizar a mesma deixaria o aviso escondido na Central)
+  if (Platform.OS === 'ios') await Notifications.dismissNotificationAsync(ID).catch(() => {});
+  if (minha !== geracao) return;
   Notifications.dismissNotificationAsync(ID_FIM).catch(() => {});
   await Notifications.scheduleNotificationAsync({
     identifier: ID,
