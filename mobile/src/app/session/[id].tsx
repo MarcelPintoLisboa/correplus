@@ -29,7 +29,7 @@ export default function SessionScreen() {
     return (
       <Screen bottomInset={false}>
         <IconButton icon="chevron-back" onPress={() => router.back()} />
-        <EmptyState icon="barbell" title="Treino não encontrado" message="O plano pode ter sido alterado pela organização. Puxe a tela do plano para atualizar." />
+        <EmptyState icon="walk" title="Treino não encontrado" message="O plano pode ter sido alterado pela organização. Puxe a tela do plano para atualizar." />
       </Screen>
     );
   }
@@ -60,7 +60,7 @@ export default function SessionScreen() {
     { icon: 'flame', label: 'Aquecimento', onPress: () => setShowWarmup(!showWarmup), on: showWarmup },
     { icon: 'add-circle', label: 'Registrar', onPress: () => logWorkout() },
     { icon: 'bulb', label: 'Dicas', onPress: () => router.push('/tips') },
-    { icon: 'calendar', label: 'Plano', onPress: () => router.push('/training') },
+    { icon: 'walk', label: 'Plano', onPress: () => router.push('/training') },
   ];
 
   function logWorkout() {

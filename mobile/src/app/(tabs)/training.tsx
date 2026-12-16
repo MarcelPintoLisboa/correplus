@@ -34,7 +34,7 @@ function TrainingScreen() {
       <Screen>
         <Title>Treino</Title>
         <ClosedRaces />
-        <EmptyState icon="barbell" title="Sem corrida ainda" message="Escolha a corrida que você vai correr para receber o seu plano de treino." action="Escolher corrida" onAction={() => router.push('/corridas')} />
+        <EmptyState icon="walk" title="Sem corrida ainda" message="Escolha a corrida que você vai correr para receber o seu plano de treino." action="Escolher corrida" onAction={() => router.push('/corridas')} />
       </Screen>
     );
   }

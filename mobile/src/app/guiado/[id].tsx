@@ -488,7 +488,7 @@ function TreinoGuiado() {
     return (
       <Screen bottomInset={false}>
         <IconButton icon="chevron-back" onPress={() => router.back()} />
-        <EmptyState icon="volume-high" title="Treino não encontrado" message="Abra o treino pelo plano para começar com voz." />
+        <EmptyState icon="walk" title="Treino não encontrado" message="Abra o treino pelo plano para começar com voz." />
       </Screen>
     );
   }

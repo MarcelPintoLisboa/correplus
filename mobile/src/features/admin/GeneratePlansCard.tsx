@@ -60,7 +60,7 @@ export function GeneratePlansCard({ eventId, color, eventDate }: { eventId: stri
       <LinearGradient colors={[alpha(color, 0.35), alpha(colors.secondary, 0.25)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.lg, padding: 16, marginTop: 12, borderWidth: 1, borderColor: alpha(color, 0.5) }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: alpha(color, 0.3), alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="barbell" size={22} color={colors.text} />
+            <Ionicons name="walk" size={22} color={colors.text} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[font.h3, { color: colors.text }]}>{t('Treinos preparatórios')}</Text>

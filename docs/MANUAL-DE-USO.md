@@ -65,7 +65,9 @@ De cima para baixo, o Início mostra:
 - o **progresso do plano**, com **Ver meu plano** e **Refazer anamnese**;
 - as **atualizações da corrida**, as dicas e os parceiros da prova. As dicas são sugestões gerais de alimentação, hidratação e treino: não substituem um médico, um nutricionista ou outro profissional.
 
-No alto, à direita, fica o ícone **? Ajuda** (veja o item 12) e a sua foto, que abre o **Perfil**.
+No alto fica a marca **Corre+**, logo acima do "Olá" com o seu nome. À direita, ficam o ícone **? Ajuda** (veja o item 12) e a sua foto, que abre o **Perfil**.
+
+O ícone de uma pessoa em movimento quer dizer **corrida ou treino** em todo o app: na aba **Treino** da barra de baixo, na **Corrida livre**, no histórico das corridas, no plano de treino e nas atualizações. O ícone de halter aparece só nos exercícios de **fortalecimento**.
 
 ### 5. Correr
 

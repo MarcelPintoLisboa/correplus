@@ -18,7 +18,7 @@ interface Item {
   total: number;
 }
 
-const ICONE: Record<Item['grupo'], IconName> = { Cadastro: 'flag', Acesso: 'people', Planos: 'barbell', Saúde: 'medkit' };
+const ICONE: Record<Item['grupo'], IconName> = { Cadastro: 'flag', Acesso: 'people', Planos: 'walk', Saúde: 'medkit' };
 
 /**
  * Verificação da corrida (Admin → corrida): o banco confere cadastro, acesso dos corredores,

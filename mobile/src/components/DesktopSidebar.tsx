@@ -18,7 +18,7 @@ type Item = { href: string; label: string; icon: IconName; iconActive: IconName;
 // mesmas abas do celular, na mesma ordem
 const MAIN: Item[] = [
   { href: '/', label: 'Início', icon: 'home-outline', iconActive: 'home', match: (p) => p === '/' || p === '/index' },
-  { href: '/training', label: 'Treino', icon: 'barbell-outline', iconActive: 'barbell', exigeAnamnese: true, match: (p) => p.startsWith('/training') || p.startsWith('/session') || p.startsWith('/workout') },
+  { href: '/training', label: 'Treino', icon: 'walk-outline', iconActive: 'walk', exigeAnamnese: true, match: (p) => p.startsWith('/training') || p.startsWith('/session') || p.startsWith('/workout') },
   { href: '/results', label: 'Evolução', icon: 'stats-chart-outline', iconActive: 'stats-chart', match: (p) => p.startsWith('/results') },
   { href: '/community', label: 'Mural', icon: 'people-outline', iconActive: 'people', match: (p) => p.startsWith('/community') },
   { href: '/event', label: 'Corrida', icon: 'flag-outline', iconActive: 'flag', match: (p) => p.startsWith('/event') },

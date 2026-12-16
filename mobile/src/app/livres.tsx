@@ -58,7 +58,7 @@ function LivresScreen() {
     return (
       <Screen>
         <BackHeader title="Corridas livres" />
-        <EmptyState icon="navigate" title="Nenhuma corrida livre ainda" message="Corra com GPS e voz: cada corrida fica guardada aqui com o horário, os km e o pace." action="Começar corrida livre" onAction={() => router.push('/guiado/livre')} />
+        <EmptyState icon="walk" title="Nenhuma corrida livre ainda" message="Corra com GPS e voz: cada corrida fica guardada aqui com o horário, os km e o pace." action="Começar corrida livre" onAction={() => router.push('/guiado/livre')} />
       </Screen>
     );
   }
@@ -104,7 +104,7 @@ function LinhaCorrida({ w, accent, rapida, longa, onApagar }: { w: Workout; acce
     <Card onPress={() => router.push(`/workout/${w.id}`)} style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: alpha(accent, 0.15), alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={w.source === 'gps' ? 'navigate' : 'walk'} size={22} color={accent} />
+          <Ionicons name="walk" size={22} color={accent} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[font.h3, { color: colors.text }]}>{formatDate(w.performed_at, true)}</Text>

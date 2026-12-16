@@ -130,6 +130,7 @@ Toda vez que o app é aberto, ele agenda no celular três lembretes (notificaç�
 ### 4. Início
 
 De cima para baixo:
+- **Cabeçalho**: a marca **Corre+** em cima do "Olá, nome", com o **? Ajuda** e a foto (abre o Perfil) à direita. No tema claro a marca vai num fundo escuro, para continuar legível. O ícone de corredor (`walk`) é o mesmo em tudo o que é corrida, treino ou plano: aba **Treino**, **Corrida livre**, histórico das corridas livres, plano de treino, atualizações e telas do Admin; o halter fica só para **Força/Fortalecimento**.
 - **Informações da corrida**: os avisos gerais que o organizador mandou (passo 10) aparecem em destaque no topo, para todos os corredores associados àquela corrida. Os **importantes** vêm em amarelo e primeiro. Cada aviso tem título, mensagem (texto longo abre em **Ver mais**), imagem e botão de link opcionais, e some sozinho na data **Mostrar até**. Quem está em mais de uma corrida vê o nome da corrida em cada aviso.
 - **Acumulado de km no app**: tudo o que o corredor já correu com o Corre+, com treinos, tempo e pace médio. Filtros de período (7 dias, Mês, Ano, Tudo) e de tipo (Todos, Corridas livres, Treinos do plano).
 - A corrida (capa, contagem regressiva) e o **Próximo treino** (o primeiro não feito da semana, na ordem; sem dia fixo).

@@ -24,10 +24,13 @@ import { daysUntil, formatDate, formatKm, formatTime, tipCategoryLabel } from '@
 import { planProgress, proximoTreino } from '@/lib/plan';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
-import { alpha, brand, colors, font, onColor, radius } from '@/theme';
+import { alpha, brand, colors, font, onColor, radius, useThemeMode } from '@/theme';
 import { t, tn } from '@/i18n';
 
+const LOGO_WORDMARK = require('@/assets/images/logo-wordmark.png');
+
 export default function HomeScreen() {
+  const themeMode = useThemeMode();
   const { profile, isAdmin } = useAuth();
   const { event, active, registrations, accent, accent2, loading, anamnesePendente, reload } = useActiveEvent();
   const training = useTraining();
@@ -46,6 +49,10 @@ export default function HomeScreen() {
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 18 }}>
       <View style={{ flex: 1 }}>
+        {/* marca Corre+ acima do nome; no tema claro vai num fundo escuro (a logo é clara) */}
+        <View style={[{ alignSelf: 'flex-start', marginBottom: 8 }, themeMode === 'light' ? { backgroundColor: brand.deep, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4 } : null]}>
+          <Image source={LOGO_WORDMARK} style={{ width: 117, height: 30 }} contentFit="contain" accessibilityLabel="Corre+" />
+        </View>
         <Muted>Olá,</Muted>
         <Text style={[font.h1, { color: colors.text }]} numberOfLines={1}>{firstName} 👋</Text>
       </View>
@@ -207,7 +214,7 @@ export default function HomeScreen() {
             <Stat label="Distância" value={formatKm(totalKm)} unit="km" color={accent} />
           </View>
           <Pressable onPress={() => router.push('/training')} style={{ backgroundColor: alpha(accent, 0.15), borderRadius: radius.pill, paddingVertical: 10, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-            <Ionicons name="calendar" size={18} color={accent} />
+            <Ionicons name="walk" size={18} color={accent} />
             <Text style={{ color: accent, fontWeight: '800' }}>{t('Ver meu plano')}</Text>
           </Pressable>
         </View>
@@ -342,7 +349,7 @@ function BotaoCorridaLivre({ accent, accent2 }: { accent: string; accent2: strin
           <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 13 }}>{t('Corrida livre')}</Text>
           <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 11, marginTop: 2 }}>{t('Com GPS e voz. No fim, você vê o seu resultado.')}</Text>
         </View>
-        <Ionicons name="navigate" size={22} color={onColor(accent)} />
+        <Ionicons name="walk" size={22} color={onColor(accent)} />
       </LinearGradient>
     </Pressable>
     {/* histórico das corridas livres: horário, km e pace de cada uma */}

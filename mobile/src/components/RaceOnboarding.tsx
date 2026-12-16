@@ -10,7 +10,7 @@ import { FadeIn, Muted, SectionHeader, type IconName } from './ui';
 import { t } from '@/i18n';
 
 const BENEFITS: { icon: IconName; color: string; title: string; text: string }[] = themed(() => [
-  { icon: 'barbell', color: colors.primary, title: 'Treino até o dia da prova', text: 'Plano dos treinadores para a sua distância e nível' },
+  { icon: 'walk', color: colors.primary, title: 'Treino até o dia da prova', text: 'Plano dos treinadores para a sua distância e nível' },
   { icon: 'nutrition', color: colors.success, title: 'Dicas e alimentação', text: 'O que comer e como se preparar semana a semana' },
   { icon: 'logo-instagram', color: '#E1306C', title: 'Post pronto para o Instagram', text: 'Foto, distância, tempo, pace e gráfico da sua evolução' },
   { icon: 'chatbubbles', color: colors.secondary, title: 'Stories da corrida', text: 'Fotos e comentários com quem vai correr com você' },

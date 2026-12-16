@@ -30,7 +30,7 @@ const META: Record<Atualizacao['tipo'], { label: string; icon: IconName; color: 
   patrocinador: { label: 'Patrocinador', icon: 'diamond', color: colors.lime, href: '/sponsors' },
   distancia: { label: 'Distância', icon: 'trail-sign', color: colors.primary, href: '/event' },
   dica: { label: 'Dica', icon: 'bulb', color: colors.success, href: '/tips' },
-  plano: { label: 'Plano de treino', icon: 'barbell', color: colors.secondary, href: '/training' },
+  plano: { label: 'Plano de treino', icon: 'walk', color: colors.secondary, href: '/training' },
   corrida: { label: 'Corrida', icon: 'flag', color: colors.primary, href: '/event' },
 }));
 

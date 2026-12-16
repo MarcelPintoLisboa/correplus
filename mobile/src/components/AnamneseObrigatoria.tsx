@@ -12,7 +12,7 @@ import { Screen, type IconName } from './ui';
 
 /** o que a anamnese libera (mostrado no destaque do Início): só o plano depende dela */
 const LIBERA: { icon: IconName; text: string }[] = [
-  { icon: 'barbell', text: 'Seu plano de treino até o dia da prova' },
+  { icon: 'walk', text: 'Seu plano de treino até o dia da prova' },
   { icon: 'volume-high', text: 'Treinos guiados por voz, etapa por etapa' },
   { icon: 'speedometer', text: 'Ritmos de treino calculados para você' },
 ];

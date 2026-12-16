@@ -39,7 +39,7 @@ export function ComecarCorrida({ scheduled, accent, accent2 }: { scheduled: Sche
         accessibilityRole="button"
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, borderWidth: 1.5, borderColor: alpha(accent, 0.55), backgroundColor: alpha(accent, 0.08), opacity: pressed ? 0.8 : 1 })}>
         <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: alpha(accent, 0.18), alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="navigate" size={20} color={accent} />
+          <Ionicons name="walk" size={20} color={accent} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: colors.text, fontWeight: '900', fontSize: 12 }}>{t('Começar corrida livre')}</Text>
