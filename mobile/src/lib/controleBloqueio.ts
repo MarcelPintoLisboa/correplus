@@ -146,7 +146,7 @@ function conteudo(titulo: string, texto: string, extra: Partial<Notifications.No
  * mostra ou atualiza a notificação da corrida (mesmo id: substitui a anterior).
  * etapas: treino com etapas (botão Próxima etapa); sem etapas, o botão do meio é Ouvir status.
  */
-/** periodica: atualização só do tempo e da distância (no iPhone a notificação simples não é repostada: acenderia a tela) */
+/** periodica: atualização só do tempo e da distância (no iPhone entra como "passive", que não acende a tela) */
 export async function mostrarControleBloqueio(info: { titulo: string; texto: string; pausado: boolean; etapas: boolean; painel?: PainelCorrida; periodica?: boolean }) {
   const minha = geracao;
   const permitido = await prepararControleBloqueio();
@@ -164,14 +164,20 @@ export async function mostrarControleBloqueio(info: { titulo: string; texto: str
       return;
     }
   }
-  if (!permitido || (info.periodica && Platform.OS === 'ios')) return;
-  // sem o painel, a notificação simples do Android acompanha a corrida a cada 30 s (não a cada 5 s)
-  if (info.periodica && Date.now() - simplesEm < 30000) return;
+  if (!permitido) return;
+  // sem o painel, a notificação simples acompanha a corrida a cada 15 s (não a cada 5 s)
+  if (info.periodica && Date.now() - simplesEm < 15000) return;
   simplesEm = Date.now();
   Notifications.dismissNotificationAsync(ID_FIM).catch(() => {});
   await Notifications.scheduleNotificationAsync({
     identifier: ID,
-    content: conteudo(info.titulo, info.texto, { categoryIdentifier: info.pausado ? CAT_PAUSADO : info.etapas ? CAT_RODANDO : CAT_LIVRE, sticky: true, autoDismiss: false }),
+    content: conteudo(info.titulo, info.texto, {
+      categoryIdentifier: info.pausado ? CAT_PAUSADO : info.etapas ? CAT_RODANDO : CAT_LIVRE,
+      sticky: true,
+      autoDismiss: false,
+      // iPhone: a atualização só do tempo e da distância entra calada ("passive" não acende a tela)
+      ...(info.periodica ? { interruptionLevel: 'passive' as const } : {}),
+    }),
     trigger: Platform.OS === 'android' ? { channelId: CANAL } : null,
   }).catch(() => {});
 }

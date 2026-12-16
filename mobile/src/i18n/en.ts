@@ -2076,6 +2076,8 @@ export const en: Record<string, string> = {
   '{n} · pausada': '{n} · paused',
   '{n} · em andamento': '{n} · in progress',
   'Toque em Continuar para voltar.': 'Tap Continue to resume.',
+  'Pace {a} · médio {m} /km': 'Pace {a} · average {m} /km',
+  '{a} · média {m}': '{a} · average {m}',
   'Ouvir status': 'Hear status',
   Pausado: 'Paused',
   'Em treino': 'Running',

@@ -223,9 +223,6 @@ function TreinoGuiado() {
     const e = decorrido();
     avisoBloqueioEm.current = e;
     const medindo = g.modo && !g.simulado && g.metros > 50;
-    const linha1 = [relogio(Math.round(e)), medindo ? `${formatKm(g.metros / 1000, 2)} km` : '', medindo && g.metros >= 200 ? `${formatPace(e / (g.metros / 1000))}/km` : '']
-      .filter(Boolean)
-      .join(' · ');
     const et = etapaAgora();
     const linha2 = et
       ? t('Etapa {n} de {total}: {nome} · faltam {r}', { n: et.n, total: et.total, nome: et.nome, r: et.resta }) + (et.pace ? ' · ' + t('Ritmo {p}/km', { p: et.pace }) : '')
@@ -257,9 +254,18 @@ function TreinoGuiado() {
         encerrar: t('Encerrar'),
       },
     };
+    // aviso simples (sem o painel, ex.: iPhone instalado pelo Sideloadly com Apple ID gratuito): os mesmos dados, em linhas
+    // sem GPS medindo, só o tempo (as outras linhas seriam só traços)
+    const texto = [
+      medindo ? `${painel.km} km · ${painel.tempo}` : painel.tempo,
+      medindo ? t('Pace {a} · médio {m} /km', { a: painel.paceAtual, m: painel.paceMedio }) : '',
+      medindo ? t('{a} · média {m}', { a: painel.velAtual, m: painel.velMedia }) : '',
+      linha2,
+      pausado ? t('Toque em Continuar para voltar.') : '',
+    ];
     mostrarControleBloqueio({
-      titulo: pausado ? t('{n} · pausada', { n: nome }) : t('{n} · em andamento', { n: nome }),
-      texto: [linha1, linha2, pausado ? t('Toque em Continuar para voltar.') : ''].filter(Boolean).join('\n'),
+      titulo: pausado ? t('{n} · pausada', { n: 'Corre+ · ' + nome }) : t('{n} · em andamento', { n: 'Corre+ · ' + nome }),
+      texto: texto.filter(Boolean).join('\n'),
       pausado,
       etapas: !livre,
       painel,
