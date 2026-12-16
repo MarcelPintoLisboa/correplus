@@ -37,7 +37,7 @@ export const CorridaAoVivo = createLiveActivity<PainelCorrida>('CorridaAoVivo', 
       ) : (
         <Button target="pausar" label={p.r.pausar} systemImage="pause.fill" modifiers={[buttonStyle('bordered'), controlSize('small'), tint(lima)]} />
       )}
-      {p.temEtapas && !p.pausado ? (
+      {tres ? (
         <Button target="proxima" label={p.r.proxima} systemImage="forward.end.fill" modifiers={[buttonStyle('bordered'), controlSize('small'), tint(texto)]} />
       ) : null}
       <Button target="encerrar" label={p.r.encerrar} systemImage="stop.fill" modifiers={[buttonStyle('bordered'), controlSize('small'), tint('#FF5252')]} />
