@@ -513,10 +513,11 @@ jobs:
   ios_nova_tentativa:
     name: iOS (IPA) - nova tentativa
     needs: [versao, ios]
-    # always(), não !cancelled(): quando o GitHub não entrega o Mac ("job was not acquired"), o job do iOS sai
-    # como cancelado e o !cancelled() pulava justamente a nova tentativa. No dev continua !cancelled():
-    # lá um push novo cancela o build anterior, e a nova tentativa dele não deve ocupar um Mac
-    if: ${{ always() && (github.ref_name == 'main' || !cancelled()) && needs.versao.result == 'success' && needs.versao.outputs.ios == 'true' && (needs.ios.result == 'cancelled' || needs.ios.result == 'failure') }}
+    # always(): quando o GitHub não entrega o Mac ("job was not acquired"), o job do iOS sai cancelado e a
+    # nova tentativa precisa rodar mesmo assim. Na v1.0.86 a regra anterior (com !cancelled() para o dev) pulou
+    # a nova tentativa no main; agora o main tenta sempre que o iOS não deu certo, e o dev só quando falhou
+    # (no dev um push novo cancela o build anterior, e a nova tentativa dele não deve ocupar um Mac)
+    if: ${{ always() && needs.versao.result == 'success' && needs.versao.outputs.ios == 'true' && needs.ios.result != 'success' && needs.ios.result != 'skipped' && (github.ref_name == 'main' || needs.ios.result == 'failure') }}
     runs-on: macos-26-intel
     timeout-minutes: 60
     env:
