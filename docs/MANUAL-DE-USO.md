@@ -76,7 +76,7 @@ Você pode correr de dois jeitos:
 
 Quando a tela da corrida abre:
 
-1. O GPS liga sozinho e o app espera o sinal ficar bom (**10 m ou menos**). Fique num lugar aberto.
+1. O GPS liga sozinho e o app espera o sinal ficar bom (**10 m ou menos**). Fique num lugar aberto. Na primeira vez, o celular pergunta se o Corre+ pode usar a sua localização: escolha **Permitir durante o uso do app** (ou **Ao usar o app**, no iPhone). Isso basta: o GPS continua medindo com a tela bloqueada e com o app em segundo plano.
 2. Quando o sinal fica bom, a corrida **começa sozinha** e a voz avisa "GPS pronto!". Se tiver pressa, toque em **Começar mesmo assim**.
 3. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular.
 4. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
@@ -255,6 +255,8 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 ---
 
 ## Dúvidas comuns
+
+**Preciso permitir a localização "o tempo todo"?** Não. **Permitir durante o uso do app** (no iPhone, **Ao usar o app**) basta: comece a corrida com o app aberto e pode bloquear a tela e guardar o celular no bolso. No Android aparece a notificação **Corre+ medindo seu treino** (se as notificações do Corre+ estiverem permitidas); no iPhone, um indicador azul no topo da tela. Se você negou a localização, ative de novo nos ajustes do celular, em Corre+ → Localização.
 
 **O GPS está demorando para começar.** Vá para um lugar aberto, longe de prédios altos e árvores fechadas, e espere alguns segundos. Se tiver pressa, toque em **Começar mesmo assim**.
 

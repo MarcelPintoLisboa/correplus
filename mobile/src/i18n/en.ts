@@ -1483,10 +1483,6 @@ export const en: Record<string, string> = {
   'As etapas por distância terminam quando você completar a distância. Funciona com o celular bloqueado no bolso.':
     'Distance steps end when you complete the distance. Works with your phone locked in your pocket.',
   'Mede os km e o pace do treino. Funciona com o celular bloqueado no bolso.': 'Measures the distance and pace of the workout. Works with your phone locked in your pocket.',
-  'Localização durante o treino': 'Location during the workout',
-  'O Corre+ coleta a sua localização para medir a distância e o ritmo do treino guiado, inclusive com o celular bloqueado ou o app em segundo plano. A localização só é usada enquanto o treino está em andamento e não é compartilhada. Na próxima tela, escolha "Permitir o tempo todo".':
-    'Corre+ collects your location to measure the distance and pace of the guided workout, even when your phone is locked or the app is in the background. Location is only used while the workout is in progress and is not shared. On the next screen, choose "Allow all the time".',
-  'Só com o app aberto': 'Only while the app is open',
   'GPS desligado': 'GPS off',
   'Sem a permissão de localização o treino segue só pelo tempo, sem medir a distância.': 'Without location permission the workout is guided by time only, without measuring distance.',
   'Corre+ medindo seu treino': 'Corre+ is tracking your workout',

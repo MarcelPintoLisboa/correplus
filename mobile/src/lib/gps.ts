@@ -9,9 +9,11 @@ import type { PontoTrajeto } from './trajeto';
 /**
  * Medição da distância do treino guiado pelo GPS do celular.
  *
- * Com a permissão "o tempo todo" o GPS roda numa tarefa de segundo plano
- * (no Android com a notificação fixa do serviço), então continua medindo com o
- * celular bloqueado no bolso. Sem ela, mede só com o app aberto.
+ * O GPS roda numa tarefa de segundo plano, ligada com o app aberto na largada, e continua medindo com o
+ * celular bloqueado ou o app em segundo plano. Basta a permissão "durante o uso":
+ *  - no Android, o serviço com a notificação fixa ("Corre+ medindo seu treino") mantém a localização;
+ *  - no iPhone, aparece o indicador azul de localização no topo da tela.
+ * Não pede mais a permissão "o tempo todo". Só se a tarefa não ligar, mede com o app aberto ('tela').
  *
  * Filtros para a distância ser confiável:
  *  - pontos com precisão pior que 30 m são ignorados;
@@ -189,15 +191,12 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(TAREFA_GPS)) {
   });
 }
 
-/** Já tem a permissão de segundo plano? (para não repetir o aviso antes de pedir) */
-export async function gpsSegundoPlanoLiberado() {
-  if (Platform.OS === 'web') return true;
-  const r = await Location.getBackgroundPermissionsAsync().catch(() => null);
-  return r?.status === 'granted';
-}
-
-/** Liga o GPS (segundoPlano: pedir a permissão "o tempo todo"). Retorna null se o corredor negou a localização. */
-export async function iniciarGps(segundoPlano: boolean): Promise<EstadoGps['modo']> {
+/**
+ * Liga o GPS. Chame com o app aberto (na largada): a tarefa de segundo plano só pode ser ligada assim,
+ * e depois continua com a tela bloqueada mesmo com a permissão "durante o uso".
+ * Retorna null se o corredor negou a localização.
+ */
+export async function iniciarGps(): Promise<EstadoGps['modo']> {
   await pararGps();
   zerarGps();
   const fg = await Location.requestForegroundPermissionsAsync().catch(() => null);
@@ -207,29 +206,26 @@ export async function iniciarGps(segundoPlano: boolean): Promise<EstadoGps['modo
   ligadoEm = Date.now();
   recentes = [];
 
-  if (segundoPlano && Platform.OS !== 'web') {
-    const bg = await Location.requestBackgroundPermissionsAsync().catch(() => null);
-    if (bg?.status === 'granted') {
-      try {
-        await Location.startLocationUpdatesAsync(TAREFA_GPS, {
-          accuracy: Location.Accuracy.BestForNavigation,
-          distanceInterval: 3,
-          timeInterval: 1000,
-          activityType: Location.ActivityType.Fitness,
-          pausesUpdatesAutomatically: false,
-          showsBackgroundLocationIndicator: true,
-          foregroundService: {
-            notificationTitle: t('Corre+ medindo seu treino'),
-            notificationBody: t('O GPS está registrando a distância do treino guiado.'),
-            notificationColor: '#00E676',
-            killServiceOnDestroy: true,
-          },
-        });
-        estado.modo = 'fundo';
-        return 'fundo';
-      } catch {
-        // cai para a medição com o app aberto
-      }
+  if (Platform.OS !== 'web') {
+    try {
+      await Location.startLocationUpdatesAsync(TAREFA_GPS, {
+        accuracy: Location.Accuracy.BestForNavigation,
+        distanceInterval: 3,
+        timeInterval: 1000,
+        activityType: Location.ActivityType.Fitness,
+        pausesUpdatesAutomatically: false,
+        showsBackgroundLocationIndicator: true,
+        foregroundService: {
+          notificationTitle: t('Corre+ medindo seu treino'),
+          notificationBody: t('O GPS está registrando a distância do treino guiado.'),
+          notificationColor: '#00E676',
+          killServiceOnDestroy: true,
+        },
+      });
+      estado.modo = 'fundo';
+      return 'fundo';
+    } catch {
+      // a tarefa não ligou (ex.: localização desativada no aparelho): mede com o app aberto
     }
   }
 

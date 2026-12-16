@@ -17,7 +17,7 @@ import { useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { isEn, t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
 import { ehDiaDaProva } from '@/lib/rankingProva';
-import { desligarSondaPrecisao, type EstadoGps, gpsEstavel, gpsSegundoPlanoLiberado, iniciarGps, lerGps, lerTrajeto, ligarSondaPrecisao, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
+import { desligarSondaPrecisao, type EstadoGps, gpsEstavel, iniciarGps, lerGps, lerTrajeto, ligarSondaPrecisao, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
 import { avisarFimBloqueio, esconderControleBloqueio, esconderFimBloqueio, mostrarControleBloqueio, ouvirControleBloqueio, prepararControleBloqueio } from '@/lib/controleBloqueio';
 import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
@@ -408,20 +408,6 @@ function TreinoGuiado() {
     );
   }
 
-  /** Aviso obrigatório (Google Play/Apple) antes de pedir a localização em segundo plano */
-  const avisoLocalizacao = () =>
-    new Promise<boolean>((res) =>
-      Alert.alert(
-        t('Localização durante o treino'),
-        t('O Corre+ coleta a sua localização para medir a distância e o ritmo do treino guiado, inclusive com o celular bloqueado ou o app em segundo plano. A localização só é usada enquanto o treino está em andamento e não é compartilhada. Na próxima tela, escolha "Permitir o tempo todo".'),
-        [
-          { text: t('Só com o app aberto'), style: 'cancel', onPress: () => res(false) },
-          { text: t('Continuar'), onPress: () => res(true) },
-        ],
-        { cancelable: false },
-      ),
-    );
-
   /**
    * auto = disparado ao abrir a tela: liga o GPS e espera ±10 m para começar sozinho.
    * Sem GPS (permissão negada) não larga sozinho: volta para o botão "Começar".
@@ -435,18 +421,19 @@ function TreinoGuiado() {
     r.current = novaCorrida();
     setV({ e: 0, idx: 0, inicioBloco: 0, inicioMetros: 0, gps: lerGps() });
     mudarFase('iniciando');
+    // já pede a permissão de notificação (controles na tela bloqueada) antes de largar, não no meio da corrida;
+    // antes do GPS, para a notificação do GPS (Android) já aparecer quando ele ligar
+    await prepararControleBloqueio();
     let modo: EstadoGps['modo'] = null;
     if (usarGps) {
-      const fundo = (await gpsSegundoPlanoLiberado()) || (await avisoLocalizacao());
-      modo = await iniciarGps(fundo).catch(() => null);
+      // com a tela bloqueada o GPS continua, mesmo com a permissão só "durante o uso"
+      modo = await iniciarGps().catch(() => null);
       if (!modo)
         Alert.alert(
           t('GPS desligado'),
           t(auto ? 'Sem a permissão de localização a corrida não começa sozinha. Toque em começar para correr só pelo tempo, sem medir a distância.' : 'Sem a permissão de localização o treino segue só pelo tempo, sem medir a distância.'),
         );
     }
-    // já pede a permissão de notificação (controles na tela bloqueada) antes de largar, não no meio da corrida
-    await prepararControleBloqueio();
     modoRef.current = modo;
     if (auto && !modo) {
       mudarFase('pronto');

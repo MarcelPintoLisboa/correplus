@@ -106,7 +106,7 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 
 `app/guiado/[id].tsx`, com a lógica em `lib/guiado.ts` e `lib/gps.ts`.
 
-1. **Começar treino com voz.** O app pede a localização e espera a precisão do GPS ficar em 10 m ou menos (3 leituras seguidas, todas ≤ 10 m) para largar sozinho. Na espera, `ligarSondaPrecisao` (`lib/gps.ts`) lê o GPS a cada segundo mesmo parado, só para medir a precisão; ela desliga na largada. Com "Permitir o tempo todo", o GPS mede a distância mesmo com o celular bloqueado no bolso.
+1. **Começar treino com voz.** O app pede a localização e espera a precisão do GPS ficar em 10 m ou menos (3 leituras seguidas, todas ≤ 10 m) para largar sozinho. Na espera, `ligarSondaPrecisao` (`lib/gps.ts`) lê o GPS a cada segundo mesmo parado, só para medir a precisão; ela desliga na largada. Basta a permissão "durante o uso": `iniciarGps` liga a tarefa de segundo plano (`startLocationUpdatesAsync`, com o serviço e a notificação fixa no Android e o indicador azul no iPhone) com o app aberto, na largada, e ela continua medindo com o celular bloqueado no bolso. O app não pede mais "o tempo todo" (no Android, `isAndroidBackgroundLocationEnabled: false` em `app.json`). Se a tarefa não ligar, mede só com o app aberto (aviso **GPS só com o app aberto**).
 2. **Durante o treino:**
    - a tela mostra a distância percorrida em tempo real, o pace atual e o pace médio;
    - mostra também a etapa atual, com tempo ou distância restante, e o **desenho do percurso**;

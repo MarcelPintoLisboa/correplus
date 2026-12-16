@@ -87,10 +87,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "O Corre+ usa o GPS para medir a distância e o ritmo do seu treino guiado.",
+          "locationWhenInUsePermission": "O Corre+ usa o GPS para medir a distância e o ritmo do seu treino guiado, também com o celular bloqueado no bolso. A localização só é usada durante o treino.",
           "locationAlwaysAndWhenInUsePermission": "O Corre+ usa o GPS para continuar medindo a distância do seu treino guiado com o celular bloqueado no bolso. A localização só é usada durante o treino.",
           "isIosBackgroundLocationEnabled": true,
-          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": true
         }
       ],
