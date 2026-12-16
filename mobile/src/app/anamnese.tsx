@@ -6,7 +6,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton, type IconName } from '@/components/ui';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 import { TERMO_ITENS, TERMO_VERSAO, list, type Answers } from '@/lib/anamnese';
 import {
   DESAFIOS,
@@ -363,7 +363,7 @@ export default function AnamneseScreen() {
           icon="calendar"
           titulo={t('Prova em {d}', { d: formatDate(event.event_date) })}
           textos={[
-            t('Prazo do plano: {n} semanas, até {d}.', { n: semanas, d: formatDate(event.event_date) }),
+            t(semanas === 1 ? 'Prazo do plano: {n} semana, até {d}.' : 'Prazo do plano: {n} semanas, até {d}.', { n: semanas, d: formatDate(event.event_date) }),
             t('Para a sua distância, rotina e histórico, o recomendado é de {a} a {b} semanas de preparação.', { a: faixa[0], b: faixa[2] }),
           ]}
         />
@@ -714,7 +714,7 @@ function PlanoPronto({ gen, prova, accent, prazo }: { gen: PlanoEstrategia; prov
         {prazo ? (
           <Text style={{ color: colors.warning, fontSize: 11, fontWeight: '700' }}>{textosPrazoCurto(prazo).join(' ')}</Text>
         ) : r.prazoCurto ? (
-          <Text style={{ color: colors.warning, fontSize: 11, fontWeight: '700' }}>{t('O prazo até a prova é mais curto que o recomendado para o seu perfil ({n} semanas).', { n: r.faixa[0] })}</Text>
+          <Text style={{ color: colors.warning, fontSize: 11, fontWeight: '700' }}>{tn(r.faixa[0], 'O prazo até a prova é mais curto que o recomendado para o seu perfil ({n} semana).', 'O prazo até a prova é mais curto que o recomendado para o seu perfil ({n} semanas).')}</Text>
         ) : null}
         <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t('A cada 15 dias o app convida você a rever a estratégia.')}</Text>
       </View>

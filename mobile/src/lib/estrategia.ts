@@ -19,7 +19,7 @@
  *    4 semanas vem uma semana mais leve.
  * As respostas ficam em português (como no protótipo) e são traduzidas só na exibição.
  */
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 import type { FaseTreino, NivelTreino, TreinoCatalogo } from './treinosCatalogo';
 import { escolher, montarLongao, montarQualidade, opcoesEstrategia, type PerfilEstrategia, type Ritmos, type TreinoMontado } from './treinosEstrategia';
@@ -234,7 +234,12 @@ export type ViabilidadePrazo = NonNullable<ReturnType<typeof viabilidadePrazo>>;
 /** textos do aviso de prazo curto (anamnese, Plano pronto e aba Treino) */
 export function textosPrazoCurto(v: ViabilidadePrazo): string[] {
   return [
-    t('Com {n} semanas até a prova, dificilmente você vai conseguir completar o plano no tempo que falta. Para o seu perfil, o recomendado são {r} semanas: precisaria de mais {x} semanas.', { n: v.semanas, r: v.recomendadas, x: v.faltamSemanas }),
+    // singular/plural em cada número de semanas (faltar 1 semana, precisar de mais 1 semana)
+    [
+      tn(v.semanas, 'Com {n} semana até a prova, dificilmente você vai conseguir completar o plano no tempo que falta.', 'Com {n} semanas até a prova, dificilmente você vai conseguir completar o plano no tempo que falta.'),
+      tn(v.recomendadas, 'Para o seu perfil, o recomendado é {n} semana:', 'Para o seu perfil, o recomendado são {n} semanas:'),
+      tn(v.faltamSemanas, 'precisaria de mais {n} semana.', 'precisaria de mais {n} semanas.'),
+    ].join(' '),
     v.impossivel
       ? t('Nem treinando todos os dias daria para fazer a preparação recomendada até a prova. Corra respeitando seus limites e, se puder, escolha uma distância menor ou uma prova mais para frente.')
       : t('Para ser possível no tempo que falta, seriam {p} treinos por semana (você escolheu {f}). Se não der, o plano vai até a prova mesmo assim, com uma progressão mais curta: respeite seus limites.', { p: v.porSemana, f: v.freq }),
