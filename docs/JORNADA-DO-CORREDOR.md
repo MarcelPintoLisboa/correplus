@@ -127,7 +127,10 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 
 O GPS descarta leituras imprecisas e saltos impossíveis. Localização simulada (app de GPS falso) é detectada e a distância não conta.
 
-A distância de cada trecho vem da **velocidade medida pelo GPS** (Doppler) integrada no tempo, conferida com a posição (entre 40% e 120% da linha reta + 2 m). Sem velocidade informada pelo aparelho, vale a posição. Em simulação de pista, o erro ficou dentro de ±2%.
+A distância de cada trecho vem da **velocidade medida pelo GPS** (Doppler) integrada no tempo, conferida com a posição (entre 40% e 120% da linha reta + 2 m). Sem velocidade informada pelo aparelho, vale a posição. O cálculo fica em `lib/gpsFiltro.ts` (classe `FiltroDistancia`, usada por `lib/gps.ts`):
+- **Calibração automática da velocidade do GPS**: nos trechos retos de ~50 m (retidão ≥ 97%, precisão ≤ 12 m nas pontas), guarda a razão linha reta ÷ velocidade somada; depois de 6 trechos usa a mediana como fator (entre 0,8 e 1,3) e corrige o que já foi medido aos poucos (no máximo 25% de cada trecho seguinte). Corrige o aparelho cuja velocidade vem sempre baixa (caso real: 12% a menos).
+- **GPS perdido**: sem leitura boa por mais de 8 s, vale o maior entre a linha reta e o ritmo do último minuto × o tempo sem sinal (até 5 min), só se chegaram leituras ruins no buraco (`marcarLeituraRuim`, chamado por `gps.ts` nas leituras com precisão pior que 30 m) ou se a linha reta mostra movimento (aí no máximo 1,5× a linha reta). Parado no semáforo sem pausar não recebe leituras (`distanceInterval` de 3 m) e não soma.
+- Em simulação, o erro médio ficou entre −2,8% e +0,5% (antes, até −13% com a velocidade do GPS baixa).
 
 ## 6. Registro do treino
 

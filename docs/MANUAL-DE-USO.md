@@ -282,7 +282,7 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 
 **Não recebi o e-mail com a senha.** Olhe a caixa de spam. Se não estiver lá, peça para a organização reenviar, ou toque em **? Ajuda** e conte o que aconteceu.
 
-**A distância do GPS ficou um pouco diferente do percurso.** Todo GPS de celular tem uma pequena margem de erro. Na prova, use **Informar meu tempo oficial** com o tempo do chip.
+**A distância do GPS ficou um pouco diferente do percurso.** Todo GPS de celular tem uma pequena margem de erro. O app se ajusta sozinho ao seu celular durante a corrida, nos trechos retos com sinal bom, e, se o sinal cair (túnel, prédios, árvores), completa o trecho pelo seu ritmo. Para o melhor resultado, comece num lugar aberto e espere o **GPS pronto!**. Na prova, use **Informar meu tempo oficial** com o tempo do chip.
 
 **Quero apagar uma corrida que salvei sem querer.** Na **Evolução**, toque na lixeira da corrida e confirme.
 
