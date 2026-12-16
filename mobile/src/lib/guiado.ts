@@ -151,43 +151,17 @@ export function falaProximo(b: Bloco, gps = false) {
   return `${nomeBloco(b)}: ${acaoBloco(b).toLowerCase()}, ${medida(b, gps)}${pace ? ', ' + pace : ''}`;
 }
 
-/** O que o corredor ouve no início de cada etapa: o que fazer agora e o que vem depois */
-export function falaInicio(b: Bloco, prox?: Bloco, gps = false) {
+/** O que o corredor ouve no início de cada etapa: o que fazer agora e o que vem depois (na largada, só o de agora) */
+export function falaInicio(b: Bloco, prox?: Bloco, gps = false, comDepois = true) {
   const partes = [t('Agora: {n}.', { n: nomeBloco(b) })];
   partes.push(`${acaoBloco(b)} ${medida(b, gps)}.`);
   const pace = falaPace(b.pace);
   if (pace) partes.push(t('Mantenha o {p}.', { p: pace }));
   if (b.titulo && !b.titulo.toLowerCase().includes(t(STEP_META[b.kind]?.label ?? '').toLowerCase())) partes.push(b.titulo + '.');
   if (b.nota) partes.push(/[.!?]$/.test(b.nota.trim()) ? b.nota.trim() : b.nota.trim() + '.');
-  partes.push(prox ? t('Depois: {p}.', { p: falaProximo(prox, gps) }) : t('Este é o último passo do treino.'));
+  // na largada (comDepois = false) a voz diz só a etapa de agora
+  if (comDepois) partes.push(prox ? t('Depois: {p}.', { p: falaProximo(prox, gps) }) : t('Este é o último passo do treino.'));
   return partes.join(' ');
-}
-
-/** Roteiro do treino dito na largada: "aquecimento de 10 minutos, 6 vezes: tiro de 400 metros e recuperação de 1 minuto e 30 segundos, e desaquecimento de 5 minutos" */
-export function falaRoteiro(blocos: Bloco[], gps = false) {
-  const curta = (b: Bloco) =>
-    `${t(STEP_META[b.kind]?.label ?? 'Corrida').toLowerCase()} ${b.distancia_km && (gps || b.estimado) ? t('de {d}', { d: falaDistancia(b.distancia_km) }) : t('de {t}', { t: falaTempo(b.segundos) })}`;
-  const partes: string[] = [];
-  for (let i = 0; i < blocos.length; ) {
-    const b = blocos[i];
-    if (!b.rep) {
-      partes.push(curta(b));
-      i++;
-      continue;
-    }
-    // uma série: as etapas da primeira repetição, ditas uma vez
-    const n = b.rep.n;
-    const primeira: Bloco[] = [];
-    let j = i;
-    while (j < blocos.length && blocos[j].rep?.n === n) {
-      if (blocos[j].rep!.i === 1) primeira.push(blocos[j]);
-      j++;
-    }
-    partes.push(t('{n} vezes: {e}', { n, e: primeira.map(curta).join(t(' e ')) }));
-    i = j;
-  }
-  const lista = partes.length > 1 ? partes.slice(0, -1).join(', ') + t(', e por fim ') + partes[partes.length - 1] : partes[0];
-  return t('O treino tem: {l}.', { l: lista });
 }
 
 /** 330 → "5:30" ; 3725 → "1:02:05" */

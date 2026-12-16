@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ParciaisKm, TrajetoGrafico } from '@/components/Trajeto';
@@ -18,7 +18,7 @@ import { isEn, t } from '@/i18n';
 import { formatKm, formatPace } from '@/lib/format';
 import { ehDiaDaProva } from '@/lib/rankingProva';
 import { desligarSondaPrecisao, type EstadoGps, gpsEstavel, iniciarGps, lerGps, lerTrajeto, ligarSondaPrecisao, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
-import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
+import { type Bloco, acaoBloco, falaInicio, falaProximo, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
 import type { PainelCorrida } from '@/lib/painelBloqueio';
 import { avisarFimBloqueio, esconderControleBloqueio, esconderFimBloqueio, mostrarControleBloqueio, ouvirControleBloqueio, prepararControleBloqueio } from '@/lib/controleBloqueio';
 import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
@@ -26,10 +26,10 @@ import { supabase } from '@/lib/supabase';
 import { compactar, decimar, parciaisKm } from '@/lib/trajeto';
 import { semanaComecou, type ScheduledSession } from '@/lib/plan';
 import type { Workout } from '@/lib/types';
-import { STEP_META } from '@/lib/steps';
+import { STEP_META, paceToSpeed } from '@/lib/steps';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
-import { alpha, colors, font, onColor, radius } from '@/theme';
+import { alpha, colors, font, legivel, onColor, radius } from '@/theme';
 
 type Fase = 'pronto' | 'iniciando' | 'gps' | 'rodando' | 'pausado' | 'fim';
 const TAG = 'treino-guiado';
@@ -136,7 +136,12 @@ function TreinoGuiado() {
 
   const [fase, setFase] = useState<Fase>('pronto');
   const [voz, setVoz] = useState(true);
-  const [usarGps, setUsarGps] = useState(Platform.OS !== 'web');
+  // onde vai treinar: perguntado toda vez que a pessoa vai começar (ao ar livre liga o GPS; na esteira, só o tempo).
+  // A prova é sempre na rua; no computador não há GPS
+  const pergunta = Platform.OS !== 'web' && !prova;
+  const [local, setLocal] = useState<'rua' | 'esteira' | null>(() => (pergunta ? null : 'rua'));
+  const usarGps = Platform.OS !== 'web' && local === 'rua';
+  const esteira = local === 'esteira';
   // abre zerado: nada do treino anterior (distância, percurso) aparece
   const [v, setV] = useState<Vista>(() => {
     zerarGps();
@@ -497,7 +502,7 @@ function TreinoGuiado() {
    * auto = disparado ao abrir a tela: liga o GPS e espera ±10 m para começar sozinho.
    * Sem GPS (permissão negada) não larga sozinho: volta para o botão "Começar".
    */
-  async function comecar(auto = false) {
+  async function comecar(auto = false, gpsLigado = usarGps) {
     // começa do zero: cronômetro, distância, pace e percurso
     zerarGps();
     limparResultado(s!.id);
@@ -510,7 +515,7 @@ function TreinoGuiado() {
     // antes do GPS, para a notificação do GPS (Android) já aparecer quando ele ligar
     await prepararControleBloqueio();
     let modo: EstadoGps['modo'] = null;
-    if (usarGps) {
+    if (gpsLigado) {
       // com a tela bloqueada o GPS continua, mesmo com a permissão só "durante o uso"
       modo = await iniciarGps().catch(() => null);
       if (!modo)
@@ -577,9 +582,8 @@ function TreinoGuiado() {
         true,
       );
     } else {
-      const intro = t('Vamos lá! {titulo}. Treino de cerca de {t}.', { titulo: s!.title, t: falaTempo(total) });
-      falar(pronto + intro + (modo ? ' ' + t('O GPS está medindo a distância.') : '') + ' ' + falaRoteiro(blocos, !!modo), true);
-      falar(falaInicio(blocos[0], blocos[1], !!modo));
+      // na largada, só a primeira etapa (o resto do treino a voz conta etapa por etapa)
+      falar(pronto + t('Vamos lá!') + ' ' + falaInicio(blocos[0], blocos[1], !!modo, false), true);
     }
     atualizar();
   }
@@ -643,6 +647,20 @@ function TreinoGuiado() {
     r.current = novaCorrida();
     mudarFase('pronto');
     setV({ e: 0, idx: 0, inicioBloco: 0, inicioMetros: 0, gps: lerGps() });
+    // fazer de novo: pergunta outra vez onde vai treinar (ao ar livre larga sozinho de novo)
+    if (pergunta) {
+      setLocal(null);
+      autoFeito.current = false;
+    }
+  }
+
+  /** escolheu onde vai treinar: ao ar livre liga o GPS e larga sozinho com o sinal bom; na esteira começa já, só pelo tempo */
+  function escolherLocal(l: 'rua' | 'esteira') {
+    setLocal(l);
+    if (l === 'esteira') {
+      autoFeito.current = true;
+      void comecar(false, false);
+    } else autoFeito.current = false; // de volta para ao ar livre (pelo Trocar): larga sozinho de novo
   }
 
   function reiniciar() {
@@ -841,16 +859,49 @@ function TreinoGuiado() {
                 {t('Coloque o fone e aumente o volume. A voz avisa cada etapa, o ritmo, a metade, o fim da etapa e o que vem depois, e te incentiva na reta final.')}
               </Muted>
             </View>
-            {Platform.OS !== 'web' ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 14 }}>
-                <Ionicons name="navigate" size={20} color={usarGps ? colors.success : colors.textMuted} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Medir a distância pelo GPS')}</Text>
-                  <Muted style={{ fontSize: 10 }}>
-                    {t(temDistancia ? 'As etapas por distância terminam quando você completar a distância. Funciona com o celular bloqueado no bolso.' : 'Mede os km e o pace do treino. Funciona com o celular bloqueado no bolso.')}
-                  </Muted>
+            {/* toda vez que vai começar: ao ar livre (GPS) ou na esteira (só o tempo) */}
+            {pergunta && !local ? (
+              <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1.5, borderColor: alpha(accent, 0.6), padding: 14, marginBottom: 14 }}>
+                <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14 }}>{t('Onde você vai treinar?')}</Text>
+                <Muted style={{ fontSize: 11, marginTop: 2 }}>{t('Escolha para o app medir o treino do jeito certo.')}</Muted>
+                <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+                  {(
+                    [
+                      { l: 'rua', icon: 'sunny', titulo: 'Ao ar livre', texto: 'O GPS mede a distância e o pace. Funciona com o celular bloqueado no bolso.' },
+                      { l: 'esteira', icon: 'speedometer', titulo: 'Na esteira', texto: 'Sem GPS: o treino segue pelo tempo e mostra a velocidade em km/h.' },
+                    ] as const
+                  ).map((o) => (
+                    <Pressable
+                      key={o.l}
+                      onPress={() => escolherLocal(o.l)}
+                      accessibilityRole="button"
+                      style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 8, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: pressed ? alpha(accent, 0.15) : colors.bg })}
+                    >
+                      <Ionicons name={o.icon} size={28} color={legivel(accent)} />
+                      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 13, textAlign: 'center' }}>{t(o.titulo)}</Text>
+                      <Muted style={{ fontSize: 10, textAlign: 'center' }}>{t(o.texto)}</Muted>
+                    </Pressable>
+                  ))}
                 </View>
-                <Switch value={usarGps} onValueChange={setUsarGps} trackColor={{ true: accent }} />
+              </View>
+            ) : pergunta ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 14 }}>
+                <Ionicons name={esteira ? 'speedometer' : 'sunny'} size={20} color={legivel(accent)} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontWeight: '800' }}>{t(esteira ? 'Na esteira' : 'Ao ar livre')}</Text>
+                  <Muted style={{ fontSize: 10 }}>{t(esteira ? 'Sem GPS: o treino segue pelo tempo e mostra a velocidade em km/h.' : 'O GPS mede a distância e o pace. Funciona com o celular bloqueado no bolso.')}</Muted>
+                </View>
+                {fase === 'pronto' ? (
+                  <Pressable onPress={() => setLocal(null)} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+                    <Text style={{ color: legivel(accent), fontWeight: '800', fontSize: 12 }}>{t('Trocar')}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+            {esteira ? (
+              <View style={{ flexDirection: 'row', gap: 10, backgroundColor: alpha(colors.cyan, 0.08), borderRadius: radius.md, padding: 12, marginBottom: 14 }}>
+                <Ionicons name="information-circle" size={18} color={colors.cyan} />
+                <Muted style={{ flex: 1, fontSize: 11 }}>{s.treadmill_notes || t('Velocidades convertidas do pace da rua. Use 1% de inclinação para compensar a falta de vento.')}</Muted>
               </View>
             ) : null}
             {seletorAviso}
@@ -886,7 +937,7 @@ function TreinoGuiado() {
                 </View>
               </>
             )}
-            {temDistancia && !usarGps ? (
+            {temDistancia && local && !usarGps ? (
               <Muted style={{ fontSize: 10, marginTop: 10 }}>
                 {t('≈ Tempo estimado pela distância e pelo ritmo. Se completar a distância antes, toque em "Próxima etapa".')}
               </Muted>
@@ -1010,7 +1061,7 @@ function TreinoGuiado() {
                     ? t('faltam · {d} nesta etapa', { d: metrosTexto(feitoM) })
                     : t('faltam nesta etapa')}
               </Muted>
-              {atual.pace ? <Text style={{ color: meta.color, fontWeight: '800', fontSize: 12, marginTop: 6 }}>{t('Ritmo {p}/km', { p: atual.pace })}</Text> : null}
+              {atual.pace ? <Text style={{ color: meta.color, fontWeight: '800', fontSize: 12, marginTop: 6 }}>{t('Ritmo {p}/km', { p: atual.pace })}{esteira && paceToSpeed(atual.pace) ? ` · ${paceToSpeed(atual.pace)}` : ''}</Text> : null}
               {atual.estimado && !distAtual ? <Muted style={{ fontSize: 10, marginTop: 4 }}>{t('≈ tempo estimado pela distância')}</Muted> : null}
               {atual.nota ? <Muted style={{ fontSize: 11, marginTop: 8, textAlign: 'center' }}>{atual.nota}</Muted> : null}
               <View style={{ alignSelf: 'stretch', height: 8, borderRadius: 4, backgroundColor: alpha(colors.text, 0.1), marginTop: 14, overflow: 'hidden' }}>
@@ -1081,7 +1132,7 @@ function TreinoGuiado() {
             <BotaoRedondo icon="close" cor={colors.text} onPress={cancelarEspera} rotulo={t('Cancelar')} />
             <BotaoGrande icon="play" label={t('Começar mesmo assim')} cores={[accent, accent2]} onPress={() => largar(modoRef.current)} />
           </>
-        ) : fase === 'pronto' || fase === 'iniciando' ? (
+        ) : (fase === 'pronto' || fase === 'iniciando') && pergunta && !local ? null : fase === 'pronto' || fase === 'iniciando' ? (
           <BotaoGrande icon="play" label={t(fase === 'iniciando' ? 'Preparando…' : livre ? 'Começar corrida' : 'Começar treino com voz')} onPress={fase === 'pronto' ? () => comecar() : () => {}} cores={[accent, accent2]} />
         ) : fase === 'fim' ? (
           <>

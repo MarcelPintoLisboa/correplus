@@ -477,6 +477,27 @@ export default function WorkoutShare() {
         </View>
       ) : null}
 
+      {/* logo abaixo das opções da foto: o que aparece na arte */}
+      {!editando ? (
+        <>
+          <SectionHeader title="Personalizar" />
+          <Card animated={false}>
+            {toggles.map((tg) => (
+              <View key={tg.key} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 }}>
+                <Text style={{ color: colors.text, fontWeight: '600', flex: 1, marginRight: 8 }}>{t(tg.label)}</Text>
+                <Switch value={show[tg.key]} onValueChange={(v) => setShow({ ...escolha, [tg.key]: v })} trackColor={{ true: accent }} />
+              </View>
+            ))}
+            {show.chart ? (
+              <View style={{ flexDirection: 'row', marginTop: 8 }}>
+                <Chip label="Evolução do pace" active={chartMode === 'pace'} color={accent} onPress={() => setChartMode('pace')} />
+                <Chip label="Km acumulados" active={chartMode === 'km'} color={accent} onPress={() => setChartMode('km')} />
+              </View>
+            ) : null}
+          </Card>
+        </>
+      ) : null}
+
       {/* indicadores da corrida (os mesmos que vão na arte) */}
       {!editando ? (
         <>
@@ -563,22 +584,6 @@ export default function WorkoutShare() {
         />
       ) : null}
       {workout.shared_instagram ? <Muted style={{ textAlign: 'center', marginTop: 8, color: colors.success }}>✓ Já compartilhado</Muted> : null}
-
-      <SectionHeader title="Personalizar" />
-      <Card animated={false}>
-        {toggles.map((tg) => (
-          <View key={tg.key} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 }}>
-            <Text style={{ color: colors.text, fontWeight: '600', flex: 1, marginRight: 8 }}>{t(tg.label)}</Text>
-            <Switch value={show[tg.key]} onValueChange={(v) => setShow({ ...escolha, [tg.key]: v })} trackColor={{ true: accent }} />
-          </View>
-        ))}
-        {show.chart ? (
-          <View style={{ flexDirection: 'row', marginTop: 8 }}>
-            <Chip label="Evolução do pace" active={chartMode === 'pace'} color={accent} onPress={() => setChartMode('pace')} />
-            <Chip label="Km acumulados" active={chartMode === 'km'} color={accent} onPress={() => setChartMode('km')} />
-          </View>
-        ) : null}
-      </Card>
 
       <Card animated={false}>
         <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '700', marginBottom: 6 }}>{t('LEGENDA (copiada automaticamente)')}</Text>

@@ -78,21 +78,25 @@ Você pode correr de dois jeitos:
 
 Quando a tela da corrida abre:
 
-1. O GPS liga sozinho e o app espera o sinal ficar bom (**10 m ou menos**). Fique num lugar aberto. Na primeira vez, o celular pergunta se o Corre+ pode usar a sua localização: escolha **Permitir durante o uso do app** (ou **Ao usar o app**, no iPhone). Isso basta: o GPS continua medindo com a tela bloqueada e com o app em segundo plano.
-2. O app espera pelo menos **5 segundos**, para o GPS se acertar. Na **corrida livre**, use essa espera para escolher em **Avisar a distância** de quanto em quanto a voz diz quanto você já correu: **100 m**, **200 m**, **500 m** ou **Só km**. A escolha fica guardada para as próximas corridas.
-3. Quando o sinal fica bom, a corrida **começa sozinha** e a voz avisa "GPS pronto!". Se tiver pressa, toque em **Começar mesmo assim**.
-4. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular. Na corrida livre e nos treinos do plano, a tela bloqueada mostra o painel do Corre+, com as mesmas cores do app: a distância percorrida, o tempo, o ritmo atual e o médio, a velocidade atual e a média e, no treino do plano, a etapa atual e quanto falta. No Android, puxe a notificação para baixo para ver o painel inteiro. No iPhone, durante o treino do plano, os botões aparecem só com o desenho: pausa (duas barras), próxima etapa (seta para a frente) e encerrar (quadrado). Pelo painel você pode:
+1. O app pergunta **Onde você vai treinar?**. Toque em **Ao ar livre** ou **Na esteira**. Ele pergunta toda vez, para medir o treino do jeito certo. Escolheu **Ao ar livre** por engano? Toque em **Cancelar** na espera do GPS e depois em **Trocar**.
+   - **Na esteira**: o treino começa na hora, sem GPS. A voz guia pelo tempo, e a tela mostra a velocidade em km/h para você colocar na esteira.
+   - **Ao ar livre**: siga os passos abaixo.
+2. O GPS liga sozinho e o app espera o sinal ficar bom (**10 m ou menos**). Fique num lugar aberto. Na primeira vez, o celular pergunta se o Corre+ pode usar a sua localização: escolha **Permitir durante o uso do app** (ou **Ao usar o app**, no iPhone). Isso basta: o GPS continua medindo com a tela bloqueada e com o app em segundo plano.
+3. O app espera pelo menos **5 segundos**, para o GPS se acertar. Na **corrida livre**, use essa espera para escolher em **Avisar a distância** de quanto em quanto a voz diz quanto você já correu: **100 m**, **200 m**, **500 m** ou **Só km**. A escolha fica guardada para as próximas corridas.
+4. Quando o sinal fica bom, a corrida **começa sozinha** e a voz avisa "GPS pronto!". Logo depois, a voz diz **só a primeira etapa** (por exemplo, o aquecimento de 5 minutos caminhando). As outras etapas ela avisa uma por vez, na hora de cada uma. Se tiver pressa, toque em **Começar mesmo assim**.
+5. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular. Na corrida livre e nos treinos do plano, a tela bloqueada mostra o painel do Corre+, com as mesmas cores do app: a distância percorrida, o tempo, o ritmo atual e o médio, a velocidade atual e a média e, no treino do plano, a etapa atual e quanto falta. No Android, puxe a notificação para baixo para ver o painel inteiro. No iPhone, durante o treino do plano, os botões aparecem só com o desenho: pausa (duas barras), próxima etapa (seta para a frente) e encerrar (quadrado). Pelo painel você pode:
    - **Pausar** e depois **Continuar**;
    - **Próxima etapa** (treino do plano): pula para a etapa seguinte. Na última etapa, termina o treino;
    - **Encerrar**: termina a corrida. Depois, abra o app para salvar.
-5. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
-6. Toque em **Salvar corrida**. Você não precisa digitar nada: a distância vem do GPS.
+6. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
+7. Toque em **Salvar corrida**. Você não precisa digitar nada: a distância vem do GPS (na esteira, da distância do treino).
 
 ### 6. Depois de salvar: o registro e o post
 
 Ao salvar, abre o **Registro da corrida** com:
 
 - a **arte para o Instagram**: a sua foto (tire na hora ou escolha da galeria), o **mapa do percurso**, km, tempo, ritmo e o melhor km. Dá para mover o mapa e ajustar a foto: toque em **Ajustar foto** ou **Mover mapa**, arraste e pince com dois dedos, e toque em **Salvar** para guardar ou em **Cancelar** para deixar como estava. Para tirar a foto, toque em **Remover foto** e confirme: a arte fica sem foto, e você pode colocar outra quando quiser;
+- **Personalizar**, logo abaixo dos botões da foto: ligue ou desligue o que aparece na arte e veja o resultado na hora, logo acima;
 - os indicadores e os patrocinadores da prova;
 - os dados da corrida: título, **como você se sentiu**, se **foi uma prova oficial** e anotações.
 
@@ -283,6 +287,8 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 **Não recebi o e-mail com a senha.** Olhe a caixa de spam. Se não estiver lá, peça para a organização reenviar, ou toque em **? Ajuda** e conte o que aconteceu.
 
 **A distância do GPS ficou um pouco diferente do percurso.** Todo GPS de celular tem uma pequena margem de erro. O app se ajusta sozinho ao seu celular durante a corrida, nos trechos retos com sinal bom, e, se o sinal cair (túnel, prédios, árvores), completa o trecho pelo seu ritmo. Para o melhor resultado, comece num lugar aberto e espere o **GPS pronto!**. Na prova, use **Informar meu tempo oficial** com o tempo do chip.
+
+**Treinei na esteira e escolhi "Ao ar livre". E agora?** Na esteira você não sai do lugar, então o GPS não consegue medir a distância. Da próxima vez, escolha **Na esteira** quando o app perguntar **Onde você vai treinar?**. Se a distância desse treino ficou errada, apague a corrida na **Evolução** (lixeira) e registre de novo pelo **+ Treino**, com a distância da esteira.
 
 **Quero apagar uma corrida que salvei sem querer.** Na **Evolução**, toque na lixeira da corrida e confirme.
 

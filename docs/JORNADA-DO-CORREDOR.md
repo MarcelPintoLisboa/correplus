@@ -107,19 +107,21 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
 
 `app/guiado/[id].tsx`, com a lógica em `lib/guiado.ts` e `lib/gps.ts`.
 
-1. **Começar treino com voz.** O app pede a localização e espera a precisão do GPS ficar em 10 m ou menos (3 leituras seguidas, todas ≤ 10 m) e no mínimo 5 s de espera (`ESPERA_MIN_MS` em `app/guiado/[id].tsx`, mesmo se o sinal já estiver bom) para largar sozinho. Na corrida livre, o seletor **Avisar a distância** (`seletorAviso`) aparece também nessa espera. Na espera, `ligarSondaPrecisao` (`lib/gps.ts`) lê o GPS a cada segundo mesmo parado, só para medir a precisão; ela desliga na largada. Basta a permissão "durante o uso": `iniciarGps` liga a tarefa de segundo plano (`startLocationUpdatesAsync`, com o serviço e a notificação fixa no Android e o indicador azul no iPhone) com o app aberto, na largada, e ela continua medindo com o celular bloqueado no bolso. O app não pede mais "o tempo todo" (no Android, `isAndroidBackgroundLocationEnabled: false` em `app.json`). Se a tarefa não ligar, mede só com o app aberto (aviso **GPS só com o app aberto**).
-2. **Durante o treino:**
+1. **Onde você vai treinar?** Sempre que a tela abre (e em **Fazer de novo**, que chama `zerar`), o estado `local` começa vazio e a tela mostra o cartão com **Ao ar livre** e **Na esteira** (`escolherLocal`); o botão de começar só aparece depois da escolha. **Ao ar livre** liga o GPS (`usarGps`) e segue o passo 2. **Na esteira** chama `comecar(false, false)`: larga na hora sem GPS, só pelo tempo, mostra as instruções de esteira da sessão (`treadmill_notes`) e, na etapa, o ritmo com a velocidade em km/h (`paceToSpeed`); a distância do fim vem do plano ou do pace habitual. **Trocar** (aparece depois de **Cancelar** na espera do GPS ou com a localização negada) volta à pergunta; escolher **Ao ar livre** de novo larga sozinho outra vez. Na prova (`prova`) e no computador (sem GPS) não pergunta (`pergunta = false`). A tela do treino (`app/session/[id].tsx`) não tem mais a chave rua/esteira: cada etapa mostra o ritmo e **Na esteira: X km/h**.
+2. **Ao ar livre: GPS.** O app pede a localização e espera a precisão do GPS ficar em 10 m ou menos (3 leituras seguidas, todas ≤ 10 m) e no mínimo 5 s de espera (`ESPERA_MIN_MS` em `app/guiado/[id].tsx`, mesmo se o sinal já estiver bom) para largar sozinho. Na corrida livre, o seletor **Avisar a distância** (`seletorAviso`) aparece também nessa espera. Na espera, `ligarSondaPrecisao` (`lib/gps.ts`) lê o GPS a cada segundo mesmo parado, só para medir a precisão; ela desliga na largada. Basta a permissão "durante o uso": `iniciarGps` liga a tarefa de segundo plano (`startLocationUpdatesAsync`, com o serviço e a notificação fixa no Android e o indicador azul no iPhone) com o app aberto, na largada, e ela continua medindo com o celular bloqueado no bolso. O app não pede mais "o tempo todo" (no Android, `isAndroidBackgroundLocationEnabled: false` em `app.json`). Se a tarefa não ligar, mede só com o app aberto (aviso **GPS só com o app aberto**).
+3. **Durante o treino:**
    - a tela mostra a distância percorrida em tempo real, o pace atual e o pace médio;
    - mostra também a etapa atual, com tempo ou distância restante, e o **desenho do percurso**;
-   - a voz anuncia cada etapa, o que vem a seguir, a metade da etapa, os últimos 100 m ou 10 s e o tempo de cada km;
+   - na largada, a voz diz **só a primeira etapa** (`falaInicio(..., comDepois = false)` em `lib/guiado.ts`; o roteiro do treino inteiro, `falaRoteiro`, saiu);
+   - depois, a voz anuncia cada etapa, o que vem a seguir, a metade da etapa, os últimos 100 m ou 10 s e o tempo de cada km;
    - a voz também **incentiva** na metade, nos 3/4 e na reta final do treino inteiro ("Vamos mais um pouco, que já está chegando!").
-3. **Controles:**
+4. **Controles:**
    - pausar ou continuar;
    - pular a etapa;
    - encerrar;
    - **reiniciar do zero**: pelo botão quando o treino está pausado, ou ao tocar em parar;
    - **tela bloqueada** (`lib/controleBloqueio.ts` e `lib/painelBloqueio/`; `avisarBloqueio` em `app/guiado/[id].tsx`): o **painel do Corre+**, com o layout e as cores da tela da corrida (distância, tempo, pace atual e médio, velocidade atual e média, **Em treino**/**Pausado** e a etapa de `etapaAgora`), atualizado a cada 5 s. iPhone: Live Activity (`painelBloqueio/ios.tsx`, `createLiveActivity`), na tela bloqueada e na Dynamic Island. Android: notificação com layout (`painelBloqueio/android.tsx`, `createCustomNotification`), no canal silencioso da corrida. Botões **Pausar**/**Continuar**, **Próxima etapa** (plano) e **Encerrar** (no iPhone, com os três, só ícones: `labelStyle('iconOnly')`; sem App Group, ex.: Sideloadly com Apple ID gratuito, `grupoLiberado` em `index.ios.ts` volta para a notificação simples), que chegam pelo `addUserInteractionListener` do `expo-widgets` em `despachar` (a mesma ação repetida em menos de 1,5 s conta uma vez). Se o painel não ligar, volta a notificação simples (com **Ouvir status**, `falarStatus`); ela traz os dados do painel em linhas (km e tempo, pace, velocidade, etapa; sem GPS, só o tempo) e é repostada a cada 15 s (no iPhone com `interruptionLevel: 'passive'`, que não acende a tela; a primeira postagem e as mudanças de estado são 'active'). No iPhone cada postagem tira a anterior e entrega uma nova (atualizar a mesma a deixaria na Central de Notificações), e ao bloquear a tela a postagem sai na hora, sem esperar os 15 s (`postadaAberto` em `lib/controleBloqueio.ts`).
-4. **Fim:**
+5. **Fim:**
    - mostra tempo, distância do GPS, pace médio, o percurso desenhado com as cores do ritmo e as parciais por km;
    - **Fazer de novo** volta ao começo e descarta o resultado não registrado;
    - **Salvar corrida** grava o treino na hora, com a distância (GPS, planejada ou estimada) e o **percurso** do GPS, e abre direto o **Registro da corrida** (seção 7);
@@ -154,6 +156,9 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
 
 `app/workout/[id].tsx` e a arte em `components/ShareCard.tsx`. Abre direto depois de **Salvar corrida** ou **Salvar e gerar post** (com `fresh=1`: aviso "Corrida salva ✓" e o botão **Concluir** no fim; publicar é opcional).
 
+Ordem da tela: arte → botões da foto → **Personalizar** → Indicadores → Patrocinadores → Dados da corrida → publicar → legenda → Mapa do traçado.
+
+- **Personalizar** (`toggles` e `show` em `app/workout/[id].tsx`): logo abaixo dos botões da foto, liga e desliga cada item da arte e escolhe o gráfico (**Evolução do pace** ou **Km acumulados**). Some durante o ajuste da foto ou do mapa (`editando`).
 - **Indicadores:** distância, tempo, pace médio, velocidade média, km mais rápido (do percurso do GPS) e a distância da prova.
 - **Patrocinadores:** os @ da corrida que vão na arte e na legenda; tocar liga ou desliga a faixa.
 - **Dados da corrida:** título, como se sentiu, prova oficial e anotações, gravados em `corre_workouts` com **Salvar dados da corrida**.
@@ -165,7 +170,7 @@ Um treino já registrado pode ser refeito pela sessão, com **Fazer o treino de 
   - gráfico da evolução (pace ou km acumulados);
   - logo da corrida, contagem até a prova e patrocinadores.
 
-  Cada item pode ser ligado ou desligado.
+  Cada item pode ser ligado ou desligado em **Personalizar**, logo abaixo dos botões da foto.
 - **Marque a corrida no post** (`components/MarcarCorrida.tsx`): antes dos botões de publicar, um cartão mostra o **@ da comunidade da corrida** (`corre_events.instagram_handle`) com o botão **Copiar**. Ao tocar em publicar (Stories, Feed, Instagram ou salvar na galeria), aparece sempre a mensagem para marcar o @ do Instagram da corrida que vai correr; o @ já vai na legenda copiada. Sem @ cadastrado na corrida, o cartão e a mensagem pedem para marcar o Instagram da corrida pelo nome. Vale também para a arte do Acumulado.
 - **Ajustar foto / Mover mapa** (`components/AjusteFoto.tsx`): a tela volta ao topo, a arte encolhe e o resto da tela (Instagram, publicar, personalizar) some enquanto se ajusta (`editando` em `app/workout/[id].tsx`). O painel tem **Cancelar** (restaura o ajuste de antes, guardado em `antesDoAjuste`) e **Salvar** (`salvarLayout`). As áreas de ajuste não têm altura fixa, então o painel da foto não fica por baixo dos outros botões.
 - **Remover foto** (`removerFoto` em `app/workout/[id].tsx`): pede confirmação, mostra **Removendo a foto…** com os botões da foto travados, espera a foto que ainda estiver subindo (se a pessoa trocou de foto nesse meio tempo, não remove) e grava `photo_url = null` no treino, com o enquadramento padrão. Só depois de gravar a foto some da tela; se der erro, a foto e o enquadramento ficam como estão e aparece o aviso.

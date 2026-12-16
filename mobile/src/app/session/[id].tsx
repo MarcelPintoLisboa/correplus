@@ -10,17 +10,16 @@ import { useTraining } from '@/hooks/useTraining';
 import { t, tn } from '@/i18n';
 import { daysUntil, formatDuration, formatKm, formatPace, sessionTypeMeta } from '@/lib/format';
 import { rotuloTreino, semanaComecou, treinoAtrasado } from '@/lib/plan';
-import { STEP_META, defaultWarmup, durationRange, sessionSteps, stepSummary } from '@/lib/steps';
+import { STEP_META, defaultWarmup, durationRange, paceToSpeed, sessionSteps, stepSummary } from '@/lib/steps';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius, onColor } from '@/theme';
 
-/** Detalhe de uma sessão do plano: o que fazer, como aquecer, etapas (rua/esteira) e treinador */
+/** Detalhe de uma sessão do plano: o que fazer, como aquecer, etapas e treinador (rua ou esteira se escolhe ao iniciar) */
 export default function SessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { accent, accent2 } = useActiveEvent();
   const { scheduled, plan, loading } = useTraining();
-  const [mode, setMode] = useState<'outdoor' | 'treadmill'>('outdoor');
   const [showWarmup, setShowWarmup] = useState(false);
 
   if (loading) return <Loading />;
@@ -42,7 +41,6 @@ export default function SessionScreen() {
   const comecou = semanaComecou(s);
   const atrasado = treinoAtrasado(s);
   const days = daysUntil((prova ? s.date : s.inicioSemana).toISOString());
-  const treadmill = mode === 'treadmill';
 
   const status = s.workout
     ? { icon: 'checkmark-circle' as IconName, color: colors.success, title: t('Treino realizado ✓'), text: `${formatKm(s.workout.distance_km, 3)} km · ${formatDuration(s.workout.duration_seconds)} · ${formatPace(s.workout.avg_pace_seconds)}/km` }
@@ -142,26 +140,20 @@ export default function SessionScreen() {
             </View>
           ) : (
             <>
-              {/* Descrição: rua × esteira */}
+              {/* Descrição (ao ar livre ou na esteira: a pessoa escolhe ao tocar em Iniciar treino) */}
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 22, marginBottom: 12 }}>
                 <Ionicons name="document-text-outline" size={22} color={colors.text} />
                 <Text style={[font.h2, { color: colors.text, flex: 1, marginLeft: 8 }]}>{t('Descrição')}</Text>
-                <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 99, padding: 3 }}>
-                  {(['outdoor', 'treadmill'] as const).map((m) => (
-                    <Pressable key={m} onPress={() => setMode(m)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99, backgroundColor: mode === m ? colors.text : 'transparent' }}>
-                      <Text style={{ color: mode === m ? colors.bg : colors.textMuted, fontWeight: '800', fontSize: 10 }}>{t(m === 'outdoor' ? 'AO AR LIVRE' : 'ESTEIRA')}</Text>
-                    </Pressable>
-                  ))}
-                </View>
               </View>
 
               <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
                 <LinearGradient colors={[accent, accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ paddingHorizontal: 14, paddingVertical: 8 }}>
-                  <Text style={{ color: onColor(accent), fontWeight: '900' }}>{t(treadmill ? 'Treino na esteira' : 'Treino')}</Text>
+                  <Text style={{ color: onColor(accent), fontWeight: '900' }}>{t('Treino')}</Text>
                 </LinearGradient>
                 {steps.map((st, i) => {
                   const sm = STEP_META[st.kind] ?? STEP_META.run;
-                  const summary = stepSummary(st, treadmill);
+                  const summary = stepSummary(st);
+                  const naEsteira = paceToSpeed(st.pace);
                   return (
                     <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingRight: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
                       <Text style={{ width: 44, textAlign: 'center', color: colors.text, fontSize: 18, fontWeight: '900', fontStyle: 'italic' }}>{i + 1}</Text>
@@ -172,6 +164,7 @@ export default function SessionScreen() {
                           {st.title}
                         </Text>
                         {summary ? <Text style={{ color: sm.color, fontWeight: '700', marginTop: 2 }}>{summary}</Text> : null}
+                        {naEsteira ? <Muted style={{ fontSize: 10, marginTop: 2 }}>{t('Na esteira: {speed}', { speed: naEsteira })}</Muted> : null}
                         {st.note ? <Muted style={{ fontSize: 11, marginTop: 2 }}>{st.note}</Muted> : null}
                       </View>
                       <View style={{ alignItems: 'center', marginLeft: 8, width: 70 }}>
@@ -182,13 +175,6 @@ export default function SessionScreen() {
                   );
                 })}
               </View>
-
-              {treadmill ? (
-                <View style={{ flexDirection: 'row', gap: 10, backgroundColor: alpha(colors.cyan, 0.08), borderRadius: radius.md, padding: 12, marginTop: 10 }}>
-                  <Ionicons name="information-circle" size={18} color={colors.cyan} />
-                  <Muted style={{ flex: 1, fontSize: 11 }}>{s.treadmill_notes || t('Velocidades convertidas do pace da rua. Use 1% de inclinação para compensar a falta de vento.')}</Muted>
-                </View>
-              ) : null}
             </>
           )}
 
