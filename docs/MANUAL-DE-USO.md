@@ -77,13 +77,14 @@ Você pode correr de dois jeitos:
 Quando a tela da corrida abre:
 
 1. O GPS liga sozinho e o app espera o sinal ficar bom (**10 m ou menos**). Fique num lugar aberto. Na primeira vez, o celular pergunta se o Corre+ pode usar a sua localização: escolha **Permitir durante o uso do app** (ou **Ao usar o app**, no iPhone). Isso basta: o GPS continua medindo com a tela bloqueada e com o app em segundo plano.
-2. Quando o sinal fica bom, a corrida **começa sozinha** e a voz avisa "GPS pronto!". Se tiver pressa, toque em **Começar mesmo assim**.
-3. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular. Na corrida livre e nos treinos do plano, a tela bloqueada mostra o painel do Corre+, com as mesmas cores do app: a distância percorrida, o tempo, o ritmo atual e o médio, a velocidade atual e a média e, no treino do plano, a etapa atual e quanto falta. No Android, puxe a notificação para baixo para ver o painel inteiro. No iPhone, durante o treino do plano, os botões aparecem só com o desenho: pausa (duas barras), próxima etapa (seta para a frente) e encerrar (quadrado). Pelo painel você pode:
+2. O app espera pelo menos **5 segundos**, para o GPS se acertar. Na **corrida livre**, use essa espera para escolher em **Avisar a distância** de quanto em quanto a voz diz quanto você já correu: **100 m**, **200 m**, **500 m** ou **Só km**. A escolha fica guardada para as próximas corridas.
+3. Quando o sinal fica bom, a corrida **começa sozinha** e a voz avisa "GPS pronto!". Se tiver pressa, toque em **Começar mesmo assim**.
+4. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular. Na corrida livre e nos treinos do plano, a tela bloqueada mostra o painel do Corre+, com as mesmas cores do app: a distância percorrida, o tempo, o ritmo atual e o médio, a velocidade atual e a média e, no treino do plano, a etapa atual e quanto falta. No Android, puxe a notificação para baixo para ver o painel inteiro. No iPhone, durante o treino do plano, os botões aparecem só com o desenho: pausa (duas barras), próxima etapa (seta para a frente) e encerrar (quadrado). Pelo painel você pode:
    - **Pausar** e depois **Continuar**;
    - **Próxima etapa** (treino do plano): pula para a etapa seguinte. Na última etapa, termina o treino;
    - **Encerrar**: termina a corrida. Depois, abra o app para salvar.
-4. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
-5. Toque em **Salvar corrida**. Você não precisa digitar nada: a distância vem do GPS.
+5. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
+6. Toque em **Salvar corrida**. Você não precisa digitar nada: a distância vem do GPS.
 
 ### 6. Depois de salvar: o registro e o post
 
@@ -260,6 +261,8 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 ## Dúvidas comuns
 
 **O painel da corrida não aparece na tela bloqueada do iPhone.** Confira em Ajustes → Corre+ se **Atividades ao Vivo** está ligado. Os botões do painel funcionam a partir do iOS 17. Sem o painel, aparece um aviso simples com os mesmos botões e o **Ouvir status**, que faz a voz dizer como está a corrida.
+
+**Aparece uma faixa preta vazia na tela bloqueada do iPhone.** Isso acontecia quando o Corre+ foi instalado pelo Sideloadly com um Apple ID gratuito: esse tipo de instalação não libera o painel. Atualize o app: nesse caso ele passa a mostrar o aviso simples, com os botões **Pausar**, **Continuar**, **Próxima etapa**, **Encerrar** e **Ouvir status**. O painel completo aparece quando o app é instalado pela App Store ou pelo TestFlight.
 
 **Preciso permitir a localização "o tempo todo"?** Não. **Permitir durante o uso do app** (no iPhone, **Ao usar o app**) basta: comece a corrida com o app aberto e pode bloquear a tela e guardar o celular no bolso. No Android aparece a notificação **Corre+ medindo seu treino** (se as notificações do Corre+ estiverem permitidas); no iPhone, um indicador azul no topo da tela. Se você negou a localização, ative de novo nos ajustes do celular, em Corre+ → Localização.
 

@@ -81,6 +81,8 @@ const novaCorrida = (): Corrida => ({ base: 0, desde: Date.now(), idx: 0, inicio
 const AVISO_OPCOES = [100, 200, 500, 0] as const;
 const AVISO_PADRAO = 100;
 const AVISO_CHAVE = 'corre.livre.avisoMetros';
+/** espera mínima na estabilização do GPS antes de largar: o sinal assenta e dá tempo de escolher o aviso da distância */
+const ESPERA_MIN_MS = 5000;
 
 interface Vista {
   e: number;
@@ -148,6 +150,7 @@ function TreinoGuiado() {
   const modoRef = useRef<EstadoGps['modo']>(null);
   // quando a espera do GPS começou (estado, não ref: é lido na tela)
   const [esperaDesde, setEsperaDesde] = useState(0);
+  const esperaRef = useRef(0);
   // corrida livre: aviso de distância a cada N metros (escolha do corredor, guardada no aparelho)
   const [avisoM, setAvisoM] = useState<number>(AVISO_PADRAO);
   const avisoRef = useRef<number>(AVISO_PADRAO);
@@ -437,7 +440,8 @@ function TreinoGuiado() {
     if (fase !== 'gps') return;
     const timer = setInterval(() => {
       if (faseRef.current !== 'gps') return;
-      if (gpsEstavel()) {
+      // larga sozinha com o sinal bom e depois de pelo menos ESPERA_MIN_MS de espera
+      if (gpsEstavel() && Date.now() - esperaRef.current >= ESPERA_MIN_MS) {
         largar(modoRef.current);
         return;
       }
@@ -515,15 +519,17 @@ function TreinoGuiado() {
       atualizar();
       return;
     }
-    // com GPS: espera o sinal estabilizar antes de largar (o cronômetro e a distância ainda não contam)
-    if (modo && !gpsEstavel()) {
+    // com GPS: espera o sinal estabilizar (no mínimo ESPERA_MIN_MS, mesmo se já estiver bom) antes de largar;
+    // o cronômetro e a distância ainda não contam
+    if (modo) {
       pausarGps(true);
       // leitura a cada segundo, mesmo parado, para largar assim que a precisão ficar em 10 m ou menos
       ligarSondaPrecisao();
-      setEsperaDesde(Date.now());
+      esperaRef.current = Date.now();
+      setEsperaDesde(esperaRef.current);
       mudarFase('gps');
       activateKeepAwakeAsync(TAG).catch(() => {});
-      falar(t('Estabilizando o GPS. Fique parado em local aberto. Quando a precisão ficar em 10 metros ou menos, a corrida começa sozinha.'), true);
+      falar(t('Estabilizando o GPS. Fique parado em local aberto.'), true);
       atualizar();
       return;
     }
@@ -771,6 +777,36 @@ function TreinoGuiado() {
   // corrida livre, no fim: pace do km mais rápido (só kms completos)
   const melhorKm = livre && fase === 'fim' && medidoFim ? Math.min(...parciaisKm(percurso).filter((p) => p.metros === 1000).map((p) => p.seg / (p.metros / 1000)), Infinity) : Infinity;
 
+  // corrida livre com GPS: de quantos em quantos metros a voz avisa a distância (antes de começar e na espera do GPS)
+  const seletorAviso =
+    livre && !(prova && kmProva) && usarGps && Platform.OS !== 'web' ? (
+      <View style={{ backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Ionicons name="megaphone" size={20} color={avisoM ? accent : colors.textMuted} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Avisar a distância')}</Text>
+            <Muted style={{ fontSize: 10 }}>{t('A voz diz quanto você já correu. A cada km, também o pace do último km e o pace médio.')}</Muted>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          {AVISO_OPCOES.map((n) => {
+            const sel = avisoM === n;
+            return (
+              <Pressable
+                key={n}
+                onPress={() => escolherAviso(n)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: sel }}
+                style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 13, borderRadius: radius.pill, borderWidth: 1.5, borderColor: sel ? accent : colors.border, backgroundColor: sel ? alpha(accent, 0.15) : 'transparent', opacity: pressed ? 0.7 : 1 })}
+              >
+                <Text style={{ color: sel ? colors.text : colors.textMuted, fontWeight: '800', fontSize: 11 }}>{n ? `${n} m` : t('Só km')}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    ) : null;
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <LinearGradient colors={[alpha(emAndamento ? meta.color : accent, 0.45), colors.bg]} style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 10 }}>
@@ -786,7 +822,11 @@ function TreinoGuiado() {
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 140 }} showsVerticalScrollIndicator={false}>
         {fase === 'gps' ? (
-          <EsperaGps precisao={gps.precisao} sinal={!!gps.sinalEm && !semSinal} segundos={(Date.now() - esperaDesde) / 1000} cor={accent} />
+          <>
+            <EsperaGps precisao={gps.precisao} sinal={!!gps.sinalEm && !semSinal} segundos={(Date.now() - esperaDesde) / 1000} cor={accent} />
+            {/* corrida livre: dá para escolher o aviso da distância enquanto o GPS estabiliza */}
+            {seletorAviso ? <View style={{ marginTop: 14 }}>{seletorAviso}</View> : null}
+          </>
         ) : fase === 'pronto' || fase === 'iniciando' ? (
           <>
             <View style={{ flexDirection: 'row', gap: 10, backgroundColor: alpha(colors.cyan, 0.08), borderRadius: radius.md, padding: 12, marginBottom: 12 }}>
@@ -807,34 +847,7 @@ function TreinoGuiado() {
                 <Switch value={usarGps} onValueChange={setUsarGps} trackColor={{ true: accent }} />
               </View>
             ) : null}
-            {/* corrida livre com GPS: de quantos em quantos metros a voz avisa a distância */}
-            {livre && !(prova && kmProva) && usarGps && Platform.OS !== 'web' ? (
-              <View style={{ backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 14 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Ionicons name="megaphone" size={20} color={avisoM ? accent : colors.textMuted} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Avisar a distância')}</Text>
-                    <Muted style={{ fontSize: 10 }}>{t('A voz diz quanto você já correu. A cada km, também o pace do último km e o pace médio.')}</Muted>
-                  </View>
-                </View>
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                  {AVISO_OPCOES.map((n) => {
-                    const sel = avisoM === n;
-                    return (
-                      <Pressable
-                        key={n}
-                        onPress={() => escolherAviso(n)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: sel }}
-                        style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.pill, borderWidth: 1.5, borderColor: sel ? accent : colors.border, backgroundColor: sel ? alpha(accent, 0.15) : 'transparent', opacity: pressed ? 0.7 : 1 })}
-                      >
-                        <Text style={{ color: sel ? colors.text : colors.textMuted, fontWeight: '800', fontSize: 11 }}>{n ? `${n} m` : t('Só km')}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
+            {seletorAviso}
             {prova && kmProva ? (
               <View style={{ flexDirection: 'row', gap: 12, backgroundColor: alpha(accent, 0.1), borderRadius: radius.lg, borderWidth: 1.5, borderColor: alpha(accent, 0.6), padding: 14 }}>
                 <Ionicons name="flag" size={26} color={accent} />
