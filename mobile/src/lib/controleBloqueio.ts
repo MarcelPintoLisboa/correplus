@@ -1,7 +1,10 @@
 /**
  * Controle da corrida na tela bloqueada: uma notificação fixa (sem som nem vibração) enquanto o treino roda,
- * com os botões Pausar (ou Continuar, quando pausado) e Encerrar. Aparece na tela de bloqueio e na central,
- * sem precisar desbloquear o celular nem abrir o app.
+ * com tempo, distância, pace e a etapa atual (o que fazer e quanto falta). Botões, no máximo 3 (limite do Android):
+ *  - treino do plano: Pausar, Próxima etapa e Encerrar;
+ *  - corrida livre e prova: Pausar, Ouvir status (a voz diz tempo, distância e pace) e Encerrar;
+ *  - pausado: Continuar, Ouvir status e Encerrar.
+ * Aparece na tela de bloqueio e na central, sem precisar desbloquear o celular nem abrir o app.
  *
  * Android: o canal é de importância normal (não "baixa"): canais baixos são silenciosos e o Android esconde
  * notificações silenciosas da tela de bloqueio. O som e a vibração ficam desligados no próprio canal.
@@ -17,15 +20,18 @@ import { Platform } from 'react-native';
 
 import { t } from '@/i18n';
 
-export type AcaoBloqueio = 'pausar' | 'continuar' | 'encerrar';
+export type AcaoBloqueio = 'pausar' | 'continuar' | 'encerrar' | 'proxima' | 'status';
+const ACOES: readonly string[] = ['pausar', 'continuar', 'encerrar', 'proxima', 'status'];
 
 const ID = 'corre-corrida-andamento';
 const ID_FIM = 'corre-corrida-fim';
 /** canal novo: a importância de um canal não muda depois de criado (o antigo, baixo, é apagado) */
 const CANAL = 'corrida-andamento-v2';
 const CANAL_ANTIGO = 'corrida-andamento';
-const CAT_RODANDO = 'corre-rodando-v2';
-const CAT_PAUSADO = 'corre-pausado-v2';
+// categorias novas (v3): os botões de uma categoria já registrada no aparelho não mudam
+const CAT_RODANDO = 'corre-rodando-v3';
+const CAT_LIVRE = 'corre-livre-v3';
+const CAT_PAUSADO = 'corre-pausado-v3';
 const TAREFA = 'corre-acao-bloqueio';
 const nativo = Platform.OS === 'android' || Platform.OS === 'ios';
 
@@ -34,8 +40,16 @@ let preparo: Promise<boolean> | null = null;
 /** muda a cada esconder: uma notificação pedida antes não volta depois que a corrida acabou */
 let geracao = 0;
 
+/** último toque despachado: o mesmo toque pode chegar pelos dois caminhos (Android em segundo plano) */
+let ultimoToque = { acao: '', em: 0 };
+
 function despachar(acao: unknown) {
-  if (acao === 'pausar' || acao === 'continuar' || acao === 'encerrar') ouvinte?.(acao);
+  if (typeof acao !== 'string' || !ACOES.includes(acao)) return;
+  // a mesma ação de novo em menos de 1,5 s é o mesmo toque (senão Próxima etapa pularia duas etapas)
+  const agora = Date.now();
+  if (ultimoToque.acao === acao && agora - ultimoToque.em < 1500) return;
+  ultimoToque = { acao, em: agora };
+  ouvinte?.(acao as AcaoBloqueio);
 }
 
 if (nativo) {
@@ -66,7 +80,7 @@ export function prepararControleBloqueio(): Promise<boolean> {
         await Notifications.deleteNotificationChannelAsync(CANAL_ANTIGO).catch(() => {});
         await Notifications.setNotificationChannelAsync(CANAL, {
           name: t('Corrida em andamento'),
-          description: t('Pausar e encerrar a corrida pela tela bloqueada.'),
+          description: t('Acompanhar e controlar a corrida pela tela bloqueada.'),
           importance: AndroidImportance.DEFAULT,
           sound: null,
           enableVibrate: false,
@@ -81,8 +95,10 @@ export function prepararControleBloqueio(): Promise<boolean> {
         options: { opensAppToForeground: false, isAuthenticationRequired: false, isDestructive: destrutivo },
       });
       const encerrar = botao('encerrar', t('Encerrar'), true);
-      await Notifications.setNotificationCategoryAsync(CAT_RODANDO, [botao('pausar', t('Pausar')), encerrar]);
-      await Notifications.setNotificationCategoryAsync(CAT_PAUSADO, [botao('continuar', t('Continuar')), encerrar]);
+      const ouvir = botao('status', t('Ouvir status'));
+      await Notifications.setNotificationCategoryAsync(CAT_RODANDO, [botao('pausar', t('Pausar')), botao('proxima', t('Próxima etapa')), encerrar]);
+      await Notifications.setNotificationCategoryAsync(CAT_LIVRE, [botao('pausar', t('Pausar')), ouvir, encerrar]);
+      await Notifications.setNotificationCategoryAsync(CAT_PAUSADO, [botao('continuar', t('Continuar')), ouvir, encerrar]);
       await Notifications.registerTaskAsync(TAREFA).catch(() => null);
       return true;
     } catch {
@@ -117,14 +133,17 @@ function conteudo(titulo: string, texto: string, extra: Partial<Notifications.No
   };
 }
 
-/** mostra ou atualiza a notificação da corrida (mesmo id: substitui a anterior) */
-export async function mostrarControleBloqueio(info: { titulo: string; texto: string; pausado: boolean }) {
+/**
+ * mostra ou atualiza a notificação da corrida (mesmo id: substitui a anterior).
+ * etapas: treino com etapas (botão Próxima etapa); sem etapas, o botão do meio é Ouvir status.
+ */
+export async function mostrarControleBloqueio(info: { titulo: string; texto: string; pausado: boolean; etapas: boolean }) {
   const minha = geracao;
   if (!(await prepararControleBloqueio()) || minha !== geracao) return;
   Notifications.dismissNotificationAsync(ID_FIM).catch(() => {});
   await Notifications.scheduleNotificationAsync({
     identifier: ID,
-    content: conteudo(info.titulo, info.texto, { categoryIdentifier: info.pausado ? CAT_PAUSADO : CAT_RODANDO, sticky: true, autoDismiss: false }),
+    content: conteudo(info.titulo, info.texto, { categoryIdentifier: info.pausado ? CAT_PAUSADO : info.etapas ? CAT_RODANDO : CAT_LIVRE, sticky: true, autoDismiss: false }),
     trigger: Platform.OS === 'android' ? { channelId: CANAL } : null,
   }).catch(() => {});
 }

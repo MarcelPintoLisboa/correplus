@@ -78,7 +78,10 @@ Quando a tela da corrida abre:
 
 1. O GPS liga sozinho e o app espera o sinal ficar bom (**10 m ou menos**). Fique num lugar aberto. Na primeira vez, o celular pergunta se o Corre+ pode usar a sua localização: escolha **Permitir durante o uso do app** (ou **Ao usar o app**, no iPhone). Isso basta: o GPS continua medindo com a tela bloqueada e com o app em segundo plano.
 2. Quando o sinal fica bom, a corrida **começa sozinha** e a voz avisa "GPS pronto!". Se tiver pressa, toque em **Começar mesmo assim**.
-3. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular.
+3. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular. Lá aparecem o tempo, a distância, o seu ritmo e, no treino do plano, a etapa atual e quanto falta. Pela tela bloqueada você também pode:
+   - **Próxima etapa** (treino do plano): pula para a etapa seguinte. Na última etapa, termina o treino;
+   - **Ouvir status** (corrida livre, prova ou pausado): a voz diz o tempo, a distância, o ritmo e a etapa, bom para quem corre de fone;
+   - **Encerrar**: termina a corrida. Depois, abra o app para salvar.
 4. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
 5. Toque em **Salvar corrida**. Você não precisa digitar nada: a distância vem do GPS.
 

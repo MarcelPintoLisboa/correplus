@@ -116,7 +116,8 @@ O resultado é um **plano de treino pessoal**, semana a semana, até o dia da pr
    - pausar ou continuar;
    - pular a etapa;
    - encerrar;
-   - **reiniciar do zero**: pelo botão quando o treino está pausado, ou ao tocar em parar.
+   - **reiniciar do zero**: pelo botão quando o treino está pausado, ou ao tocar em parar;
+   - **tela bloqueada** (`lib/controleBloqueio.ts`, `avisarBloqueio` e `falarStatus` em `app/guiado/[id].tsx`): notificação fixa com tempo, km, pace médio e a etapa (`etapaAgora`: número, nome, quanto falta e ritmo alvo). Botões: no plano **Pausar**, **Próxima etapa** e **Encerrar**; na corrida livre e na prova **Pausar**, **Ouvir status** e **Encerrar**; pausado **Continuar**, **Ouvir status** e **Encerrar** (no máximo 3, limite do Android). Atualiza a cada 30 s no Android e na troca de etapa (no iPhone só etapas de 1 min ou mais, porque cada atualização acende a tela), a cada km, ao pausar e ao continuar. `despachar` ignora a mesma ação repetida em menos de 1,5 s: no Android em segundo plano o mesmo toque chega pela tarefa e pelo ouvinte.
 4. **Fim:**
    - mostra tempo, distância do GPS, pace médio, o percurso desenhado com as cores do ritmo e as parciais por km;
    - **Fazer de novo** volta ao começo e descarta o resultado não registrado;

@@ -198,17 +198,57 @@ function TreinoGuiado() {
     return !!g.modo && !g.simulado;
   };
 
-  /** notificação da tela bloqueada: tempo e distância de agora, com Pausar ou Continuar */
+  /** etapa atual do treino do plano: nome, número e quanto falta (null na corrida livre e na prova) */
+  function etapaAgora() {
+    if (livre) return null;
+    const st = r.current;
+    const b = blocos[st.idx];
+    if (!b) return null;
+    const g = lerGps();
+    const dentro = decorrido() - st.inicioBloco;
+    const resta = porDistancia(b, g, dentro) ? metrosTexto(b.distancia_km! * 1000 - (g.metros - st.inicioMetros)) : relogio(Math.ceil(Math.max(0, b.segundos - dentro)));
+    return { n: st.idx + 1, total: blocos.length, nome: nomeBloco(b), oQue: b.titulo || acaoBloco(b), resta, pace: b.pace };
+  }
+
+  /** notificação da tela bloqueada: tempo, distância, pace e a etapa de agora, com os botões */
   const desligarBloqueio = useRef<(() => void) | null>(null);
+  /** quando a notificação foi atualizada pela última vez (s do cronômetro) */
+  const avisoBloqueioEm = useRef(0);
   function avisarBloqueio(pausado: boolean) {
     const g = lerGps();
-    const km = g.modo && !g.simulado && g.metros > 50 ? ` · ${formatKm(g.metros / 1000, 3)} km` : '';
+    const e = decorrido();
+    avisoBloqueioEm.current = e;
+    const medindo = g.modo && !g.simulado && g.metros > 50;
+    const linha1 = [relogio(Math.round(e)), medindo ? `${formatKm(g.metros / 1000, 2)} km` : '', medindo && g.metros >= 200 ? `${formatPace(e / (g.metros / 1000))}/km` : '']
+      .filter(Boolean)
+      .join(' · ');
+    const et = etapaAgora();
+    const linha2 = et
+      ? t('Etapa {n} de {total}: {nome} · faltam {r}', { n: et.n, total: et.total, nome: et.nome, r: et.resta }) + (et.pace ? ' · ' + t('Ritmo {p}/km', { p: et.pace }) : '')
+      : '';
     const nome = livre ? nomeLivre : s!.title;
     mostrarControleBloqueio({
       titulo: pausado ? t('{n} · pausada', { n: nome }) : t('{n} · em andamento', { n: nome }),
-      texto: relogio(Math.round(decorrido())) + km + (pausado ? ' · ' + t('Toque em Continuar para voltar.') : ''),
+      texto: [linha1, linha2, pausado ? t('Toque em Continuar para voltar.') : ''].filter(Boolean).join('\n'),
       pausado,
+      etapas: !livre,
     });
+  }
+
+  /** Ouvir status (botão da tela bloqueada): a voz diz tempo, distância, pace e a etapa, mesmo com a voz desligada */
+  function falarStatus() {
+    const g = lerGps();
+    const e = decorrido();
+    const partes = [t('Tempo: {t}.', { t: falaTempo(e) })];
+    if (g.modo && !g.simulado && g.metros > 50) {
+      partes.push(t('Distância: {d} quilômetros.', { d: formatKm(g.metros / 1000, 2) }));
+      if (g.metros >= 200) partes.push(t('Pace médio {p}.', { p: falaTempo(e / (g.metros / 1000)) }));
+    }
+    const et = etapaAgora();
+    if (et) partes.push(t('Etapa {n} de {total}: {nome}. Faltam {r}.', { n: et.n, total: et.total, nome: et.nome, r: et.resta }));
+    if (faseRef.current === 'pausado') partes.push(t('Treino pausado.'));
+    Speech.stop();
+    Speech.speak(partes.join(' '), { language: isEn() ? 'en-US' : 'pt-BR', useApplicationAudioSession: false });
   }
   function pararBloqueio() {
     desligarBloqueio.current?.();
@@ -220,6 +260,9 @@ function TreinoGuiado() {
     r.current.avisos = new Set();
     vibrar();
     falar((antes ? antes + ' ' : '') + falaInicio(blocos[i], blocos[i + 1], comGps()), true);
+    // etapa nova: a notificação da tela bloqueada mostra o que fazer agora. No iPhone cada atualização
+    // acende a tela: lá só nas etapas de 1 min ou mais (tiros curtos acenderiam a tela no bolso a toda hora)
+    if (faseRef.current === 'rodando' && (Platform.OS !== 'ios' || (blocos[i]?.segundos ?? 0) >= 60)) avisarBloqueio(false);
   }
 
   function terminar(antes = false) {
@@ -352,6 +395,9 @@ function TreinoGuiado() {
             falar(t('{a} de treino. Faltam {r} no total.', { a: falaTempo(cinco * 300), r: falaTempo(total - e) }));
         }
       }
+      // Android: a notificação acompanha o tempo e a distância a cada 30 s (no iPhone cada atualização
+      // acenderia a tela; lá ela muda na troca de etapa, a cada km, ao pausar e ao continuar)
+      if (Platform.OS === 'android' && e - avisoBloqueioEm.current >= 30) avisarBloqueio(false);
       atualizar();
     }, 250);
     return () => clearInterval(timer);
@@ -467,12 +513,14 @@ function TreinoGuiado() {
     r.current = novaCorrida();
     mudarFase('rodando');
     activateKeepAwakeAsync(TAG).catch(() => {});
-    // tela bloqueada: Pausar / Continuar pela notificação, sem desbloquear (as ações conferem a fase)
+    // tela bloqueada: Pausar, Continuar, Próxima etapa, Ouvir status e Encerrar pela notificação (as ações conferem a fase)
     desligarBloqueio.current?.();
     desligarBloqueio.current = ouvirControleBloqueio((acao) => {
       if (acao === 'pausar' && faseRef.current === 'rodando') pausar();
       else if (acao === 'continuar' && faseRef.current === 'pausado') continuar();
       else if (acao === 'encerrar' && (faseRef.current === 'rodando' || faseRef.current === 'pausado')) terminar(true);
+      else if (acao === 'proxima' && faseRef.current === 'rodando' && !livre) proxima();
+      else if (acao === 'status' && (faseRef.current === 'rodando' || faseRef.current === 'pausado')) falarStatus();
     });
     avisarBloqueio(false);
     r.current.avisos = new Set();

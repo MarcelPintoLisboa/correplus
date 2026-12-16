@@ -64,6 +64,7 @@ flowchart LR
   B -- Começar mesmo assim --> C
   C --> D[Correndo<br/>voz a cada etapa e km<br/>incentivo na reta final]
   D -- Pausar<br/>no app ou na tela bloqueada --> P[Pausado]
+  D -- Próxima etapa ou Ouvir status<br/>na tela bloqueada --> D
   P -- Continuar --> D
   D -- fim do plano ou Encerrar --> F[Resumo<br/>tempo · km · pace · percurso · parciais]
   P -- Encerrar --> F
@@ -140,7 +141,12 @@ O Início não tem atalho de registrar treino: no fim da corrida, um toque em **
 ### 5. Treino guiado e corrida livre
 - Ao abrir a tela, o GPS já liga e o app **espera a precisão ficar em 10 m ou menos (≤ 10 m)** (3 leituras seguidas, todas ≤ 10 m). Na espera, o app lê o GPS a cada segundo mesmo com a pessoa parada (a medição da corrida só recebe posição a cada 3 m de deslocamento), então a largada acontece assim que a precisão fica em 10 m ou menos. Aí a corrida **começa a ser registrada sozinha**, sem tocar em nada, e a voz avisa "GPS pronto!". Dá para começar antes ("Começar mesmo assim") ou cancelar. Sem a permissão de localização, nada começa sozinho: vale o botão, só pelo tempo.
 - **Localização**: basta a permissão **durante o uso do app** (no iPhone, **Ao usar o app**); o app não pede mais "o tempo todo". O GPS é ligado com o app aberto, na largada, e continua medindo com a tela bloqueada e com o app em segundo plano: no Android, pela notificação fixa **Corre+ medindo seu treino**; no iPhone, com o indicador azul de localização no topo da tela. Só se o GPS não conseguir ligar assim, a tela avisa **GPS só com o app aberto**.
-- **Tela bloqueada**: durante a corrida o Corre+ aparece na tela de bloqueio com uma notificação fixa, sem som nem vibração (tempo e km), e os botões **Pausar** (ou **Continuar**, quando pausada) e **Encerrar**. Dá para pausar, voltar e encerrar sem desbloquear o celular. Encerrada assim, fica o aviso "Corrida encerrada · abra o app para salvar". No Android o canal é de importância normal porque o sistema esconde notificações silenciosas da tela de bloqueio. Usa `expo-notifications` só com notificações locais (sem push).
+- **Tela bloqueada**: durante a corrida o Corre+ aparece na tela de bloqueio com uma notificação fixa, sem som nem vibração. Ela mostra o tempo, os km e o pace médio e, no treino do plano, a etapa atual (**Etapa 3 de 8: Tiro · faltam 250 m**, com o ritmo alvo). No Android ela se atualiza a cada 30 s; no iPhone, a cada etapa nova de 1 min ou mais, a cada km, ao pausar e ao continuar (cada atualização acende a tela). **Próxima etapa** na última etapa termina o treino. Um mesmo toque que chega duas vezes (no Android em segundo plano) conta uma vez só. Botões, sem desbloquear o celular:
+  - treino do plano: **Pausar**, **Próxima etapa** e **Encerrar**;
+  - corrida livre e prova: **Pausar**, **Ouvir status** e **Encerrar**;
+  - pausada: **Continuar**, **Ouvir status** e **Encerrar**.
+
+  **Ouvir status** faz a voz dizer o tempo, a distância, o pace médio e a etapa (bom com fone), mesmo com a voz desligada. Encerrada assim, fica o aviso "Corrida encerrada · abra o app para salvar". No Android o canal é de importância normal porque o sistema esconde notificações silenciosas da tela de bloqueio. Usa `expo-notifications` só com notificações locais (sem push).
 - A **voz** diz o roteiro, o que fazer em cada etapa e o próximo passo. Na corrida livre, a cada km fala o pace do km, a velocidade e o pace médio.
 - **Incentivo na reta final** (treino do plano com 10 min ou mais): a voz anima o corredor na **metade**, nos **3/4** e nos **90%** do treino inteiro ("Vamos mais um pouco, que já está chegando!", "Reta final! Você consegue!"), sorteando entre duas frases em cada momento. O progresso soma as etapas por tempo e por distância; voltando de uma pausa com mais de um marco passado, fala só o mais recente. A corrida livre não tem fim previsto, então não recebe esses avisos.
 - O GPS mede a distância também com a tela bloqueada e desenha o **percurso** colorido pelo ritmo, sobre um parque ilustrado.
