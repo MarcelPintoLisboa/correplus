@@ -2077,6 +2077,8 @@ export const en: Record<string, string> = {
   '{n} · em andamento': '{n} · in progress',
   'Toque em Continuar para voltar.': 'Tap Continue to resume.',
   'Ouvir status': 'Hear status',
+  Pausado: 'Paused',
+  'Em treino': 'Running',
   'Etapa {n} de {total}: {nome} · faltam {r}': 'Step {n} of {total}: {nome} · {r} left',
   'Etapa {n} de {total}: {nome}. Faltam {r}.': 'Step {n} of {total}: {nome}. {r} left.',
   'Tempo: {t}.': 'Time: {t}.',

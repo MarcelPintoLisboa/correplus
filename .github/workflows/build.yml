@@ -386,6 +386,9 @@ jobs:
           # release → perfil ad-hoc (instalar direto); loja → perfil App Store
           if [ "$DESTINO" = loja ]; then PROFILE_B64="$PERFIL_LOJA"; else PROFILE_B64="$PERFIL_ADHOC"; fi
           if [ -z "$P12_B64" ] || [ -z "$PROFILE_B64" ] || [ -z "$TEAM_ID" ]; then echo "Sem os secrets IOS_*: IPA sem assinatura."; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # o painel da corrida (Live Activity) é uma extensão com o próprio App ID e perfil; a assinatura
+          # abaixo só configura o perfil do app principal, então o archive assinado falharia
+          if [ -d ios/ExpoWidgetsTarget ]; then echo "::warning::Extensão ExpoWidgetsTarget sem perfil de assinatura no workflow: IPA sem assinatura."; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
           KC_PASS="$(openssl rand -base64 24)"
           echo "$P12_B64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
@@ -461,7 +464,15 @@ jobs:
           ENT=$(find . -maxdepth 2 -name "*.entitlements" -path "./${{ steps.proj.outputs.scheme }}/*" | head -1)
           if [ -n "$ENT" ]; then
             find "$APP/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -exec codesign --force --sign - --timestamp=none {} \; 2>/dev/null || true
-            find "$APP/PlugIns" -maxdepth 1 -name "*.appex" -exec codesign --force --sign - --timestamp=none {} \; 2>/dev/null || true
+            # extensões (ex.: a Live Activity do painel da corrida, ExpoWidgetsTarget): cada uma com os próprios
+            # entitlements (App Group), senão o Sideloadly não pede o App Group e o painel não recebe os dados
+            for EXT in "$APP"/PlugIns/*.appex; do
+              [ -d "$EXT" ] || continue
+              NOME=$(basename "$EXT" .appex)
+              EXT_ENT=$(find . -maxdepth 2 -name "*.entitlements" -path "./$NOME/*" | head -1)
+              if [ -n "$EXT_ENT" ]; then codesign --force --sign - --timestamp=none --entitlements "$EXT_ENT" "$EXT" || true
+              else codesign --force --sign - --timestamp=none "$EXT" 2>/dev/null || true; fi
+            done
             codesign --force --sign - --timestamp=none --entitlements "$ENT" "$APP"
           fi
           mkdir -p "$RUNNER_TEMP/ipa/Payload" "$GITHUB_WORKSPACE/dist"

@@ -19,6 +19,7 @@ import { formatKm, formatPace } from '@/lib/format';
 import { ehDiaDaProva } from '@/lib/rankingProva';
 import { desligarSondaPrecisao, type EstadoGps, gpsEstavel, iniciarGps, lerGps, lerTrajeto, ligarSondaPrecisao, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaRoteiro, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
+import type { PainelCorrida } from '@/lib/painelBloqueio';
 import { avisarFimBloqueio, esconderControleBloqueio, esconderFimBloqueio, mostrarControleBloqueio, ouvirControleBloqueio, prepararControleBloqueio } from '@/lib/controleBloqueio';
 import { limparResultado, salvarResultado } from '@/lib/resultadoTreino';
 import { supabase } from '@/lib/supabase';
@@ -214,7 +215,7 @@ function TreinoGuiado() {
   const desligarBloqueio = useRef<(() => void) | null>(null);
   /** quando a notificação foi atualizada pela última vez (s do cronômetro) */
   const avisoBloqueioEm = useRef(0);
-  function avisarBloqueio(pausado: boolean) {
+  function avisarBloqueio(pausado: boolean, periodica = false) {
     const g = lerGps();
     const e = decorrido();
     avisoBloqueioEm.current = e;
@@ -227,11 +228,39 @@ function TreinoGuiado() {
       ? t('Etapa {n} de {total}: {nome} · faltam {r}', { n: et.n, total: et.total, nome: et.nome, r: et.resta }) + (et.pace ? ' · ' + t('Ritmo {p}/km', { p: et.pace }) : '')
       : '';
     const nome = livre ? nomeLivre : s!.title;
+    const kmFeito = medindo ? g.metros / 1000 : 0;
+    // painel com o layout do Corre+ (o mesmo da tela da corrida): tudo formatado e traduzido aqui
+    const painel: PainelCorrida = {
+      estado: t(pausado ? 'Pausado' : 'Em treino'),
+      pausado,
+      temEtapas: !livre,
+      km: formatKm(kmFeito, 3),
+      tempo: relogio(Math.round(e)),
+      paceAtual: medindo && g.paceAtual ? formatPace(g.paceAtual) : '--:--',
+      paceMedio: kmFeito >= 0.05 ? formatPace(e / kmFeito) : '--:--',
+      velAtual: medindo && g.paceAtual ? `${formatKm(kmh(g.paceAtual), 1)} km/h` : '-- km/h',
+      velMedia: kmFeito >= 0.05 ? `${formatKm(kmh(e / kmFeito), 1)} km/h` : '-- km/h',
+      etapa: linha2,
+      r: {
+        distancia: t('DISTÂNCIA PERCORRIDA'),
+        tempo: t('Tempo'),
+        paceAtual: t('Pace atual'),
+        paceMedio: t('Pace médio'),
+        velAtual: t('Velocidade atual'),
+        velMedia: t('Velocidade média'),
+        pausar: t('Pausar'),
+        continuar: t('Continuar'),
+        proxima: t('Próxima etapa'),
+        encerrar: t('Encerrar'),
+      },
+    };
     mostrarControleBloqueio({
       titulo: pausado ? t('{n} · pausada', { n: nome }) : t('{n} · em andamento', { n: nome }),
       texto: [linha1, linha2, pausado ? t('Toque em Continuar para voltar.') : ''].filter(Boolean).join('\n'),
       pausado,
       etapas: !livre,
+      painel,
+      periodica,
     });
   }
 
@@ -395,9 +424,9 @@ function TreinoGuiado() {
             falar(t('{a} de treino. Faltam {r} no total.', { a: falaTempo(cinco * 300), r: falaTempo(total - e) }));
         }
       }
-      // Android: a notificação acompanha o tempo e a distância a cada 30 s (no iPhone cada atualização
-      // acenderia a tela; lá ela muda na troca de etapa, a cada km, ao pausar e ao continuar)
-      if (Platform.OS === 'android' && e - avisoBloqueioEm.current >= 30) avisarBloqueio(false);
+      // o painel da tela bloqueada acompanha o tempo, a distância e o pace a cada 5 s (Live Activity e a
+      // notificação com layout não tocam som nem acendem a tela ao atualizar)
+      if (Platform.OS !== 'web' && e - avisoBloqueioEm.current >= 5) avisarBloqueio(false, true);
       atualizar();
     }, 250);
     return () => clearInterval(timer);

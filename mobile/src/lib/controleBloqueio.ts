@@ -6,6 +6,10 @@
  *  - pausado: Continuar, Ouvir status e Encerrar.
  * Aparece na tela de bloqueio e na central, sem precisar desbloquear o celular nem abrir o app.
  *
+ * Com o painel (lib/painelBloqueio), a corrida aparece com o layout do Corre+: Live Activity no iPhone e
+ * notificação com layout próprio no Android, com distância, tempo, pace, velocidade e os botões Pausar
+ * (ou Continuar), Próxima etapa (plano) e Encerrar. A notificação simples só aparece se o painel não ligar.
+ *
  * Android: o canal é de importância normal (não "baixa"): canais baixos são silenciosos e o Android esconde
  * notificações silenciosas da tela de bloqueio. O som e a vibração ficam desligados no próprio canal.
  *
@@ -19,6 +23,7 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
 import { t } from '@/i18n';
+import { fecharPainel, mostrarPainel, ouvirPainel, type PainelCorrida } from '@/lib/painelBloqueio';
 
 export type AcaoBloqueio = 'pausar' | 'continuar' | 'encerrar' | 'proxima' | 'status';
 const ACOES: readonly string[] = ['pausar', 'continuar', 'encerrar', 'proxima', 'status'];
@@ -39,6 +44,8 @@ let ouvinte: ((a: AcaoBloqueio) => void) | null = null;
 let preparo: Promise<boolean> | null = null;
 /** muda a cada esconder: uma notificação pedida antes não volta depois que a corrida acabou */
 let geracao = 0;
+/** quando a notificação simples foi postada pela última vez (ms) */
+let simplesEm = 0;
 
 /** último toque despachado: o mesmo toque pode chegar pelos dois caminhos (Android em segundo plano) */
 let ultimoToque = { acao: '', em: 0 };
@@ -61,6 +68,8 @@ if (nativo) {
         : { shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false },
   });
   Notifications.addNotificationResponseReceivedListener((r) => despachar(r.actionIdentifier));
+  // botões do painel com o layout do Corre+ (Live Activity e notificação com layout)
+  ouvirPainel(despachar);
   if (!TaskManager.isTaskDefined(TAREFA)) {
     TaskManager.defineTask(TAREFA, async ({ data }) => {
       if (data && typeof data === 'object' && 'actionIdentifier' in data) despachar((data as { actionIdentifier?: unknown }).actionIdentifier);
@@ -137,9 +146,28 @@ function conteudo(titulo: string, texto: string, extra: Partial<Notifications.No
  * mostra ou atualiza a notificação da corrida (mesmo id: substitui a anterior).
  * etapas: treino com etapas (botão Próxima etapa); sem etapas, o botão do meio é Ouvir status.
  */
-export async function mostrarControleBloqueio(info: { titulo: string; texto: string; pausado: boolean; etapas: boolean }) {
+/** periodica: atualização só do tempo e da distância (no iPhone a notificação simples não é repostada: acenderia a tela) */
+export async function mostrarControleBloqueio(info: { titulo: string; texto: string; pausado: boolean; etapas: boolean; painel?: PainelCorrida; periodica?: boolean }) {
   const minha = geracao;
-  if (!(await prepararControleBloqueio()) || minha !== geracao) return;
+  const permitido = await prepararControleBloqueio();
+  if (minha !== geracao) return;
+  // painel com o layout do Corre+ (no iPhone a Live Activity não depende da permissão de notificação)
+  if (info.painel && (permitido || Platform.OS === 'ios')) {
+    const ok = await mostrarPainel(info.painel, { canal: CANAL, titulo: info.titulo, texto: info.texto });
+    if (minha !== geracao) {
+      fecharPainel();
+      return;
+    }
+    if (ok) {
+      Notifications.dismissNotificationAsync(ID).catch(() => {});
+      Notifications.dismissNotificationAsync(ID_FIM).catch(() => {});
+      return;
+    }
+  }
+  if (!permitido || (info.periodica && Platform.OS === 'ios')) return;
+  // sem o painel, a notificação simples do Android acompanha a corrida a cada 30 s (não a cada 5 s)
+  if (info.periodica && Date.now() - simplesEm < 30000) return;
+  simplesEm = Date.now();
   Notifications.dismissNotificationAsync(ID_FIM).catch(() => {});
   await Notifications.scheduleNotificationAsync({
     identifier: ID,
@@ -162,6 +190,7 @@ export async function avisarFimBloqueio(titulo: string, texto: string) {
 export function esconderControleBloqueio() {
   geracao++;
   if (!nativo) return;
+  fecharPainel();
   Notifications.dismissNotificationAsync(ID).catch(() => {});
   Notifications.cancelScheduledNotificationAsync(ID).catch(() => {});
 }

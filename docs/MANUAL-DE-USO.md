@@ -78,9 +78,9 @@ Quando a tela da corrida abre:
 
 1. O GPS liga sozinho e o app espera o sinal ficar bom (**10 m ou menos**). Fique num lugar aberto. Na primeira vez, o celular pergunta se o Corre+ pode usar a sua localização: escolha **Permitir durante o uso do app** (ou **Ao usar o app**, no iPhone). Isso basta: o GPS continua medindo com a tela bloqueada e com o app em segundo plano.
 2. Quando o sinal fica bom, a corrida **começa sozinha** e a voz avisa "GPS pronto!". Se tiver pressa, toque em **Começar mesmo assim**.
-3. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular. Lá aparecem o tempo, a distância, o seu ritmo e, no treino do plano, a etapa atual e quanto falta. Pela tela bloqueada você também pode:
+3. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular. Na corrida livre e nos treinos do plano, a tela bloqueada mostra o painel do Corre+, com as mesmas cores do app: a distância percorrida, o tempo, o ritmo atual e o médio, a velocidade atual e a média e, no treino do plano, a etapa atual e quanto falta. No Android, puxe a notificação para baixo para ver o painel inteiro. Pelo painel você pode:
+   - **Pausar** e depois **Continuar**;
    - **Próxima etapa** (treino do plano): pula para a etapa seguinte. Na última etapa, termina o treino;
-   - **Ouvir status** (corrida livre, prova ou pausado): a voz diz o tempo, a distância, o ritmo e a etapa, bom para quem corre de fone;
    - **Encerrar**: termina a corrida. Depois, abra o app para salvar.
 4. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
 5. Toque em **Salvar corrida**. Você não precisa digitar nada: a distância vem do GPS.
@@ -258,6 +258,8 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 ---
 
 ## Dúvidas comuns
+
+**O painel da corrida não aparece na tela bloqueada do iPhone.** Confira em Ajustes → Corre+ se **Atividades ao Vivo** está ligado. Os botões do painel funcionam a partir do iOS 17. Sem o painel, aparece um aviso simples com os mesmos botões e o **Ouvir status**, que faz a voz dizer como está a corrida.
 
 **Preciso permitir a localização "o tempo todo"?** Não. **Permitir durante o uso do app** (no iPhone, **Ao usar o app**) basta: comece a corrida com o app aberto e pode bloquear a tela e guardar o celular no bolso. No Android aparece a notificação **Corre+ medindo seu treino** (se as notificações do Corre+ estiverem permitidas); no iPhone, um indicador azul no topo da tela. Se você negou a localização, ative de novo nos ajustes do celular, em Corre+ → Localização.
 
