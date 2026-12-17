@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { EvolutionChart, WeeklyBars } from '@/components/charts';
+import { EvolutionChart } from '@/components/charts';
 import { Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen, SectionHeader, Stat, Title } from '@/components/ui';
 import { ComecarCorrida } from '@/components/ComecarCorrida';
 import { CorridaDoDiaPopup } from '@/components/CorridaDoDiaPopup';
@@ -47,19 +47,9 @@ function ResultsScreen() {
     return { total, time, best: isFinite(best) ? best : null, longest, avg: total ? time / total : null, delta: first && last ? first - last : null };
   }, [workouts]);
 
-  // km por semana (últimas 8)
   // melhores marcas (recordes de cada categoria)
   const ranking = useMemo(() => calcularRanking(workouts), [workouts]);
   const recordes = CATEGORIAS.filter((c) => ranking[c.id].length).slice(0, 4);
-  const weekly = useMemo(() => {
-    const now = new Date();
-    const arr = Array.from({ length: 8 }, () => 0);
-    workouts.forEach((w) => {
-      const diff = Math.floor((now.getTime() - new Date(w.performed_at).getTime()) / (7 * 86_400_000));
-      if (diff >= 0 && diff < 8) arr[7 - diff] += Number(w.distance_km);
-    });
-    return arr;
-  }, [workouts]);
 
   if (loading) return <Loading />;
 
@@ -131,11 +121,6 @@ function ResultsScreen() {
           {' · '}{t('Toque num ponto para ver a corrida')}
         </Muted>
         <CorridaDoDiaPopup dia={corridasDoDia.length ? diaAberto : null} corridas={corridasDoDia} cor={accent} cor2={accent2} onFechar={() => setDiaAberto(null)} />
-      </Card>
-
-      <Card delay={180}>
-        <Text style={[font.h3, { color: colors.text, marginBottom: 12 }]}>{t('Km por semana')}</Text>
-        <WeeklyBars values={weekly} labels={weekly.map((_, i) => (i === 7 ? t('Atual') : `-${7 - i}`))} width={larguraCard} color={accent} />
       </Card>
 
       {recordes.length ? (

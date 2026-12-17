@@ -187,7 +187,6 @@ Ordem da tela (a mesma pelo histórico): arte → **Personalizar a imagem** (rec
 - **Evolução** (`app/(tabs)/results.tsx`):
   - totais (km, tempo, treinos, melhor pace, pace médio, mais longo);
   - gráfico de pace, km acumulados ou distância. Tocar num ponto (cada ponto é um dia) destaca o ponto e abre um popup (`components/CorridaDoDiaPopup.tsx`) com as corridas daquele dia: título, horário, distância, tempo, pace, FC média, como se sentiu, anotações e **Ver registro** (abre `/workout/[id]`). Com mais de uma corrida no dia, mostra o total do dia. O toque vale para o ponto mais perto do dedo (`onPonto` em `components/charts.tsx`); fecha no **X** ou tocando fora;
-  - km por semana;
   - histórico de treinos.
 - **Acumulado** (`app/acumulado.tsx`, cálculo em `lib/acumulado.ts`, arte em `components/AcumuladoCard.tsx`). Abre pelo botão **Ver e publicar acumulado**.
   - **Período:** últimos 7 dias, últimos 30 dias ou desde o início.

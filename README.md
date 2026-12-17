@@ -10,7 +10,7 @@ O **manual para quem usa o app** (corredor e organizador, sem termos técnicos) 
 | Início com o **acumulado de km no app** (filtro por período e tipo), a corrida e a contagem regressiva | **Corridas de rua**: adicionar, editar (nome, logo, capa, cores, local, data) e excluir |
 | **Anamnese e estratégia** (objetivo, ritmo, rotina, prazo, segurança e termo) que gera o plano pessoal só de corrida até a prova, revista a cada 15 dias | **Gerar treinos**: planos por distância × nível até o dia da prova, editáveis |
 | **Treino guiado e corrida livre** com voz e GPS: a distância, o tempo e o pace vêm preenchidos; é só salvar | **Anamnese e plano pessoal** (respostas, triagem e termo aceito) · **Desconfortos** relatados depois do treino |
-| Evolução (pace, km acumulado, km por semana) e **histórico das corridas livres** com horário | **Patrocinadores**: banners, cotas, cupons, material (link) e métricas |
+| Evolução (pace, km acumulado e distância por dia) e **histórico das corridas livres** com horário | **Patrocinadores**: banners, cotas, cupons, material (link) e métricas |
 | **Post para o Instagram** com o mapa do percurso, km, tempo, pace e melhor km | Publicações (avisos, notícias, promoções), dicas e nutrição |
 | **Mural** interno da corrida (texto, foto, treino, curtidas) e ranking | Inscritos e nº de peito (sorteado, sem repetir na corrida) · **importar corredores por planilha** · CRM de leads |
 
@@ -203,7 +203,7 @@ Antes dos botões de publicar aparece o cartão **Marque a corrida no post**, co
 Daí sai para os Stories, o Feed, a galeria ou o mural da corrida. No **mural do app** vai a **arte inteira** (foto, mapa do percurso, km, tempo, pace, melhor km e patrocinadores), em JPG na pasta `posts/`. O mural mostra essa arte em 9:16, sem cortar.
 
 ### 8. Evolução e histórico
-- **Evolução**: começar a correr dali (o **próximo treino** do plano e a **corrida livre**; no fim, **Salvar corrida** abre o registro com a arte), totais, gráficos (pace, km acumulado, distância; **tocar num ponto do gráfico** abre um popup com as corridas daquele dia: distância, tempo, pace, FC média, como se sentiu, anotações e **Ver registro**), km por semana e o histórico com dia e horário.
+- **Evolução**: começar a correr dali (o **próximo treino** do plano e a **corrida livre**; no fim, **Salvar corrida** abre o registro com a arte), totais, gráficos (pace, km acumulado, distância; **tocar num ponto do gráfico** abre um popup com as corridas daquele dia: distância, tempo, pace, FC média, como se sentiu, anotações e **Ver registro**) e o histórico com dia e horário.
 - **Melhores marcas** (`/marcas`): ranking pessoal, com o top 5 de cada categoria: tempo em 1 km, 5 km, 10 km, meia maratona e maratona, mais longa e melhor pace. Nas distâncias, com GPS vale o trecho mais rápido dentro do treino, sem contar as pausas (como os "melhores esforços"); sem GPS, o treino com pelo menos aquela distância, pelo pace médio. Distância estimada não entra. Na Evolução aparecem os recordes, com o atalho "Ver ranking". Tocar numa marca abre o treino.
 - **Corridas livres** (`/livres`): cada corrida com dia, horário de início e fim, km, tempo e pace, agrupadas por mês, com resumo e selos de melhor pace e corrida mais longa.
 - **Apagar corrida**: a lixeira no histórico da Evolução e nas Corridas livres apaga a corrida (com confirmação). Ela sai do histórico, da Evolução, do acumulado e do ranking.

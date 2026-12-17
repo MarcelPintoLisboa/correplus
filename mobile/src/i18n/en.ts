@@ -213,7 +213,6 @@ export const en: Record<string, string> = {
   'Distância de cada treino': 'Distance per workout',
   'Distância de cada dia': 'Distance per day',
   'Km por semana': 'Km per week',
-  Atual: 'Now',
   'Histórico': 'History',
   'Sem dados ainda': 'No data yet',
 
