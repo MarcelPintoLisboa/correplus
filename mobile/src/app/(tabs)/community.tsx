@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
 
+import { LargadasGrupo } from '@/components/LargadasGrupo';
 import { PostRankingCard } from '@/components/PostRanking';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { Avatar, Card, EmptyState, Loading, Muted, Screen, Title } from '@/components/ui';
@@ -22,10 +23,12 @@ const POR_PAGINA = 20;
 /** Mural interno da corrida: só os corredores associados à MESMA corrida veem, publicam fotos/treinos e comentam */
 function CommunityScreen() {
   const { session, isAdmin } = useAuth();
-  const { event, accent } = useActiveEvent();
+  const { event, accent, accent2 } = useActiveEvent();
   const uid = session?.user.id;
   // o mural carrega de POR_PAGINA em POR_PAGINA ("Ver mais publicações"), e só as curtidas e os comentários dos posts na tela
   const [limite, setLimite] = useState(POR_PAGINA);
+  // puxar para atualizar: recarrega também as largadas em grupo
+  const [atualizacoes, setAtualizacoes] = useState(0);
 
   const q = useAsync(async () => {
     if (!event) return null;
@@ -89,13 +92,22 @@ function CommunityScreen() {
   }
 
   return (
-    <Screen refreshing={q.refreshing} onRefresh={q.refresh}>
+    <Screen
+      refreshing={q.refreshing}
+      onRefresh={() => {
+        setAtualizacoes((n) => n + 1);
+        q.refresh();
+      }}
+    >
       <Title>Mural</Title>
       <Muted style={{ marginBottom: 12 }}>{t('Mural dos corredores da {name}. Só quem está nesta corrida vê.', { name: event.name })}</Muted>
       <RaceSwitcher />
 
       {/* ranking de postagens de treino: top 5 + "ver ranking completo" */}
       <PostRankingCard eventId={event.id} accent={accent} />
+
+      {/* largada em grupo à distância: marcar horário, participar, começar junto e ver quem completou */}
+      <LargadasGrupo eventId={event.id} accent={accent} accent2={accent2} recarregar={atualizacoes} />
 
       <Composer eventId={event.id} accent={accent} lastWorkout={lastWorkout} onPosted={q.reload} />
 

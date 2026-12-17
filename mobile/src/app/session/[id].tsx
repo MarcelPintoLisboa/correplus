@@ -10,11 +10,11 @@ import { useTraining } from '@/hooks/useTraining';
 import { t, tn } from '@/i18n';
 import { daysUntil, formatDuration, formatKm, formatPace, sessionTypeMeta } from '@/lib/format';
 import { rotuloTreino, semanaComecou, treinoAtrasado } from '@/lib/plan';
-import { STEP_META, defaultWarmup, durationRange, paceToSpeed, sessionSteps, stepSummary } from '@/lib/steps';
+import { STEP_META, defaultWarmup, durationRange, sessionSteps, stepSummary } from '@/lib/steps';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, radius, onColor } from '@/theme';
 
-/** Detalhe de uma sessão do plano: o que fazer, como aquecer, etapas e treinador (rua ou esteira se escolhe ao iniciar) */
+/** Detalhe de uma sessão do plano: o que fazer, como aquecer, etapas e treinador */
 export default function SessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
@@ -140,7 +140,7 @@ export default function SessionScreen() {
             </View>
           ) : (
             <>
-              {/* Descrição (ao ar livre ou na esteira: a pessoa escolhe ao tocar em Iniciar treino) */}
+              {/* Descrição do treino (sempre ao ar livre) */}
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 22, marginBottom: 12 }}>
                 <Ionicons name="document-text-outline" size={22} color={colors.text} />
                 <Text style={[font.h2, { color: colors.text, flex: 1, marginLeft: 8 }]}>{t('Descrição')}</Text>
@@ -153,7 +153,6 @@ export default function SessionScreen() {
                 {steps.map((st, i) => {
                   const sm = STEP_META[st.kind] ?? STEP_META.run;
                   const summary = stepSummary(st);
-                  const naEsteira = paceToSpeed(st.pace);
                   return (
                     <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingRight: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
                       <Text style={{ width: 44, textAlign: 'center', color: colors.text, fontSize: 18, fontWeight: '900', fontStyle: 'italic' }}>{i + 1}</Text>
@@ -164,7 +163,6 @@ export default function SessionScreen() {
                           {st.title}
                         </Text>
                         {summary ? <Text style={{ color: sm.color, fontWeight: '700', marginTop: 2 }}>{summary}</Text> : null}
-                        {naEsteira ? <Muted style={{ fontSize: 10, marginTop: 2 }}>{t('Na esteira: {speed}', { speed: naEsteira })}</Muted> : null}
                         {st.note ? <Muted style={{ fontSize: 11, marginTop: 2 }}>{st.note}</Muted> : null}
                       </View>
                       <View style={{ alignItems: 'center', marginLeft: 8, width: 70 }}>

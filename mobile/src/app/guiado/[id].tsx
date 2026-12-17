@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, AppState, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ParciaisKm, TrajetoGrafico } from '@/components/Trajeto';
@@ -15,7 +15,7 @@ import { EmptyState, IconButton, Loading, Muted, Screen, type IconName } from '@
 import { useTraining } from '@/hooks/useTraining';
 import { useLarguraConteudo } from '@/hooks/useLarguraConteudo';
 import { isEn, t } from '@/i18n';
-import { formatKm, formatPace } from '@/lib/format';
+import { formatDate, formatKm, formatPace } from '@/lib/format';
 import { ehDiaDaProva } from '@/lib/rankingProva';
 import { desligarSondaPrecisao, type EstadoGps, gpsEstavel, iniciarGps, lerGps, lerTrajeto, ligarSondaPrecisao, marcarLargadaGps, pararGps, pausarGps, zerarGps } from '@/lib/gps';
 import { type Bloco, acaoBloco, falaInicio, falaProximo, falaTempo, montarBlocos, nomeBloco, relogio } from '@/lib/guiado';
@@ -26,7 +26,8 @@ import { supabase } from '@/lib/supabase';
 import { compactar, decimar, parciaisKm } from '@/lib/trajeto';
 import { semanaComecou, type ScheduledSession } from '@/lib/plan';
 import type { Workout } from '@/lib/types';
-import { STEP_META, paceToSpeed } from '@/lib/steps';
+import { STEP_META } from '@/lib/steps';
+import { escolherFantasma, falaFantasma, metrosDoFantasma, textoFantasma } from '@/lib/fantasma';
 import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, legivel, onColor, radius } from '@/theme';
@@ -81,6 +82,8 @@ const novaCorrida = (): Corrida => ({ base: 0, desde: Date.now(), idx: 0, inicio
 const AVISO_OPCOES = [100, 200, 500, 0] as const;
 const AVISO_PADRAO = 100;
 const AVISO_CHAVE = 'corre.livre.avisoMetros';
+/** correr contra o fantasma (o melhor treino do mesmo tipo): liga/desliga, guardado no aparelho */
+const FANTASMA_CHAVE = 'corre.fantasma';
 /** espera mínima na estabilização do GPS antes de largar: o sinal assenta e dá tempo de escolher o aviso da distância */
 const ESPERA_MIN_MS = 5000;
 
@@ -98,7 +101,7 @@ interface Vista {
  * e avisa no fone o que fazer.
  */
 function TreinoGuiado() {
-  const { id, prova: provaParam } = useLocalSearchParams<{ id: string; prova?: string }>();
+  const { id, prova: provaParam, grupo } = useLocalSearchParams<{ id: string; prova?: string; grupo?: string }>();
   const insets = useSafeAreaInsets();
   const { accent, accent2, active, event } = useActiveEvent();
   const { session } = useAuth();
@@ -136,12 +139,8 @@ function TreinoGuiado() {
 
   const [fase, setFase] = useState<Fase>('pronto');
   const [voz, setVoz] = useState(true);
-  // onde vai treinar: perguntado toda vez que a pessoa vai começar (ao ar livre liga o GPS; na esteira, só o tempo).
-  // A prova é sempre na rua; no computador não há GPS
-  const pergunta = Platform.OS !== 'web' && !prova;
-  const [local, setLocal] = useState<'rua' | 'esteira' | null>(() => (pergunta ? null : 'rua'));
-  const usarGps = Platform.OS !== 'web' && local === 'rua';
-  const esteira = local === 'esteira';
+  // todo treino é ao ar livre: o GPS sempre mede (no computador não há GPS)
+  const usarGps = Platform.OS !== 'web';
   // abre zerado: nada do treino anterior (distância, percurso) aparece
   const [v, setV] = useState<Vista>(() => {
     zerarGps();
@@ -176,7 +175,45 @@ function TreinoGuiado() {
     setAvisoM(n);
     AsyncStorage.setItem(AVISO_CHAVE, String(n)).catch(() => {});
   };
+  // fantasma: o melhor treino (pace médio) com percurso do GPS do mesmo tipo (plano) ou das corridas livres; a prova não tem
+  const fantasma = useMemo(() => {
+    if (prova || !s) return null;
+    if (livre) return escolherFantasma(workouts, (w) => !w.session_id && !w.is_race);
+    const tipoDe = new Map(scheduled.map((x) => [x.id, x.type]));
+    return escolherFantasma(workouts, (w) => !!w.session_id && tipoDe.get(w.session_id) === s.type);
+  }, [workouts, scheduled, s?.id, livre, prova]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [contraFantasma, setContraFantasma] = useState(true);
+  const fantasmaRef = useRef(true);
+  useEffect(() => {
+    AsyncStorage.getItem(FANTASMA_CHAVE)
+      .then((v) => {
+        if (v === '0') {
+          fantasmaRef.current = false;
+          setContraFantasma(false);
+        }
+      })
+      .catch(() => {});
+  }, []);
+  const ligarFantasma = (v: boolean) => {
+    fantasmaRef.current = v;
+    setContraFantasma(v);
+    AsyncStorage.setItem(FANTASMA_CHAVE, v ? '1' : '0').catch(() => {});
+  };
+  /** metros à frente (+) ou atrás (−) do fantasma agora; null sem fantasma, desligado, sem GPS ou com o fantasma já no fim */
+  // o laço do cronômetro lê o fantasma por ref: a corrida livre pode largar antes de os treinos carregarem
+  const fantasmaObjRef = useRef(fantasma);
+  useEffect(() => {
+    fantasmaObjRef.current = fantasma;
+  }, [fantasma]);
+  const difFantasma = (seg: number, g: EstadoGps) => {
+    const f = fantasmaObjRef.current;
+    if (!f || !fantasmaRef.current || !g.modo || g.simulado) return null;
+    const m = metrosDoFantasma(f, seg);
+    return m == null ? null : g.metros - m;
+  };
   const larguraGrafico = Math.min(useLarguraConteudo(), 688);
+  // o mesmo parque no mapinha do começo ao fim da tela (antes dos primeiros passos e depois)
+  const [sementeParque] = useState(() => Math.floor(Date.now() / 1000));
   // percurso para o desenho: reduzido e só recalculado a cada poucos pontos novos
   const percurso = useMemo(() => decimar(lerTrajeto(), 400), [Math.floor(v.gps.pontos / 3), fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -423,6 +460,9 @@ function TreinoGuiado() {
                   ' ' + t('Pace médio {p}.', { p: falaTempo(e / (g.metros / 1000)) })
               : t('Quilômetro {n}. Último quilômetro em {t}.', { n: km, t: falaTempo(ultimoKm) }),
           );
+          // contra o fantasma: à frente ou atrás do melhor treino
+          const dif = difFantasma(e, g);
+          if (dif != null) falar(falaFantasma(dif));
           // na prova: quanto falta para completar a distância
           if (prova && kmProva && kmProva * 1000 - g.metros >= 500) falar(t('Faltam {d}.', { d: falaMetros(Math.round(kmProva * 1000 - g.metros)) }));
           st.km = km;
@@ -502,7 +542,7 @@ function TreinoGuiado() {
    * auto = disparado ao abrir a tela: liga o GPS e espera ±10 m para começar sozinho.
    * Sem GPS (permissão negada) não larga sozinho: volta para o botão "Começar".
    */
-  async function comecar(auto = false, gpsLigado = usarGps) {
+  async function comecar(auto = false) {
     // começa do zero: cronômetro, distância, pace e percurso
     zerarGps();
     limparResultado(s!.id);
@@ -515,7 +555,7 @@ function TreinoGuiado() {
     // antes do GPS, para a notificação do GPS (Android) já aparecer quando ele ligar
     await prepararControleBloqueio();
     let modo: EstadoGps['modo'] = null;
-    if (gpsLigado) {
+    if (usarGps) {
       // com a tela bloqueada o GPS continua, mesmo com a permissão só "durante o uso"
       modo = await iniciarGps().catch(() => null);
       if (!modo)
@@ -647,20 +687,6 @@ function TreinoGuiado() {
     r.current = novaCorrida();
     mudarFase('pronto');
     setV({ e: 0, idx: 0, inicioBloco: 0, inicioMetros: 0, gps: lerGps() });
-    // fazer de novo: pergunta outra vez onde vai treinar (ao ar livre larga sozinho de novo)
-    if (pergunta) {
-      setLocal(null);
-      autoFeito.current = false;
-    }
-  }
-
-  /** escolheu onde vai treinar: ao ar livre liga o GPS e larga sozinho com o sinal bom; na esteira começa já, só pelo tempo */
-  function escolherLocal(l: 'rua' | 'esteira') {
-    setLocal(l);
-    if (l === 'esteira') {
-      autoFeito.current = true;
-      void comecar(false, false);
-    } else autoFeito.current = false; // de volta para ao ar livre (pelo Trocar): larga sozinho de novo
   }
 
   function reiniciar() {
@@ -767,6 +793,14 @@ function TreinoGuiado() {
     limparResultado(s!.id);
     esconderFimBloqueio();
     const id = (data as { id: string }).id;
+    // largada em grupo: marca que completou (aparece no Mural); se falhar, avisa, mas o registro já está salvo
+    // (nome e foto vêm do cadastro, preenchidos pelo banco)
+    if (grupo) {
+      const { error: erroGrupo } = await supabase
+        .from('corre_largada_participantes')
+        .upsert({ largada_id: grupo, user_id: uid, concluido_em: new Date().toISOString(), workout_id: id, distancia_km: res.km, duracao_s: res.segundos });
+      if (erroGrupo) Alert.alert(t('Corrida salva'), t('Não foi possível marcar a largada em grupo como concluída. A corrida está no seu histórico.'));
+    }
     setSalvo({ estado: 'ok', id });
     router.replace(`/workout/${id}?fresh=1`);
   }
@@ -831,13 +865,37 @@ function TreinoGuiado() {
       </View>
     ) : null;
 
+  // antes de largar: correr contra o fantasma (o melhor treino do mesmo tipo, com GPS)
+  const cartaoFantasma =
+    fantasma && usarGps ? (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 14 }}>
+        <Ionicons name="stopwatch" size={20} color={contraFantasma ? legivel(accent) : colors.textMuted} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Correr contra o fantasma')}</Text>
+          <Muted style={{ fontSize: 10 }}>
+            {t(livre ? 'Sua melhor corrida livre: {km} km em {t}, em {d}.' : 'Seu melhor treino deste tipo: {km} km em {t}, em {d}.', { km: formatKm(fantasma.km, 2), t: relogio(fantasma.segundos), d: formatDate(fantasma.data) })}{' '}
+            {t('A cada km, a voz diz se você está à frente ou atrás dele.')}
+          </Muted>
+        </View>
+        <Switch value={contraFantasma} onValueChange={ligarFantasma} trackColor={{ true: accent }} accessibilityLabel={t('Correr contra o fantasma')} />
+      </View>
+    ) : null;
+  const difAgora = emAndamento ? difFantasma(e, gps) : null;
+  // antes de largar (tela inicial e espera do GPS): o mapinha já aparece; o percurso vem com os primeiros passos
+  const mapinha = usarGps ? (
+    <View style={{ marginTop: 14 }}>
+      <Muted style={{ fontSize: 10, fontWeight: '800', marginBottom: 6 }}>{t('SEU PERCURSO')}</Muted>
+      <TrajetoGrafico pontos={[]} largura={larguraGrafico} altura={200} aoVivo semente={sementeParque} />
+    </View>
+  ) : null;
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <LinearGradient colors={[alpha(emAndamento ? meta.color : accent, 0.45), colors.bg]} style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconButton icon={emAndamento ? 'close' : 'chevron-back'} bg="rgba(0,0,0,0.25)" onPress={sair} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 0.5 }}>{t(prova ? 'PROVA · O TEMPO VAI PARA O RANKING' : livre ? 'CORRIDA LIVRE · FORA DO PLANO' : 'TREINO GUIADO POR VOZ')}</Text>
+            <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 10, letterSpacing: 0.5 }}>{t(prova ? 'PROVA · O TEMPO VAI PARA O RANKING' : livre && grupo ? 'LARGADA EM GRUPO · CORRIDA LIVRE' : livre ? 'CORRIDA LIVRE · FORA DO PLANO' : 'TREINO GUIADO POR VOZ')}</Text>
             <Text style={[font.h2, { color: colors.text }]} numberOfLines={1}>{s.title}</Text>
           </View>
           <IconButton icon={voz ? 'volume-high' : 'volume-mute'} bg="rgba(0,0,0,0.25)" color={voz ? colors.text : colors.warning} onPress={alternarVoz} />
@@ -850,6 +908,8 @@ function TreinoGuiado() {
             <EsperaGps precisao={gps.precisao} sinal={!!gps.sinalEm && !semSinal} segundos={(Date.now() - esperaDesde) / 1000} cor={accent} />
             {/* corrida livre: dá para escolher o aviso da distância enquanto o GPS estabiliza */}
             {seletorAviso ? <View style={{ marginTop: 14 }}>{seletorAviso}</View> : null}
+            {cartaoFantasma ? <View style={{ marginTop: seletorAviso ? 0 : 14 }}>{cartaoFantasma}</View> : null}
+            {mapinha}
           </>
         ) : fase === 'pronto' || fase === 'iniciando' ? (
           <>
@@ -859,52 +919,19 @@ function TreinoGuiado() {
                 {t('Coloque o fone e aumente o volume. A voz avisa cada etapa, o ritmo, a metade, o fim da etapa e o que vem depois, e te incentiva na reta final.')}
               </Muted>
             </View>
-            {/* toda vez que vai começar: ao ar livre (GPS) ou na esteira (só o tempo) */}
-            {pergunta && !local ? (
-              <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1.5, borderColor: alpha(accent, 0.6), padding: 14, marginBottom: 14 }}>
-                <Text style={{ color: colors.text, fontWeight: '900', fontSize: 14 }}>{t('Onde você vai treinar?')}</Text>
-                <Muted style={{ fontSize: 11, marginTop: 2 }}>{t('Escolha para o app medir o treino do jeito certo.')}</Muted>
-                <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-                  {(
-                    [
-                      { l: 'rua', icon: 'sunny', titulo: 'Ao ar livre', texto: 'O GPS mede a distância e o pace. Funciona com o celular bloqueado no bolso.' },
-                      { l: 'esteira', icon: 'speedometer', titulo: 'Na esteira', texto: 'Sem GPS: o treino segue pelo tempo e mostra a velocidade em km/h.' },
-                    ] as const
-                  ).map((o) => (
-                    <Pressable
-                      key={o.l}
-                      onPress={() => escolherLocal(o.l)}
-                      accessibilityRole="button"
-                      style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 8, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: pressed ? alpha(accent, 0.15) : colors.bg })}
-                    >
-                      <Ionicons name={o.icon} size={28} color={legivel(accent)} />
-                      <Text style={{ color: colors.text, fontWeight: '900', fontSize: 13, textAlign: 'center' }}>{t(o.titulo)}</Text>
-                      <Muted style={{ fontSize: 10, textAlign: 'center' }}>{t(o.texto)}</Muted>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            ) : pergunta ? (
+            {/* todo treino é ao ar livre: a tela só informa (sem perguntar) */}
+            {usarGps ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 14 }}>
-                <Ionicons name={esteira ? 'speedometer' : 'sunny'} size={20} color={legivel(accent)} />
+                <Ionicons name="sunny" size={20} color={legivel(accent)} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: colors.text, fontWeight: '800' }}>{t(esteira ? 'Na esteira' : 'Ao ar livre')}</Text>
-                  <Muted style={{ fontSize: 10 }}>{t(esteira ? 'Sem GPS: o treino segue pelo tempo e mostra a velocidade em km/h.' : 'O GPS mede a distância e o pace. Funciona com o celular bloqueado no bolso.')}</Muted>
+                  <Text style={{ color: colors.text, fontWeight: '800' }}>{t('Treino ao ar livre')}</Text>
+                  <Muted style={{ fontSize: 10 }}>{t('O GPS mede a distância e o pace. Funciona com o celular bloqueado no bolso.')}</Muted>
                 </View>
-                {fase === 'pronto' ? (
-                  <Pressable onPress={() => setLocal(null)} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-                    <Text style={{ color: legivel(accent), fontWeight: '800', fontSize: 12 }}>{t('Trocar')}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
-            {esteira ? (
-              <View style={{ flexDirection: 'row', gap: 10, backgroundColor: alpha(colors.cyan, 0.08), borderRadius: radius.md, padding: 12, marginBottom: 14 }}>
-                <Ionicons name="information-circle" size={18} color={colors.cyan} />
-                <Muted style={{ flex: 1, fontSize: 11 }}>{s.treadmill_notes || t('Velocidades convertidas do pace da rua. Use 1% de inclinação para compensar a falta de vento.')}</Muted>
               </View>
             ) : null}
             {seletorAviso}
+            {cartaoFantasma}
+            {mapinha ? <View style={{ marginTop: 0, marginBottom: 14 }}>{mapinha}</View> : null}
             {prova && kmProva ? (
               <View style={{ flexDirection: 'row', gap: 12, backgroundColor: alpha(accent, 0.1), borderRadius: radius.lg, borderWidth: 1.5, borderColor: alpha(accent, 0.6), padding: 14 }}>
                 <Ionicons name="flag" size={26} color={accent} />
@@ -937,7 +964,7 @@ function TreinoGuiado() {
                 </View>
               </>
             )}
-            {temDistancia && local && !usarGps ? (
+            {temDistancia && !usarGps ? (
               <Muted style={{ fontSize: 10, marginTop: 10 }}>
                 {t('≈ Tempo estimado pela distância e pelo ritmo. Se completar a distância antes, toque em "Próxima etapa".')}
               </Muted>
@@ -1029,6 +1056,12 @@ function TreinoGuiado() {
                     <Metrica label={t('Velocidade média')} value={kmTotal > 0.05 ? `${formatKm(kmh(e / kmTotal), 1)} km/h` : '-- km/h'} />
                   </View>
                 ) : null}
+                {difAgora != null ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
+                    <Ionicons name="stopwatch" size={14} color={difAgora >= 0 ? colors.success : colors.warning} />
+                    <Text style={{ color: difAgora >= 0 ? colors.success : colors.warning, fontWeight: '800', fontSize: 12 }}>{t('Fantasma: {d}', { d: textoFantasma(difAgora) })}</Text>
+                  </View>
+                ) : null}
               </View>
             ) : null}
 
@@ -1061,7 +1094,7 @@ function TreinoGuiado() {
                     ? t('faltam · {d} nesta etapa', { d: metrosTexto(feitoM) })
                     : t('faltam nesta etapa')}
               </Muted>
-              {atual.pace ? <Text style={{ color: meta.color, fontWeight: '800', fontSize: 12, marginTop: 6 }}>{t('Ritmo {p}/km', { p: atual.pace })}{esteira && paceToSpeed(atual.pace) ? ` · ${paceToSpeed(atual.pace)}` : ''}</Text> : null}
+              {atual.pace ? <Text style={{ color: meta.color, fontWeight: '800', fontSize: 12, marginTop: 6 }}>{t('Ritmo {p}/km', { p: atual.pace })}</Text> : null}
               {atual.estimado && !distAtual ? <Muted style={{ fontSize: 10, marginTop: 4 }}>{t('≈ tempo estimado pela distância')}</Muted> : null}
               {atual.nota ? <Muted style={{ fontSize: 11, marginTop: 8, textAlign: 'center' }}>{atual.nota}</Muted> : null}
               <View style={{ alignSelf: 'stretch', height: 8, borderRadius: 4, backgroundColor: alpha(colors.text, 0.1), marginTop: 14, overflow: 'hidden' }}>
@@ -1103,7 +1136,7 @@ function TreinoGuiado() {
             {gps.modo && !gps.simulado ? (
               <View style={{ marginTop: 14 }}>
                 <Muted style={{ fontSize: 10, fontWeight: '800', marginBottom: 6 }}>{t('SEU PERCURSO')}</Muted>
-                <TrajetoGrafico pontos={percurso} largura={larguraGrafico} altura={200} aoVivo />
+                <TrajetoGrafico pontos={percurso} largura={larguraGrafico} altura={200} aoVivo semente={sementeParque} />
               </View>
             ) : null}
             {/* corrida livre: pace e km/h de cada km já fechado, durante a corrida */}
@@ -1132,7 +1165,7 @@ function TreinoGuiado() {
             <BotaoRedondo icon="close" cor={colors.text} onPress={cancelarEspera} rotulo={t('Cancelar')} />
             <BotaoGrande icon="play" label={t('Começar mesmo assim')} cores={[accent, accent2]} onPress={() => largar(modoRef.current)} />
           </>
-        ) : (fase === 'pronto' || fase === 'iniciando') && pergunta && !local ? null : fase === 'pronto' || fase === 'iniciando' ? (
+        ) : fase === 'pronto' || fase === 'iniciando' ? (
           <BotaoGrande icon="play" label={t(fase === 'iniciando' ? 'Preparando…' : livre ? 'Começar corrida' : 'Começar treino com voz')} onPress={fase === 'pronto' ? () => comecar() : () => {}} cores={[accent, accent2]} />
         ) : fase === 'fim' ? (
           <>

@@ -78,18 +78,18 @@ Você pode correr de dois jeitos:
 
 Quando a tela da corrida abre:
 
-1. O app pergunta **Onde você vai treinar?**. Toque em **Ao ar livre** ou **Na esteira**. Ele pergunta toda vez, para medir o treino do jeito certo. Escolheu **Ao ar livre** por engano? Toque em **Cancelar** na espera do GPS e depois em **Trocar**.
-   - **Na esteira**: o treino começa na hora, sem GPS. A voz guia pelo tempo, e a tela mostra a velocidade em km/h para você colocar na esteira.
-   - **Ao ar livre**: siga os passos abaixo.
-2. O GPS liga sozinho e o app espera o sinal ficar bom (**10 m ou menos**). Fique num lugar aberto. Na primeira vez, o celular pergunta se o Corre+ pode usar a sua localização: escolha **Permitir durante o uso do app** (ou **Ao usar o app**, no iPhone). Isso basta: o GPS continua medindo com a tela bloqueada e com o app em segundo plano.
-3. O app espera pelo menos **5 segundos**, para o GPS se acertar. Na **corrida livre**, use essa espera para escolher em **Avisar a distância** de quanto em quanto a voz diz quanto você já correu: **100 m**, **200 m**, **500 m** ou **Só km**. A escolha fica guardada para as próximas corridas.
-4. Quando o sinal fica bom, a corrida **começa sozinha** e a voz avisa "GPS pronto!". Logo depois, a voz diz **só a primeira etapa** (por exemplo, o aquecimento de 5 minutos caminhando). As outras etapas ela avisa uma por vez, na hora de cada uma. Se tiver pressa, toque em **Começar mesmo assim**.
-5. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular. Na corrida livre e nos treinos do plano, a tela bloqueada mostra o painel do Corre+, com as mesmas cores do app: a distância percorrida, o tempo, o ritmo atual e o médio, a velocidade atual e a média e, no treino do plano, a etapa atual e quanto falta. No Android, puxe a notificação para baixo para ver o painel inteiro. No iPhone, durante o treino do plano, os botões aparecem só com o desenho: pausa (duas barras), próxima etapa (seta para a frente) e encerrar (quadrado). Pelo painel você pode:
+1. A tela mostra **Treino ao ar livre**: todo treino é feito na rua, e o GPS mede a distância e o ritmo. Você não precisa escolher nada.
+2. O mapinha do percurso já aparece, com um ponto azul mostrando você. O caminho começa a ser desenhado quando você dá os primeiros passos.
+3. O GPS liga sozinho e o app espera o sinal ficar bom (**10 m ou menos**). Fique num lugar aberto. Na primeira vez, o celular pergunta se o Corre+ pode usar a sua localização: escolha **Permitir durante o uso do app** (ou **Ao usar o app**, no iPhone). Isso basta: o GPS continua medindo com a tela bloqueada e com o app em segundo plano.
+4. O app espera pelo menos **5 segundos**, para o GPS se acertar. Na **corrida livre**, use essa espera para escolher em **Avisar a distância** de quanto em quanto a voz diz quanto você já correu: **100 m**, **200 m**, **500 m** ou **Só km**. A escolha fica guardada para as próximas corridas.
+5. Quando o sinal fica bom, a corrida **começa sozinha** e a voz avisa "GPS pronto!". Logo depois, a voz diz **só a primeira etapa** (por exemplo, o aquecimento de 5 minutos caminhando). As outras etapas ela avisa uma por vez, na hora de cada uma. Se tiver pressa, toque em **Começar mesmo assim**.
+6. Durante a corrida, você pode **Pausar** e **Continuar**. Isso funciona também na **tela bloqueada**, sem desbloquear o celular. Na corrida livre e nos treinos do plano, a tela bloqueada mostra o painel do Corre+, com as mesmas cores do app: a distância percorrida, o tempo, o ritmo atual e o médio, a velocidade atual e a média e, no treino do plano, a etapa atual e quanto falta. No Android, puxe a notificação para baixo para ver o painel inteiro. No iPhone, durante o treino do plano, os botões aparecem só com o desenho: pausa (duas barras), próxima etapa (seta para a frente) e encerrar (quadrado). Pelo painel você pode:
    - **Pausar** e depois **Continuar**;
    - **Próxima etapa** (treino do plano): pula para a etapa seguinte. Na última etapa, termina o treino;
    - **Encerrar**: termina a corrida. Depois, abra o app para salvar.
-6. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
-7. Toque em **Salvar corrida**. Você não precisa digitar nada: a distância vem do GPS (na esteira, da distância do treino).
+7. **Correr contra o fantasma**: se você já fez um treino do mesmo tipo com o GPS (ou uma corrida livre, na corrida livre), aparece antes da largada o cartão **Correr contra o fantasma**, com o seu melhor treino desse tipo. Deixe ligado e, a cada km, a voz diz se você está à frente ou atrás dele (por exemplo, "Você está 40 metros à frente do seu melhor treino"). Na tela aparece **Fantasma: 40 m à frente**. Não quer? Desligue a chave: o app lembra da sua escolha.
+8. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
+9. Toque em **Salvar corrida**. Você não precisa digitar nada: a distância vem do GPS.
 
 ### 6. Depois de salvar: o registro e o post
 
@@ -121,7 +121,17 @@ A organização recebe o relato e pode chamar você por telefone ou WhatsApp par
 
 ### 9. Mural
 
-O mural é só de quem vai correr a mesma prova. Você pode postar texto, foto ou o seu treino, curtir e comentar. Ele mostra 20 publicações por vez: no fim da lista, toque em **Ver mais publicações**.
+O mural é só de quem vai correr a mesma prova. Você pode postar texto, foto ou o seu treino, curtir e comentar.
+
+**Largada em grupo**: corra junto com quem vai para a mesma prova, cada um de onde estiver.
+
+1. No Mural, logo abaixo do ranking de postagens, no cartão **Largada em grupo**, toque em **Marcar largada**.
+2. Dê um nome (se deixar em branco, fica **Treino junto**), escolha o **Dia** e a **Hora** e toque em **Marcar largada**. Você já entra na lista.
+3. Quem quiser ir toca em **Participar**. O app avisa 10 minutos antes. Mudou de ideia? Toque em **Sair**.
+4. Na hora, toque em **Começar agora**: abre a corrida livre. O botão aparece de 10 minutos antes até 3 horas depois do horário.
+5. No fim, toque em **Salvar corrida**. O Mural mostra em **Completaram** quem terminou, com os km e o tempo de cada um.
+
+Quem marcou a largada pode apagá-la pela lixeira. Ele mostra 20 publicações por vez: no fim da lista, toque em **Ver mais publicações**.
 
 ### 10. Dia da prova e Ranking da prova
 
@@ -288,7 +298,9 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 
 **A distância do GPS ficou um pouco diferente do percurso.** Todo GPS de celular tem uma pequena margem de erro. O app se ajusta sozinho ao seu celular durante a corrida, nos trechos retos com sinal bom, e, se o sinal cair (túnel, prédios, árvores), completa o trecho pelo seu ritmo. Para o melhor resultado, comece num lugar aberto e espere o **GPS pronto!**. Na prova, use **Informar meu tempo oficial** com o tempo do chip.
 
-**Treinei na esteira e escolhi "Ao ar livre". E agora?** Na esteira você não sai do lugar, então o GPS não consegue medir a distância. Da próxima vez, escolha **Na esteira** quando o app perguntar **Onde você vai treinar?**. Se a distância desse treino ficou errada, apague a corrida na **Evolução** (lixeira) e registre de novo pelo **+ Treino**, com a distância da esteira.
+**Corri na largada em grupo, mas não apareço em "Completaram".** Você só entra em **Completaram** quando toca em **Salvar corrida** no fim da corrida que começou pelo **Começar agora**. Uma corrida começada pelo Início não conta para a largada.
+
+**O cartão "Correr contra o fantasma" não aparece.** Ele só aparece quando você já tem um treino do mesmo tipo feito com o GPS, com pelo menos 1 km. Faça um treino desse tipo com o GPS ligado; no próximo, o fantasma já estará lá.
 
 **Quero apagar uma corrida que salvei sem querer.** Na **Evolução**, toque na lixeira da corrida e confirme.
 

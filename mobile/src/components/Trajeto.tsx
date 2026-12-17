@@ -12,9 +12,11 @@ import { alpha, colors, radius } from '@/theme';
 /**
  * Desenho do percurso medido pelo GPS sobre um mapa fictício de parque (só ambientação): o caminho no formato real,
  * colorido pelo ritmo (verde = mais rápido, vermelho = mais lento), com a largada,
- * a chegada e a marca de cada km.
+ * a chegada e a marca de cada km. Ao vivo, o parque já aparece antes dos primeiros passos (com o ponto "você"
+ * no meio) e o caminho começa a ser desenhado quando o GPS registra os primeiros metros.
+ * `semente` fixa o parque (o mesmo antes e depois dos primeiros pontos); sem ela, vem do início da corrida.
  */
-export function TrajetoGrafico({ pontos, largura, altura = 220, aoVivo }: { pontos: readonly PontoTrajeto[]; largura: number; altura?: number; aoVivo?: boolean }) {
+export function TrajetoGrafico({ pontos, largura, altura = 220, aoVivo, semente }: { pontos: readonly PontoTrajeto[]; largura: number; altura?: number; aoVivo?: boolean; semente?: number }) {
   const d = useMemo(() => desenharTrajeto(pontos, largura, altura), [pontos, largura, altura]);
 
   return (
@@ -22,7 +24,7 @@ export function TrajetoGrafico({ pontos, largura, altura = 220, aoVivo }: { pont
       {d ? (
         <Svg width={largura} height={altura}>
           {/* parque fictício ao fundo; a semente vem do início da corrida (o mesmo parque a cada vez que ela é vista) */}
-          <ParqueFundo largura={largura} altura={altura} semente={Math.floor((pontos[0]?.t ?? 1) / 1000)} />
+          <ParqueFundo largura={largura} altura={altura} semente={semente ?? Math.floor((pontos[0]?.t ?? 1) / 1000)} />
           {/* sombra do caminho para destacar do fundo */}
           {d.caminhos.map((c) => (
             <Path key={`s${c.cor}`} d={c.d} stroke={alpha('#000000', 0.35)} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -48,6 +50,20 @@ export function TrajetoGrafico({ pontos, largura, altura = 220, aoVivo }: { pont
             <Circle cx={d.chegada.x} cy={d.chegada.y} r={7} fill={colors.text} stroke={colors.danger} strokeWidth={3} />
           )}
         </Svg>
+      ) : aoVivo ? (
+        // antes dos primeiros passos: o parque já aparece, com você no meio; o caminho vem depois
+        <View style={{ height: altura }}>
+          <Svg width={largura} height={altura}>
+            <ParqueFundo largura={largura} altura={altura} semente={semente ?? 1} />
+            <Circle cx={largura / 2} cy={altura / 2} r={12} fill={alpha(colors.cyan, 0.25)} />
+            <Circle cx={largura / 2} cy={altura / 2} r={6} fill={colors.cyan} stroke={colors.bg} strokeWidth={2} />
+          </Svg>
+          <View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, alignItems: 'center' }}>
+            <Text style={{ color: colors.text, fontSize: 10, fontWeight: '700', textAlign: 'center', backgroundColor: alpha(colors.bg, 0.75), borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden' }}>
+              {t('O percurso começa a ser desenhado nos primeiros passos.')}
+            </Text>
+          </View>
+        </View>
       ) : (
         <View style={{ height: altura, alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <Text style={{ color: colors.textMuted, textAlign: 'center' }}>{t('O desenho do percurso aparece assim que o GPS registrar os primeiros metros.')}</Text>

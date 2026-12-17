@@ -71,3 +71,19 @@ export async function cancelarSaudades() {
   if (!nativo) return;
   for (const m of MENSAGENS) await Notifications.cancelScheduledNotificationAsync(id(m.dias)).catch(() => {});
 }
+
+/** lembrete local numa data (ex.: largada em grupo daqui a pouco); o mesmo identificador substitui o anterior */
+export async function agendarLembrete(identificador: string, titulo: string, texto: string, quando: Date) {
+  if (!nativo || quando.getTime() <= Date.now() || !(await podeNotificar())) return;
+  await Notifications.cancelScheduledNotificationAsync(identificador).catch(() => {});
+  await Notifications.scheduleNotificationAsync({
+    identifier: identificador,
+    content: { title: titulo, body: texto, data: { url: '/community' } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: quando, channelId: CANAL },
+  }).catch(() => {});
+}
+
+export async function cancelarLembrete(identificador: string) {
+  if (!nativo) return;
+  await Notifications.cancelScheduledNotificationAsync(identificador).catch(() => {});
+}
