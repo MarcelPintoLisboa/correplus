@@ -284,18 +284,22 @@ jobs:
           if-no-files-found: error
 
   # ====================================================================== iOS
-  # Mac Apple Silicon (macos-26, Xcode 26.6: o Xcode até 26.3 não compila o Expo 58), ~15 min.
+  # Mac Intel (macos-26-intel, Xcode 26.6: o Xcode até 26.3 não compila o Expo 58), ~45-50 min.
+  # Antes a primeira tentativa ia para o Mac Apple Silicon (macos-26), mas o GitHub vive sem capacidade nessa fila:
+  # o job ficava 15 min sem Mac ("The job was not acquired by Runner... capacity constraints... macOS arm64"),
+  # saía cancelado e a execução inteira terminava como falha, mesmo com a nova tentativa dando certo (v1.0.89,
+  # v1.0.94 a v1.0.98). Na fila Intel o Mac sempre chega na hora: o build é mais lento, mas sai na primeira.
   ios:
     name: iOS (IPA)
     needs: versao
     if: needs.versao.outputs.ios == 'true'
-    runs-on: macos-26
-    # build normal ~15 min: passou de 50, algo travou
-    timeout-minutes: 50
+    runs-on: macos-26-intel
+    # build normal ~45-50 min no Intel: passou de 80, algo travou
+    timeout-minutes: 80
     env:
       APP_VARIANT: ${{ needs.versao.outputs.variante }}
       DESTINO: release
-      CACHE_KEY: ios-arm
+      CACHE_KEY: ios-intel
     defaults: &ios_defaults
       run:
         working-directory: mobile
@@ -329,18 +333,26 @@ jobs:
         env:
           CI: 1
 
-      # cache da compilação C/C++/Objective-C. O ccache vem do Homebrew, que chegou a travar 40+ min (v1.0.80):
-      # sem auto-update do brew, no máximo 5 min e, se falhar, compila sem cache.
+      # cache da compilação C/C++/Objective-C. O ccache vem pronto (binário oficial, conferido pelo sha256 da action),
+      # sem Homebrew: no Mac Intel o `brew install ccache` instalava/atualizava 28 dependências (parte compilando),
+      # estourava os 5 min e o app compilava do zero (~35 min) sem nunca salvar o cache (v1.0.94 a v1.0.98).
+      # Se ainda assim falhar, no máximo 5 min e compila sem cache.
       - uses: hendrikmuhs/ccache-action@v1.2
         timeout-minutes: 5
         continue-on-error: true
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
-          HOMEBREW_NO_INSTALL_CLEANUP: 1
-          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
         with:
+          install: binary
           key: ${{ env.CACHE_KEY }}
           max-size: 2G
+
+      # downloads do CocoaPods (inclui o React Native já compilado, React-Core-prebuilt, que levava ~6 min para baixar no Intel)
+      - uses: actions/cache@v4
+        timeout-minutes: 5
+        continue-on-error: true
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-${{ env.CACHE_KEY }}-${{ hashFiles('mobile/package-lock.json') }}
+          restore-keys: pods-${{ env.CACHE_KEY }}-
 
       - name: Instalar Pods
         working-directory: mobile/ios
@@ -430,7 +442,7 @@ jobs:
           sed -i '' -E "s|PRODUCT_BUNDLE_IDENTIFIER = \"?$BUNDLE_ID\"?;|PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID; CODE_SIGN_STYLE = Manual; DEVELOPMENT_TEAM = $TEAM_ID; PROVISIONING_PROFILE_SPECIFIER = \"$UUID\"; \"CODE_SIGN_IDENTITY[sdk=iphoneos*]\" = \"$IDENTITY\";|g" "$PBX"
           xcodebuild -workspace "${{ steps.proj.outputs.workspace }}" -scheme "${{ steps.proj.outputs.scheme }}" \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/app.xcarchive" archive | xcbeautify --quieter --renderer github-actions
+            -archivePath "$RUNNER_TEMP/app.xcarchive" COMPILER_INDEX_STORE_ENABLE=NO archive | xcbeautify --quieter --renderer github-actions
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -457,6 +469,7 @@ jobs:
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/app.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf \
             archive | xcbeautify --quieter --renderer github-actions
           APP=$(ls -d "$RUNNER_TEMP"/app.xcarchive/Products/Applications/*.app | head -1)
           # Sem assinatura o Xcode não grava os entitlements no binário, e o Sideloadly não pede essas capacidades
@@ -509,7 +522,7 @@ jobs:
           if-no-files-found: error
 
   # Uma nova tentativa quando o iOS não deu certo (o GitHub não entregou o Mac, travou ou estourou o tempo).
-  # Vai para outra fila de Macs (Intel, mesmo Xcode), com cache próprio. Antes eram até 3 tentativas em fila.
+  # Vai para a outra fila de Macs (Apple Silicon, mesmo Xcode), com cache próprio. Antes eram até 3 tentativas em fila.
   ios_nova_tentativa:
     name: iOS (IPA) - nova tentativa
     needs: [versao, ios]
@@ -518,12 +531,12 @@ jobs:
     # a nova tentativa no main; agora o main tenta sempre que o iOS não deu certo, e o dev só quando falhou
     # (no dev um push novo cancela o build anterior, e a nova tentativa dele não deve ocupar um Mac)
     if: ${{ always() && needs.versao.result == 'success' && needs.versao.outputs.ios == 'true' && needs.ios.result != 'success' && needs.ios.result != 'skipped' && (github.ref_name == 'main' || needs.ios.result == 'failure') }}
-    runs-on: macos-26-intel
-    timeout-minutes: 60
+    runs-on: macos-26
+    timeout-minutes: 50
     env:
       APP_VARIANT: ${{ needs.versao.outputs.variante }}
       DESTINO: release
-      CACHE_KEY: ios-intel
+      CACHE_KEY: ios-arm
     defaults: *ios_defaults
     steps: *ios_steps
 
@@ -532,12 +545,13 @@ jobs:
     name: iOS (App Store / TestFlight)
     needs: versao
     if: needs.versao.outputs.loja_ios == 'true'
-    runs-on: macos-26
-    timeout-minutes: 50
+    # Intel pelo mesmo motivo do job iOS (a fila Apple Silicon vive sem capacidade)
+    runs-on: macos-26-intel
+    timeout-minutes: 80
     env:
       APP_VARIANT: ${{ needs.versao.outputs.variante }}
       DESTINO: loja
-      CACHE_KEY: ios-arm
+      CACHE_KEY: ios-intel
     defaults: *ios_defaults
     steps: *ios_steps
 
