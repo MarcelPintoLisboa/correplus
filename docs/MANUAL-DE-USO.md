@@ -95,7 +95,7 @@ Quando a tela da corrida abre:
 
 Ao salvar, abre o **Registro da corrida**. A mesma tela abre quando você toca numa corrida do histórico, na **Evolução**. No topo fica a **arte para o Instagram**: a sua foto, o **mapa do percurso**, km, tempo, ritmo e o melhor km. Embaixo dela, a tela tem quatro partes:
 
-1. **Personalizar a imagem**: toque para abrir (e de novo para fechar). Aqui você coloca, troca, ajusta ou remove a foto (tire na hora ou escolha da galeria), move o mapa, escolhe **O que aparece na arte** e liga ou desliga os patrocinadores. Para ajustar, toque em **Ajustar foto** ou **Mover mapa**, arraste e pince com dois dedos, e toque em **Salvar** para guardar ou em **Cancelar** para deixar como estava.
+1. **Personalizar a imagem**: toque para abrir (e de novo para fechar). Aqui você coloca, troca, ajusta ou remove a foto (tire na hora ou escolha da galeria), move o mapa, e escolhe **O que aparece na arte**. Os patrocinadores da corrida aparecem sempre na arte e na legenda, e não dá para tirá-los. Para ajustar, toque em **Ajustar foto** ou **Mover mapa**, arraste e pince com dois dedos, e toque em **Salvar** para guardar ou em **Cancelar** para deixar como estava.
 2. **Detalhes do treino**: toque para abrir. Mostra os indicadores (distância, tempo, ritmo e outros) e o mapa do traçado. No fim fica a **legenda** do post, que o app copia sozinho quando você publica.
 3. **Dados da corrida**: sempre à vista. Dê um título, toque na carinha de **como você se sentiu**, diga se **foi uma prova oficial** e escreva as suas anotações. Depois toque em **Salvar dados da corrida**.
 4. **Publicar**: sempre à vista. Escolha **Publicar nos Stories**, **Postar no Feed, WhatsApp ou outro app** (ou **Postar no Instagram, WhatsApp ou outro app**), **Salvar imagem na galeria** ou **Publicar no mural da corrida**. O app lembra de **marcar o @ da corrida** no post.
@@ -288,6 +288,8 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 **Apareceu um plano diferente do que eu queria.** Toque em **Refazer anamnese** no Início e mude as respostas. O plano muda de hoje em diante.
 
 **A organização mudou o meu plano.** Na aba **Treino**, o cartão do plano mostra **Plano ajustado em** com o dia e o motivo. Se tiver dúvida, toque em **? Ajuda** ou responda a mensagem da organização.
+
+**Dá para tirar os patrocinadores da imagem do post?** Não. Os patrocinadores da corrida aparecem sempre na arte, na faixa **PATROCÍNIO**, e os @ deles vão na legenda. Eles apoiam a corrida, e é assim que aparecem para quem vê o seu post.
 
 **Saí do app no meio da anamnese. Perdi tudo?** Não. As respostas ficam guardadas no celular: abra a anamnese de novo e ela continua de onde você parou. Se trocar de celular no meio, aí é preciso começar de novo.
 

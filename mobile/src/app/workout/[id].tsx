@@ -123,7 +123,8 @@ export default function WorkoutShare() {
   const melhorKm = cheios.length ? Math.min(...cheios.map((p) => p.seg)) : null;
   const pace = workout.avg_pace_seconds ?? (workout.distance_km > 0 ? workout.duration_seconds / workout.distance_km : null);
   const dados = dadosEdit ?? { title: workout.title ?? '', feeling: (workout.feeling ?? 4) - 1, is_race: workout.is_race, notes: workout.notes ?? '' };
-  const show: Record<ShareMetric, boolean> = { distance: true, time: true, pace: true, map: true, bestKm: true, chart: !temMapa, sponsors: true, ...escolha };
+  const show: Record<ShareMetric, boolean> = { distance: true, time: true, pace: true, map: true, bestKm: true, chart: !temMapa, ...escolha, sponsors: true };
+  // patrocinadores da corrida: sempre na arte e na legenda (o corredor não tira)
   const arrobasPatrocinadores = show.sponsors
     ? sponsors.slice(0, MAX_SPONSORS_NO_POST).map((sp) => instagramHandle(sp.instagram)).filter(Boolean)
     : [];
@@ -372,8 +373,6 @@ export default function WorkoutShare() {
     // percurso medido pelo GPS (treino feito com o app)
     ...(temMapa ? [{ key: 'map' as const, label: 'Mapa do percurso' }, { key: 'bestKm' as const, label: 'Melhor km' }] : []),
     { key: 'chart', label: 'Gráfico de evolução' },
-    // só aparece quando a corrida tem patrocinadores cadastrados
-    ...(sponsors.length ? [{ key: 'sponsors' as const, label: 'Patrocinadores' }] : []),
   ];
 
   return (
@@ -451,7 +450,7 @@ export default function WorkoutShare() {
       {editando ? null : (
       <>
       {/* 1) tudo o que muda a arte do post, recolhível */}
-      <Secao icon="color-palette" titulo="Personalizar a imagem" subtitulo="Foto, mapa, o que aparece na arte e patrocinadores" aberta={abertaImagem} onAlternar={() => setAbertaImagem(!abertaImagem)} cor={accent}>
+      <Secao icon="color-palette" titulo="Personalizar a imagem" subtitulo="Foto, mapa e o que aparece na arte" aberta={abertaImagem} onAlternar={() => setAbertaImagem(!abertaImagem)} cor={accent}>
         {/* foto de fundo: escolher (sem recorte fixo) e ajustar na própria arte; telas estreitas: os botões quebram em duas linhas */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
           <GradientButton small title={foto ? 'Trocar foto' : 'Colocar foto'} icon="image" variant="ghost" colorsPair={[accent, accent2]} disabled={removendo} onPress={trocarFoto} style={{ flexGrow: 1, flexBasis: 120 }} />
@@ -498,19 +497,6 @@ export default function WorkoutShare() {
               </View>
             ) : null}
           </Card>
-          {sponsors.length ? (
-            <>
-              <SectionHeader title="Patrocinadores" />
-              <Card animated={false}>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {sponsors.slice(0, MAX_SPONSORS_NO_POST).map((sp) => (
-                    <Chip key={sp.id} label={instagramHandle(sp.instagram) ?? sp.name} active={show.sponsors} color={accent} onPress={() => setShow({ ...escolha, sponsors: !show.sponsors })} />
-                  ))}
-                </View>
-                <Muted style={{ fontSize: 10, marginTop: 4 }}>{t(show.sponsors ? 'Vão na arte e na legenda. Toque para tirar.' : 'Fora da arte. Toque para colocar de volta.')}</Muted>
-              </Card>
-            </>
-          ) : null}
       </Secao>
 
       {/* 2) os detalhes do treino, recolhível */}
