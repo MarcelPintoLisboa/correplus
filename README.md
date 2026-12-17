@@ -461,7 +461,7 @@ O workflow segue o mesmo modelo do `assistencia-ml` e funciona **sem configurar 
 | Android | APK assinado com a chave de debug, que instala em qualquer Android | APK assinado com a sua keystore (`ANDROID_*`) |
 | iOS | IPA **sem assinatura**, para instalar com Sideloadly ou AltStore | IPA assinado (`IOS_*`) |
 
-O `versionCode` (Android) e o `buildNumber` (iOS) recebem o número da execução, então cada instalador novo instala por cima do anterior.
+O `versionCode` (Android) e o `buildNumber` (iOS) saem do número da versão: (maior × 1.000.000 + menor × 1.000 + correção) × 1000 + os 3 últimos dígitos da execução (a 1.0.100 da execução 35 vira 1000100035; cabe até a versão 2.099.x). Assim cada versão nova instala por cima da anterior, mesmo se a contagem das execuções recomeçar. Até a 1.0.100 eles eram só o número da execução: quando o `build.yml` novo recomeçou do 1, os APKs 1.0.81 a 1.0.100 saíram com número menor que o do 1.0.80 (execução 122 do workflow antigo), e o Android recusava instalar por cima (baixava, começava a instalar e parava). A partir da 1.0.101 o número volta a ficar acima de todos.
 
 ### Android (compilado no próprio GitHub, sem conta Expo)
 1. No fim da execução, baixe o APK em **Artifacts**. Ele vem dentro de um .zip.

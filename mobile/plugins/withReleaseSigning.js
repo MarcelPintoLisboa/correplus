@@ -4,7 +4,7 @@
 // para publicar na Play Store).
 //
 //   ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-//   ANDROID_VERSION_CODE → versionCode (número da execução do CI: cada APK instala por cima)
+//   ANDROID_VERSION_CODE → versionCode (calculado no build.yml pela versão: cada APK novo instala por cima)
 const { withAppBuildGradle } = require('expo/config-plugins');
 
 const MARCA = '// [withReleaseSigning]';

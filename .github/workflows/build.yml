@@ -225,8 +225,12 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
+          # versionCode pela versão (1.0.100 → 1000100) × 1000 + os 3 últimos dígitos da execução: sempre cresce de uma versão
+          # para a outra, mesmo se o workflow recomeçar a contagem (o build.yml novo voltou ao 1 e o APK 1.0.81+ ficou
+          # com código menor que o 1.0.80, e o Android recusava instalar por cima)
+          export ANDROID_VERSION_CODE=$(node -p "const [a,b,c]=require('../app.json').expo.version.split('.').map(Number);(a*1000000+b*1000+c)*1000+Number(process.env.GITHUB_RUN_NUMBER)%1000")
+          echo "versionCode: $ANDROID_VERSION_CODE"
           # o gradle.properties gerado não termina com quebra de linha (o \n inicial evita colar na última linha)
           sed -i '/^org.gradle.jvmargs/d;/^org.gradle.caching/d;/^org.gradle.parallel/d' gradle.properties
           printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\norg.gradle.caching=true\norg.gradle.parallel=true\n' >> gradle.properties
@@ -327,8 +331,8 @@ jobs:
 
       - name: Gerar projeto nativo (expo prebuild)
         run: |
-          # buildNumber = número da execução (cada IPA novo instala por cima do anterior)
-          node -e "const j=require('./app.json');j.expo.ios.buildNumber=String(process.env.GITHUB_RUN_NUMBER);require('fs').writeFileSync('app.json',JSON.stringify(j,null,2))"
+          # buildNumber pela versão, como o versionCode do Android (1.0.100 da execução 35 → 1000100035): sempre cresce
+          node -e "const j=require('./app.json');const [a,b,c]=j.expo.version.split('.').map(Number);j.expo.ios.buildNumber=String((a*1000000+b*1000+c)*1000+Number(process.env.GITHUB_RUN_NUMBER)%1000);require('fs').writeFileSync('app.json',JSON.stringify(j,null,2))"
           npx expo prebuild --platform ios --no-install
         env:
           CI: 1
