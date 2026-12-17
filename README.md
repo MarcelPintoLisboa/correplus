@@ -135,7 +135,7 @@ Toda vez que o app é aberto, ele agenda no celular três lembretes (notificaç�
 ### 4. Início
 
 De cima para baixo:
-- **Cabeçalho**: a marca **Corre+** em cima do "Olá, nome", com o **? Ajuda** e a foto (abre o Perfil) à direita. No tema claro a marca vai num fundo escuro, para continuar legível. O ícone de corredor (`walk`) é o mesmo em tudo o que é corrida, treino ou plano: aba **Treino**, **Corrida livre**, histórico das corridas livres, plano de treino, atualizações e telas do Admin; o halter fica só para **Força/Fortalecimento**.
+- **Cabeçalho**: a marca **Corre+** em cima do "Olá, nome", com o **? Ajuda** e a foto (abre o Perfil) à direita. No tema claro aparece a versão da marca com letras escuras e o **+** verde, direto no fundo claro. O ícone de corredor (`walk`) é o mesmo em tudo o que é corrida, treino ou plano: aba **Treino**, **Corrida livre**, histórico das corridas livres, plano de treino, atualizações e telas do Admin; o halter fica só para **Força/Fortalecimento**.
 - **Informações da corrida**: os avisos gerais que o organizador mandou (passo 10) aparecem em destaque no topo, para todos os corredores associados àquela corrida. Os **importantes** vêm em amarelo e primeiro. Cada aviso tem título, mensagem (texto longo abre em **Ver mais**), imagem e botão de link opcionais, e some sozinho na data **Mostrar até**. Quem está em mais de uma corrida vê o nome da corrida em cada aviso.
 - **Acumulado de km no app**: tudo o que o corredor já correu com o Corre+, com treinos, tempo e pace médio. Filtros de período (7 dias, Mês, Ano, Tudo) e de tipo (Todos, Corridas livres, Treinos do plano).
 - A corrida (capa, contagem regressiva) e o **Próximo treino** (o primeiro não feito da semana, na ordem; sem dia fixo).
@@ -178,11 +178,12 @@ No fim, a distância já aparece preenchida e a pessoa toca em **Salvar corrida*
 
 ### 7. Registro da corrida e post
 Ao tocar em **Salvar corrida** (corrida livre ou treino do plano) ou em **Salvar e gerar post** (registro à mão), abre direto a tela **Registro da corrida**, com o aviso "Corrida salva ✓". Publicar é **opcional**: o botão **Concluir**, no fim da tela, volta ao Início; no fim da corrida, **Abrir registro** reabre a tela. Sair sem salvar pede confirmação. A tela traz:
-Ela é a mesma tela aberta pelo histórico (Evolução) e tem três partes, nesta ordem:
+Ela é a mesma tela aberta pelo histórico (Evolução) e tem esta ordem:
 - a **arte do post** (formato Stories), descrita abaixo, sempre à vista no topo;
 - **Personalizar a imagem** (recolhível, começa fechada; tocar no cabeçalho abre e fecha): os botões da foto (**Colocar foto**/**Trocar foto**, **Ajustar foto**, **Remover foto**, **Mover mapa**), **O que aparece na arte** (liga e desliga cada item e escolhe o gráfico: **Evolução do pace** ou **Km acumulados**) e os **Patrocinadores** da corrida (os @ que vão na arte e na legenda; tocar tira ou põe de volta);
-- **Detalhes do treino** (recolhível, começa fechada): **Indicadores** (distância, tempo, pace médio, velocidade média, km mais rápido com GPS e a distância da sua prova), **Dados da corrida** (título, **como você se sentiu**, **foi uma prova oficial?** e anotações, com **Salvar dados da corrida**) e **Mapa do traçado** (o percurso do GPS com as parciais por km; sem GPS, um aviso explica que o mapa só aparece em corrida feita com o GPS ligado);
-- **Publicar**, sempre à vista: o lembrete de marcar o @ da corrida, **Publicar nos Stories**, **Postar no Feed, WhatsApp ou outro app** (onde não há Stories direto: **Postar no Instagram, WhatsApp ou outro app**), **Salvar imagem na galeria**, **Publicar no mural da corrida** e a legenda copiada; no fim, **Concluir** (logo depois de salvar).
+- **Detalhes do treino** (recolhível, começa fechada): **Indicadores** (distância, tempo, pace médio, velocidade média, km mais rápido com GPS e a distância da sua prova), **Mapa do traçado** (o percurso do GPS com as parciais por km; sem GPS, um aviso explica que o mapa só aparece em corrida feita com o GPS ligado) e a **legenda** do post (copiada automaticamente ao publicar);
+- **Dados da corrida**, sempre à vista (fora das seções recolhíveis, no mesmo nível dos botões de publicar): título, **como você se sentiu**, **foi uma prova oficial?** e anotações, com **Salvar dados da corrida**;
+- **Publicar**, sempre à vista: o lembrete de marcar o @ da corrida, **Publicar nos Stories**, **Postar no Feed, WhatsApp ou outro app** (onde não há Stories direto: **Postar no Instagram, WhatsApp ou outro app**), **Salvar imagem na galeria**, **Publicar no mural da corrida** (a legenda vai copiada); no fim, **Concluir** (logo depois de salvar).
 
 A arte tem:
 - o **mapa do percurso** do GPS (parque, trechos pelo ritmo, largada e chegada), que dá para **mover e redimensionar** na arte (botão **Mover mapa**: arrastar e pinçar). Em **Salvar**, a posição do mapa e o enquadramento da foto ficam gravados no treino (`post_layout`) e o post abre igual da próxima vez;

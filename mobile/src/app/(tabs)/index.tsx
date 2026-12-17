@@ -28,6 +28,8 @@ import { alpha, brand, colors, font, onColor, radius, useThemeMode } from '@/the
 import { t, tn } from '@/i18n';
 
 const LOGO_WORDMARK = require('@/assets/images/logo-wordmark.png');
+// versão escura da marca (letras pretas, + verde) para o tema claro
+const LOGO_WORDMARK_CLARO = require('@/assets/images/logo-wordmark-claro.png');
 
 export default function HomeScreen() {
   const themeMode = useThemeMode();
@@ -49,9 +51,11 @@ export default function HomeScreen() {
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 18 }}>
       <View style={{ flex: 1 }}>
-        {/* marca Corre+ acima do nome; no tema claro vai num fundo escuro (a logo é clara) */}
-        <View style={[{ alignSelf: 'flex-start', marginBottom: 8 }, themeMode === 'light' ? { backgroundColor: brand.deep, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4 } : null]}>
-          <Image source={LOGO_WORDMARK} style={{ width: 117, height: 30 }} contentFit="contain" accessibilityLabel="Corre+" />
+        {/* marca Corre+ acima do nome: no tema claro, a versão de letras escuras direto no fundo */}
+        <View style={{ alignSelf: 'flex-start', marginBottom: 8 }}>
+          {themeMode === 'light'
+            ? <Image source={LOGO_WORDMARK_CLARO} style={{ width: 126, height: 30 }} contentFit="contain" accessibilityLabel="Corre+" />
+            : <Image source={LOGO_WORDMARK} style={{ width: 117, height: 30 }} contentFit="contain" accessibilityLabel="Corre+" />}
         </View>
         <Muted>Olá,</Muted>
         <Text style={[font.h1, { color: colors.text }]} numberOfLines={1}>{firstName} 👋</Text>

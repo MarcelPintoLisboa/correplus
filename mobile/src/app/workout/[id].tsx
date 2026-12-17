@@ -514,7 +514,7 @@ export default function WorkoutShare() {
       </Secao>
 
       {/* 2) os detalhes do treino, recolhível */}
-      <Secao icon="stats-chart" titulo="Detalhes do treino" subtitulo="Indicadores, dados da corrida e mapa do traçado" aberta={abertaDetalhes} onAlternar={() => setAbertaDetalhes(!abertaDetalhes)} cor={accent}>
+      <Secao icon="stats-chart" titulo="Detalhes do treino" subtitulo="Indicadores, mapa do traçado e legenda do post" aberta={abertaDetalhes} onAlternar={() => setAbertaDetalhes(!abertaDetalhes)} cor={accent}>
         <SectionHeader title="Indicadores" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Indicador label="Distância" valor={`${formatKm(workout.distance_km, 3)} km`} cor={accent} />
@@ -528,31 +528,6 @@ export default function WorkoutShare() {
             <Muted style={{ fontSize: 10, marginTop: 6 }}>{t('Sem percurso do GPS nesta corrida: o mapa do traçado só aparece quando a corrida é feita com o GPS ligado no app.')}</Muted>
           )}
 
-          {/* dados do registro: os mesmos do registro à mão */}
-          <SectionHeader title="Dados da corrida" />
-          <Card animated={false}>
-            <Input label="Título" placeholder="Longão de domingo" value={dados.title} onChangeText={(v) => setDados({ ...dados, title: v })} />
-            <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800', marginBottom: 8 }}>{t('COMO VOCÊ SE SENTIU?')}</Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-              {FEELINGS.map((f, i) => (
-                <Pressable key={f} onPress={() => setDados({ ...dados, feeling: i })} accessibilityLabel={f} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: dados.feeling === i ? alpha(accent, 0.25) : colors.surface, borderWidth: 2, borderColor: dados.feeling === i ? accent : 'transparent' }}>
-                  <Text style={{ fontSize: 18 }}>{f}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>{t('Foi uma prova oficial?')}</Text>
-                <Muted style={{ fontSize: 10 }}>Provas preparatórias aparecem com troféu 🏆</Muted>
-              </View>
-              <Switch value={dados.is_race} onValueChange={(v) => setDados({ ...dados, is_race: v })} trackColor={{ true: accent }} />
-            </View>
-            <Input label="Anotações" multiline placeholder="Como foi o treino?" value={dados.notes} onChangeText={(v) => setDados({ ...dados, notes: v })} />
-            {dadosEdit ? <GradientButton small title="Salvar dados da corrida" icon="save" colorsPair={[accent, accent2]} onPress={salvarDados} loading={salvandoDados === 'salvando'} /> : null}
-            {salvandoDados === 'ok' && !dadosEdit ? <Muted style={{ fontSize: 10, color: colors.success, textAlign: 'center' }}>{t('Dados da corrida salvos ✓')}</Muted> : null}
-            {salvandoDados === 'erro' ? <Muted style={{ fontSize: 10, color: colors.danger, textAlign: 'center' }}>{t('Não foi possível salvar. Tente de novo.')}</Muted> : null}
-          </Card>
-
         {/* percurso do GPS (treino feito pelo treino guiado) */}
         {workout.trajeto ? (
           <>
@@ -560,7 +535,38 @@ export default function WorkoutShare() {
             <PercursoSalvo trajeto={workout.trajeto} cor={accent} />
           </>
         ) : null}
+
+        {/* a legenda do post (vai copiada ao publicar) */}
+        <Card animated={false} style={{ marginTop: 12 }}>
+          <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '700', marginBottom: 6 }}>{t('LEGENDA (copiada automaticamente)')}</Text>
+          <Text style={{ color: colors.text }}>{caption}</Text>
+        </Card>
       </Secao>
+
+      {/* dados do registro (título, como se sentiu, prova oficial, anotações): sempre à vista, fora das seções recolhíveis */}
+      <SectionHeader title="Dados da corrida" />
+      <Card animated={false}>
+        <Input label="Título" placeholder="Longão de domingo" value={dados.title} onChangeText={(v) => setDados({ ...dados, title: v })} />
+        <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800', marginBottom: 8 }}>{t('COMO VOCÊ SE SENTIU?')}</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
+          {FEELINGS.map((f, i) => (
+            <Pressable key={f} onPress={() => setDados({ ...dados, feeling: i })} accessibilityLabel={f} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: dados.feeling === i ? alpha(accent, 0.25) : colors.surface, borderWidth: 2, borderColor: dados.feeling === i ? accent : 'transparent' }}>
+              <Text style={{ fontSize: 18 }}>{f}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.text, fontWeight: '700' }}>{t('Foi uma prova oficial?')}</Text>
+            <Muted style={{ fontSize: 10 }}>Provas preparatórias aparecem com troféu 🏆</Muted>
+          </View>
+          <Switch value={dados.is_race} onValueChange={(v) => setDados({ ...dados, is_race: v })} trackColor={{ true: accent }} />
+        </View>
+        <Input label="Anotações" multiline placeholder="Como foi o treino?" value={dados.notes} onChangeText={(v) => setDados({ ...dados, notes: v })} />
+        {dadosEdit ? <GradientButton small title="Salvar dados da corrida" icon="save" colorsPair={[accent, accent2]} onPress={salvarDados} loading={salvandoDados === 'salvando'} /> : null}
+        {salvandoDados === 'ok' && !dadosEdit ? <Muted style={{ fontSize: 10, color: colors.success, textAlign: 'center' }}>{t('Dados da corrida salvos ✓')}</Muted> : null}
+        {salvandoDados === 'erro' ? <Muted style={{ fontSize: 10, color: colors.danger, textAlign: 'center' }}>{t('Não foi possível salvar. Tente de novo.')}</Muted> : null}
+      </Card>
 
       {/* 3) por fim, publicar: Stories, Feed/WhatsApp, galeria e mural */}
       <SectionHeader title="Publicar" />
@@ -589,11 +595,6 @@ export default function WorkoutShare() {
         />
       ) : null}
       {workout.shared_instagram ? <Muted style={{ textAlign: 'center', marginTop: 8, color: colors.success }}>✓ Já compartilhado</Muted> : null}
-
-      <Card animated={false}>
-        <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '700', marginBottom: 6 }}>{t('LEGENDA (copiada automaticamente)')}</Text>
-        <Text style={{ color: colors.text }}>{caption}</Text>
-      </Card>
 
       {/* o post nunca é obrigatório: quem acabou de salvar pode só concluir */}
       {fresh ? (

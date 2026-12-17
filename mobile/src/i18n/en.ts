@@ -2796,7 +2796,7 @@ export const en: Record<string, string> = {
   'Personalizar a imagem': 'Customize the image',
   'Foto, mapa, o que aparece na arte e patrocinadores': 'Photo, map, what goes on the image and sponsors',
   'Detalhes do treino': 'Workout details',
-  'Indicadores, dados da corrida e mapa do traçado': 'Stats, run details and route map',
+  'Indicadores, mapa do traçado e legenda do post': 'Stats, route map and post caption',
   'O que aparece na arte': 'What goes on the image',
   'Postar no Feed, WhatsApp ou outro app': 'Post to Feed, WhatsApp or another app',
   'Postar no Instagram, WhatsApp ou outro app': 'Post to Instagram, WhatsApp or another app',
