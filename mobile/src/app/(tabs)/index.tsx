@@ -245,7 +245,8 @@ export default function HomeScreen() {
             renderItem={({ item }) => {
               const cat = tipCategoryLabel[item.category];
               return (
-                <Pressable onPress={() => router.push('/tips')} style={{ width: 240, height: 170, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface }}>
+                // cartão no formato das imagens das dicas (16:9), para a foto aparecer inteira
+                <Pressable onPress={() => router.push('/tips')} style={{ width: 256, height: 144, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface }}>
                   {item.image_url ? <Image source={item.image_url} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" /> : null}
                   <LinearGradient colors={[alpha(cat.color, 0.35), 'rgba(0,0,0,0.9)']} style={{ flex: 1, padding: 14, justifyContent: 'flex-end' }}>
                     <Text style={[font.tiny, { color: cat.color, fontSize: 9 }]}>{cat.emoji} {cat.label}</Text>

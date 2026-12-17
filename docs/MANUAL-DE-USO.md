@@ -93,14 +93,13 @@ Quando a tela da corrida abre:
 
 ### 6. Depois de salvar: o registro e o post
 
-Ao salvar, abre o **Registro da corrida** com:
+Ao salvar, abre o **Registro da corrida**. A mesma tela abre quando você toca numa corrida do histórico, na **Evolução**. No topo fica a **arte para o Instagram**: a sua foto, o **mapa do percurso**, km, tempo, ritmo e o melhor km. Embaixo dela, a tela tem três partes:
 
-- a **arte para o Instagram**: a sua foto (tire na hora ou escolha da galeria), o **mapa do percurso**, km, tempo, ritmo e o melhor km. Dá para mover o mapa e ajustar a foto: toque em **Ajustar foto** ou **Mover mapa**, arraste e pince com dois dedos, e toque em **Salvar** para guardar ou em **Cancelar** para deixar como estava. Para tirar a foto, toque em **Remover foto** e confirme: a arte fica sem foto, e você pode colocar outra quando quiser;
-- **Personalizar**, logo abaixo dos botões da foto: ligue ou desligue o que aparece na arte e veja o resultado na hora, logo acima;
-- os indicadores e os patrocinadores da prova;
-- os dados da corrida: título, **como você se sentiu**, se **foi uma prova oficial** e anotações.
+1. **Personalizar a imagem**: toque para abrir (e de novo para fechar). Aqui você coloca, troca, ajusta ou remove a foto (tire na hora ou escolha da galeria), move o mapa, escolhe **O que aparece na arte** e liga ou desliga os patrocinadores. Para ajustar, toque em **Ajustar foto** ou **Mover mapa**, arraste e pince com dois dedos, e toque em **Salvar** para guardar ou em **Cancelar** para deixar como estava.
+2. **Detalhes do treino**: toque para abrir. Mostra os indicadores, os dados da corrida (título, **como você se sentiu**, se **foi uma prova oficial** e anotações) e o mapa do traçado.
+3. **Publicar**: sempre à vista. Escolha **Publicar nos Stories**, **Postar no Feed, WhatsApp ou outro app** (ou **Postar no Instagram, WhatsApp ou outro app**), **Salvar imagem na galeria** ou **Publicar no mural da corrida**. O app lembra de **marcar o @ da corrida** no post.
 
-Publicar é opcional: escolha **Publicar nos Stories**, **Postar no Feed**, **Salvar imagem na galeria** ou postar no **mural** do app. O app lembra de **marcar o @ da corrida** no post. **Concluir** volta ao Início.
+Publicar é opcional. **Concluir** volta ao Início.
 
 ### 7. Como você terminou o treino?
 
@@ -201,7 +200,7 @@ Há três jeitos:
      - quem **já estava na corrida** só tem os dados atualizados e não recebe e-mail repetido.
   5. O resultado mostra quantos entraram, quem já estava na base e o que mudou, os e-mails enviados e os erros. Se o e-mail de alguém falhar, a senha provisória aparece ali, com o botão de copiar.
 
-**Número de peito.** Cada corredor da corrida ganha sozinho um número de peito sorteado, sem repetir. Em **Corredores da corrida**, você pode trocar o número no campo **Nº**. Se o número já for de outro corredor, o app avisa e não troca. Apagando o campo, o app sorteia outro número livre.
+**Número de peito.** Cada corredor da corrida ganha sozinho um número de peito sorteado, sem repetir. Em **Corredores da corrida**, você pode trocar o número no campo **Nº**. Se o número já for de outro corredor, o app avisa e não troca. Apagando o campo, o app sorteia outro número livre. O número aparece só para a organização: o corredor não vê o nº de peito no app.
 
 ### 3. Boas-vindas pelo WhatsApp
 

@@ -46,7 +46,7 @@ function TipsScreen() {
         const c = tipCategoryLabel[tip.category];
         return (
           <Card key={tip.id} delay={i * 60} style={{ padding: 0, overflow: 'hidden' }}>
-            {tip.image_url ? <Image source={tip.image_url} style={{ width: '100%', height: 160 }} contentFit="cover" /> : null}
+            {tip.image_url ? <Image source={tip.image_url} style={{ width: '100%', aspectRatio: 16 / 9 }} contentFit="cover" /> : null}
             <View style={{ padding: 16 }}>
               <Text style={[font.tiny, { color: c.color, fontSize: 9 }]}>
                 {c.emoji} {c.label}

@@ -116,7 +116,7 @@ export default function DicasBibliotecaScreen() {
         ].filter(Boolean).join(' · ');
         return (
           <Card key={d.id} delay={Math.min(i, 10) * 30} style={{ padding: 0, overflow: 'hidden' }}>
-            {d.image_url ? <Image source={d.image_url} style={{ width: '100%', height: 120 }} contentFit="cover" /> : null}
+            {d.image_url ? <Image source={d.image_url} style={{ width: '100%', aspectRatio: 16 / 9 }} contentFit="cover" /> : null}
             <View style={{ padding: 14 }}>
               <Text style={[font.tiny, { color: c?.color ?? colors.textMuted, fontSize: 9 }]}>
                 {c ? `${c.emoji} ${c.label}` : d.category}

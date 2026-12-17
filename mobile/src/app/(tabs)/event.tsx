@@ -65,10 +65,6 @@ function EventScreen() {
                   {active.shirt_size ? ` · ${t('Camiseta')} ${active.shirt_size}` : ''}
                 </Text>
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={[font.tiny, { color: 'rgba(255,255,255,0.8)' }]}>{t('Nº de peito')}</Text>
-                <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900' }}>{active.bib_number ?? '---'}</Text>
-              </View>
             </View>
           </LinearGradient>
         </FadeIn>

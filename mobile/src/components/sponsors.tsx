@@ -33,7 +33,7 @@ export async function copyCoupon(s: Sponsor) {
 }
 
 /** Carrossel de banners com auto-play */
-export function SponsorCarousel({ sponsors, height = 170 }: { sponsors: Sponsor[]; height?: number }) {
+export function SponsorCarousel({ sponsors, height = 190 }: { sponsors: Sponsor[]; height?: number }) {
   // um banner por vez, na largura do conteúdo (no desktop sem passar do menu lateral)
   const itemW = useLarguraConteudo();
   const ref = useRef<FlatList<Sponsor>>(null);
@@ -77,11 +77,14 @@ export function SponsorCarousel({ sponsors, height = 170 }: { sponsors: Sponsor[
         onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / (itemW + 12)))}
         renderItem={({ item }) => (
           <Pressable onPress={() => openSponsor(item)} style={{ width: itemW, height, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface }}>
-            <Image source={item.banner_url ?? item.logo_url} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={300} />
-            <LinearGradient colors={['transparent', 'rgba(0,0,0,0.85)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 14, paddingTop: 40 }}>
+            {/* fundo: a própria imagem desfocada; na frente, a imagem inteira (banner ou logo de qualquer formato, sem corte) */}
+            <Image source={item.banner_url ?? item.logo_url} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" blurRadius={24} />
+            <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+            <Image source={item.banner_url ?? item.logo_url} style={{ position: 'absolute', left: 12, right: 12, top: 12, bottom: 78 }} contentFit="contain" transition={300} />
+            <LinearGradient colors={['transparent', 'rgba(0,0,0,0.85)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 14, paddingTop: 20 }}>
               <Text style={[font.tiny, { color: tierColors[item.tier] }]}>{t('Patrocinador {tier}', { tier: t(tierLabel[item.tier]) })}</Text>
-              <Text style={[font.h2, { color: '#fff' }]}>{item.name}</Text>
-              {item.offer_title ? <Text style={{ color: colors.lime, fontWeight: '700', marginTop: 2 }}>{item.offer_title}</Text> : null}
+              <Text style={[font.h2, { color: '#fff' }]} numberOfLines={1}>{item.name}</Text>
+              {item.offer_title ? <Text style={{ color: colors.lime, fontWeight: '700', marginTop: 2 }} numberOfLines={1}>{item.offer_title}</Text> : null}
             </LinearGradient>
           </Pressable>
         )}
@@ -112,7 +115,7 @@ export function SponsorOfferCard({ sponsor }: { sponsor: Sponsor }) {
       })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {sponsor.logo_url ? (
-          <Image source={sponsor.logo_url} style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: '#fff' }} contentFit="cover" />
+          <Image source={sponsor.logo_url} style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: '#fff' }} contentFit="contain" />
         ) : (
           <View style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: alpha(tc, 0.2), alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: tc, fontWeight: '900', fontSize: 16 }}>{sponsor.name[0]}</Text>
@@ -166,9 +169,9 @@ export function SponsorLogoStrip({ sponsors }: { sponsors: Sponsor[] }) {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ gap: 10 }}
       renderItem={({ item }) => (
-        <Pressable onPress={() => openSponsor(item)} style={{ width: 92, height: 64, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <Pressable onPress={() => openSponsor(item)} style={{ width: 92, height: 64, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', padding: 6 }}>
           {item.logo_url ? (
-            <Image source={item.logo_url} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+            <Image source={item.logo_url} style={{ width: '100%', height: '100%' }} contentFit="contain" />
           ) : (
             <Text style={{ color: colors.text, fontWeight: '800', fontSize: 10, textAlign: 'center', padding: 6 }}>{item.name}</Text>
           )}
