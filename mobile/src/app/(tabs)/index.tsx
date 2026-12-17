@@ -7,6 +7,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import { AnamneseDestaque } from '@/components/AnamneseObrigatoria';
 import { ProgressRing } from '@/components/charts';
 import { InformacoesCorrida } from '@/components/InformacoesCorrida';
+import { ReajustarPlano } from '@/components/ReajustarPlano';
 import { RevisarEstrategia } from '@/components/RevisarEstrategia';
 import { KmNoApp } from '@/components/KmNoApp';
 import { NovaVersao } from '@/components/NovaVersao';
@@ -133,6 +134,7 @@ export default function HomeScreen() {
       <InformacoesCorrida registrations={registrations} />
       {/* de 15 em 15 dias: rever a estratégia (refazer a anamnese) ou deixar para depois */}
       <RevisarEstrategia />
+      <ReajustarPlano plan={training.plan} scheduled={training.scheduled} workouts={training.workouts} onReajustado={training.reload} />
       <NovaVersao />
       <KmNoApp workouts={training.workouts} accent={accent} accent2={accent2} />
 

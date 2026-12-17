@@ -33,7 +33,7 @@ Vai correr mais de uma prova? Entre nas outras em **Perfil → Entrar em outra c
 
 A anamnese é um questionário rápido (uns 5 minutos) que monta **um plano de treino só seu**, até o dia da prova. Ela pergunta:
 
-1. **Objetivo**: primeira corrida, voltar a correr, ir mais longe, correr mais rápido ou se preparar para uma prova, a distância e a sua meta.
+1. **Objetivo**: primeira corrida, voltar a correr, ir mais longe, correr mais rápido ou se preparar para uma prova, a distância e a sua meta. A distância em que você está inscrito já vem marcada.
 2. **Nível**: iniciante, intermediário, avançado ou "não sei".
 3. **Seu ritmo**: quantas vezes você correu por semana, o treino mais longo, quanto tempo corre sem caminhar e a sua maior dificuldade.
 4. **Rotina**: quantos treinos cabem na semana, quanto tempo você tem por treino, onde treina (rua, esteira ou pista) e como quer os treinos: **Leves**, **Equilibrados** ou **Desafiadores**.
@@ -45,6 +45,10 @@ Pode parar no meio: o que você já respondeu fica guardado no celular. Se sair 
 
 Pronto: a tela **Plano pronto** mostra quantas semanas e quantos treinos por semana você vai fazer.
 
+**O plano segue a distância da sua prova.** Uma vez por semana vem um **longão**, a corrida mais longa da semana, num ritmo em que dá para conversar. Ele cresce um pouco a cada semana até chegar perto do que a sua prova pede: quanto maior a prova, maior o longão. Nas últimas semanas antes da prova, os treinos ficam mais leves para você chegar descansado. O **Plano pronto** mostra até onde o longão vai chegar.
+
+**O plano também olha o que você já correu no app.** Se você já registrou corridas, o plano parte delas: começa no ponto em que você está e usa o seu ritmo de verdade. Quem tem faltado aos treinos recebe um plano que cresce mais devagar.
+
 **Os treinos não têm dia fixo.** Cada semana mostra quantos treinos você tem, em ordem: **Treino 1 de 3**, **Treino 2 de 3**… Você escolhe os dias que forem melhores para você. Faça na ordem e descanse pelo menos um dia depois dos treinos mais fortes. Só a prova tem data.
 
 **Começou a anamnese perto da prova?** Se faltar menos tempo que o recomendado, o app avisa que dificilmente você vai completar o plano a tempo, quantas semanas a mais seriam precisas e quantos treinos por semana deixariam o prazo possível. O aviso aparece na anamnese, no **Plano pronto** e na aba **Treino**. O plano vai até a prova mesmo assim: respeite seus limites. Você tem **um plano só**, o que saiu das suas respostas.
@@ -52,6 +56,8 @@ Pronto: a tela **Plano pronto** mostra quantas semanas e quantos treinos por sem
 **A organização também pode ajustar o seu plano.** Se você relatou um desconforto ou contou que os treinos estão pesados ou fáceis demais, a organização pode deixar os próximos treinos mais leves ou mais fortes. Na aba **Treino** aparece **Plano ajustado em** com o dia e o motivo.
 
 **Mudou alguma coisa** na rotina, no objetivo ou na saúde? Toque em **Refazer anamnese**, no Início, ou em **Refazer**, na aba **Treino**. As respostas anteriores já vêm marcadas: mude o que precisar e gere de novo. O plano muda **de hoje em diante**; o que você já fez continua registrado. A cada 15 dias o app também pergunta se você quer **rever a sua estratégia**: toque em **Refazer** ou em **Agora não**.
+
+**Faltou a treinos?** Se você deixar de fazer 2 treinos ou mais nas últimas 3 semanas, o Início e a aba **Treino** mostram **Seu plano precisa de reajuste**. Toque em **Reajustar meu plano**: o app refaz os treinos de hoje até a prova com o que você tem conseguido fazer, sem precisar responder a anamnese de novo. O que já passou fica como estava. Se faltar pouco tempo para a prova, o app avisa. Prefere ver depois? Toque em **Agora não**: o aviso volta se você faltar a mais um treino.
 
 ### 4. O Início
 
@@ -118,7 +124,7 @@ A organização recebe o relato e pode chamar você por telefone ou WhatsApp par
 - **Melhores marcas**: o seu ranking pessoal em 1 km, 5 km, 10 km, meia maratona, maratona, corrida mais longa e melhor ritmo.
 - **Corridas livres**: cada corrida livre com dia, horário, km, tempo e ritmo.
 - **Acumulado**: os seus totais por período, com uma arte para publicar.
-- Correu sem o app? Use **+ Treino** na Evolução para lançar à mão. Para apagar uma corrida, toque na lixeira.
+- Correu sem o app um treino do plano? Abra o treino na aba **Treino** e toque em **Registrar** para lançar à mão. Para apagar uma corrida, toque na lixeira.
 
 ### 9. Mural
 
@@ -284,6 +290,8 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 **Preciso permitir a localização "o tempo todo"?** Não. **Permitir durante o uso do app** (no iPhone, **Ao usar o app**) basta: comece a corrida com o app aberto e pode bloquear a tela e guardar o celular no bolso. No Android aparece a notificação **Corre+ medindo seu treino** (se as notificações do Corre+ estiverem permitidas); no iPhone, um indicador azul no topo da tela. Se você negou a localização, ative de novo nos ajustes do celular, em Corre+ → Localização.
 
 **O GPS está demorando para começar.** Vá para um lugar aberto, longe de prédios altos e árvores fechadas, e espere alguns segundos. Se tiver pressa, toque em **Começar mesmo assim**.
+
+**O app diz que meu plano precisa de reajuste.** Você deixou de fazer alguns treinos nas últimas semanas. Toque em **Reajustar meu plano**: os próximos treinos se adaptam ao que você tem conseguido fazer, para você chegar bem à prova. Treinos feitos sem o app contam como feitos se você registrar ou marcar **Corri** na aba **Treino**.
 
 **Apareceu um plano diferente do que eu queria.** Toque em **Refazer anamnese** no Início e mude as respostas. O plano muda de hoje em diante.
 

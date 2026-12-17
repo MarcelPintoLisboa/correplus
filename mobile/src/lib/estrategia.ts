@@ -11,7 +11,14 @@
  *  - quem está começando faz primeiro a adaptação com trote e caminhada;
  *  - depois vem a corrida leve por distância, que cresce pela tabela de progressão do protótipo
  *    (base de 5 km, escalada para a distância da prova) até a corrida final;
- *  - nenhum treino passa do tempo disponível por treino (sem resposta: 30 min);
+ *  - quem já corre sem parar segue o perfil da distância da prova (perfilDaDistancia): um longão por
+ *    semana que cresce até o pico da distância (7 km nos 5 km, 13 nos 10, 19 na meia, 32 na maratona),
+ *    com semana mais leve a cada 4 e o polimento antes da prova (1 a 3 semanas); os outros treinos são
+ *    corridas leves proporcionais ao longão. A distância é a da inscrição na corrida;
+ *  - a evolução do corredor no app (lib/evolucaoCorredor.ts) entra no cálculo: o maior treino recente,
+ *    o ritmo real e as faltas (quem falta recebe uma progressão mais suave);
+ *  - nenhum treino passa do tempo disponível por treino (sem resposta: 30 min), menos o longão do fim de
+ *    semana: até 1,5× esse tempo nas provas de mais de 5 km e até o dobro nas de mais de 10 km;
  *  - conforme "Como você quer que os treinos sejam?" (Leves, Equilibrados ou Desafiadores), algumas
  *    sessões viram treinos do catálogo (corre_treinos_catalogo): fartlek, tiros, subidas, pirâmides,
  *    escadas, ritmo, ritmo de prova e longões com variações (lib/treinosEstrategia.ts). Eles só entram
@@ -23,6 +30,7 @@ import { t, tn } from '@/i18n';
 
 import type { FaseTreino, NivelTreino, TreinoCatalogo } from './treinosCatalogo';
 import { escolher, montarLongao, montarQualidade, opcoesEstrategia, type PerfilEstrategia, type Ritmos, type TreinoMontado } from './treinosEstrategia';
+import type { EvolucaoCorredor } from './evolucaoCorredor';
 import type { RunnerLevel, SessionStep, SessionType } from './types';
 
 type Answers = Record<string, string | string[] | undefined>;
@@ -162,6 +170,25 @@ export function distanciaKm(a: Answers) {
   if (km > 0) return km;
   if (a.distance === 'Outra') return Number(str(a.customDistance).replace(',', '.')) || 5;
   return parseFloat(str(a.distance).replace(',', '.')) || 5;
+}
+
+/**
+ * O que a distância da prova pede: até onde o longão chega (km), quantas semanas de polimento antes da
+ * prova e o tamanho das corridas leves em relação ao longão. Entre as distâncias de referência, interpola.
+ */
+export function perfilDaDistancia(km: number) {
+  const ref = [
+    { km: 5, longao: 7, leve: 0.65 },
+    { km: 10, longao: 13, leve: 0.6 },
+    { km: 21.1, longao: 19, leve: 0.5 },
+    { km: 42.2, longao: 32, leve: 0.42 },
+  ];
+  const polimento = km > 30 ? 3 : km > 15 ? 2 : 1;
+  if (km <= ref[0].km) return { longao: Math.max(3, km * 1.4), leve: ref[0].leve, polimento };
+  if (km >= ref[3].km) return { longao: Math.min(34, km * 0.76), leve: ref[3].leve, polimento };
+  const i = ref.findIndex((x) => x.km >= km) - 1;
+  const fr = (km - ref[i].km) / (ref[i + 1].km - ref[i].km);
+  return { longao: ref[i].longao + (ref[i + 1].longao - ref[i].longao) * fr, leve: ref[i].leve + (ref[i + 1].leve - ref[i].leve) * fr, polimento };
 }
 
 /** rótulo da distância do objetivo */
@@ -389,12 +416,14 @@ interface SessaoBase {
   total: number;
   blocos: Bloco[];
   final?: boolean;
+  /** tipo da sessão no plano (sem ele: easy; a corrida final é race) */
+  tipo?: SessionType;
 }
 
 const segBloco = (b: Bloco) => (b.metros === undefined ? (b.minutos ?? 0) * 60 : (b.metros * (b.segKm ?? RITMO_REF * 60)) / 1000);
 const metrosCorrendo = (b: Bloco) => (b.recuperacao ? 0 : b.metros ?? Math.round(((b.minutos ?? 0) / RITMO_REF) * 1000));
-function sessao(titulo: string, blocos: Bloco[], final = false): SessaoBase {
-  return { titulo, total: 2 * AQUECIMENTO + blocos.reduce((s, b) => s + segBloco(b) / 60, 0), blocos, final };
+function sessao(titulo: string, blocos: Bloco[], final = false, tipo?: SessionType): SessaoBase {
+  return { titulo, total: 2 * AQUECIMENTO + blocos.reduce((s, b) => s + segBloco(b) / 60, 0), blocos, final, tipo };
 }
 
 export interface ResumoEstrategia {
@@ -416,6 +445,12 @@ export interface ResumoEstrategia {
   /** treinos do catálogo no plano: fortes (qualidade) e longões com variação */
   fortes: number;
   longoes: number;
+  /** longão: até onde a distância da prova pede e até onde o plano chega (km); semanas de polimento */
+  longaoAlvoKm: number;
+  longaoPicoKm: number;
+  polimento: number;
+  /** a evolução do corredor que entrou no plano (null: sem corridas no app) */
+  evolucao: EvolucaoCorredor | null;
 }
 
 export interface SessaoGerada {
@@ -456,7 +491,13 @@ const formatarMetros = (m: number) => (m < 1000 ? `${m} m` : `${String(Math.roun
  * Gera o plano da estratégia, de hoje até o dia da prova.
  * As datas seguem o esquema dos planos do app: semana N, dia 7 = dia da prova.
  */
-export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new Date(), catalogo: TreinoCatalogo[] = []): PlanoEstrategia {
+export function gerarPlanoEstrategia(
+  a: Answers,
+  provaIso: string,
+  agora = new Date(),
+  catalogo: TreinoCatalogo[] = [],
+  evolucao: EvolucaoCorredor | null = null,
+): PlanoEstrategia {
   const prova = meiaNoite(new Date(provaIso));
   const hoje = meiaNoite(agora);
   const semanas = semanasAteProva(provaIso, agora);
@@ -513,14 +554,46 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
     return sessao(comTrote ? 'Transição para a distância' : 'Corrida leve por distância', blocos);
   };
 
+  // evolução no app: 3 corridas ou mais de 3 km nas últimas 6 semanas mostram que a pessoa já corre
+  const evo = evolucao && evolucao.corridas >= 2 ? evolucao : null;
+  const correNoApp = !!evo && evo.corridas >= 3 && evo.maiorKm >= 3;
   const primeirosPassos =
-    a.track === 'first' || a.recentRuns === 'Nenhuma' || a.recentRuns === 'Não sei' || [PERFIS[0], PERFIS[5]].includes(str(a.profile));
+    !correNoApp && (a.track === 'first' || a.recentRuns === 'Nenhuma' || a.recentRuns === 'Não sei' || [PERFIS[0], PERFIS[5]].includes(str(a.profile)));
 
-  // maior treino que a pessoa já faz (km), pela resposta "treino mais longo"
-  const kmHabitual = primeirosPassos ? 0 : ({ 'Menos de 3 km': 2, '3 a 5 km': 4, 'Mais de 5 até 10 km': 7, 'Mais de 10 até 21 km': 12, 'Mais de 21 km': 18 } as Record<string, number>)[str(a.recentDistance)] ?? 0;
+  // maior treino que a pessoa já faz (km): a resposta "treino mais longo" ou o maior das corridas recentes no app
+  const kmResposta = ({ 'Menos de 3 km': 2, '3 a 5 km': 4, 'Mais de 5 até 10 km': 7, 'Mais de 10 até 21 km': 12, 'Mais de 21 km': 18 } as Record<string, number>)[str(a.recentDistance)] ?? 0;
+  const kmHabitual = primeirosPassos ? 0 : Math.max(kmResposta, evo ? evo.maiorKm * 0.9 : 0);
+  const segKmLeve = ritmosDe(a, evo).easy;
   // quanto tempo já corre sem parar (min): quem corre 11 min ou mais não precisa das caminhadas do protótipo
-  const minutosContinuos = ({ '11 a 20 min': 15, '21 a 40 min': 30, 'Mais de 40 min': 45 } as Record<string, number>)[str(a.profile)] ?? 0;
-  const segKmLeve = ritmosDe(a).easy;
+  const minutosResposta = ({ '11 a 20 min': 15, '21 a 40 min': 30, 'Mais de 40 min': 45 } as Record<string, number>)[str(a.profile)] ?? 0;
+  const minutosContinuos = Math.max(minutosResposta, correNoApp && evo ? Math.round((evo.maiorKm * (evo.paceMedio ?? segKmLeve)) / 60 * 0.8) : 0);
+
+  // ------------------------------------------------ perfil da distância (quem já corre sem parar)
+  const perfilDist = perfilDaDistancia(distanciaKm(a));
+  const dowLongo = dowDe(0);
+  // o longão do fim de semana pode passar do tempo por treino: até 1,5× acima de 5 km e até o dobro acima de 10 km (no máximo 4 h)
+  const limiteLongo = Math.min(240, limite * (distanciaKm(a) > 10 ? 2 : distanciaKm(a) > 5 ? 1.5 : 1));
+  const polimento = Math.min(perfilDist.polimento, Math.max(0, semanas - 2));
+  const semanasCrescendo = Math.max(1, semanas - polimento);
+  const kmInicio = Math.max(2, kmHabitual * 0.6, ((minutosContinuos * 60) / segKmLeve) * 0.7);
+  const longoInicio = Math.max(kmInicio * 1.2, kmHabitual * 0.9);
+  // quanto o longão sobe por semana: mais nas provas longas e no Desafiadores; quem falta muito sobe devagar
+  const faltaMuito = evo?.adesao != null && evo.adesao < 0.6;
+  const passoLongo = faltaMuito ? 1 : (distanciaKm(a) > 10 ? 2 : 1) + (a.intensity === 'Desafiadores' ? 0.5 : 0);
+  const picoLongo = Math.max(longoInicio, Math.min(perfilDist.longao, longoInicio + passoLongo * (semanasCrescendo - 1)));
+  const POLIMENTO: Record<number, number[]> = { 1: [0.5], 2: [0.7, 0.45], 3: [0.75, 0.6, 0.4] };
+  /** longão da semana (km), antes do limite de tempo */
+  const longoDaSemana = (semana: number) => {
+    let km: number;
+    if (semana <= semanasCrescendo) {
+      km = longoInicio + (picoLongo - longoInicio) * ((semana - 1) / Math.max(1, semanasCrescendo - 1));
+      if (semana % 4 === 0 && semana < semanasCrescendo) km *= 0.8; // semana mais leve
+    } else {
+      km = picoLongo * (POLIMENTO[polimento]?.[semana - semanasCrescendo - 1] ?? 0.5);
+    }
+    return Math.min(km, (limiteLongo * 60) / (segKmLeve + 15));
+  };
+  const kmLeveMax = ((limite - 2 * AQUECIMENTO) * 60) / segKmLeve;
 
   const treino = (posicao: number): SessaoBase => {
     const [total, trecho] = alvos(posicao);
@@ -528,12 +601,14 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
     // (a progressão do protótipo, feita para quem está começando, não vale aqui: ela cresce até a distância da prova)
     if (!primeirosPassos && minutosContinuos) {
       const v = vagas[posicao];
-      const inicio = Math.max(2, kmHabitual * 0.6, ((minutosContinuos * 60) / segKmLeve) * 0.7);
-      const fim = Math.max(inicio, Math.min(distanciaKm(a) * 0.8, inicio * 1.5));
-      let km = inicio + (fim - inicio) * ((posicao + 1) / Math.max(1, preparacao));
-      if (v.semana % 4 === 0) km *= 0.85; // semana mais leve
-      if ((prova.getTime() - dataDe(v.semana, v.dow).getTime()) / DIA <= 7) km *= 0.6; // semana da prova
-      km = Math.min(km, ((limite - 2 * AQUECIMENTO) * 60) / segKmLeve);
+      const longo = longoDaSemana(v.semana);
+      // um treino por semana é o longão (no fim de semana; com 1 treino por semana, é ele)
+      if (freq === 1 || v.dow === dowLongo) {
+        const metros = Math.max(1000, Math.round((longo * 1000) / 100) * 100);
+        return sessao('Longão em ritmo de conversa', [{ metros, rotulo: 'Corrida leve em ritmo de conversa', segKm: segKmLeve + 15 }], false, 'long');
+      }
+      // os outros: corrida leve proporcional ao longão da semana (nunca maior que 3/4 dele)
+      const km = Math.min(Math.max(kmInicio * 0.8, longo * perfilDist.leve), longo * 0.75, kmLeveMax);
       const metros = Math.max(1000, Math.round((km * 1000) / 50) * 50);
       return sessao('Corrida leve contínua', [{ metros, rotulo: 'Corrida leve em ritmo de conversa', segKm: segKmLeve }]);
     }
@@ -600,7 +675,7 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
     week: semana,
     day_of_week: dow,
     title: t(b.titulo),
-    type: b.final ? 'race' : 'easy',
+    type: b.final ? 'race' : b.tipo ?? 'easy',
     distance_km: kmCorrendo(b) || null,
     duration_min: Math.round(b.total),
     duration_max_min: null,
@@ -615,7 +690,7 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
 
   // ------------------------------------------------ treinos do catálogo (Equilibrados e Desafiadores)
   const intensidade = INTENSIDADES_TREINO.some((x) => x.nome === a.intensity) ? str(a.intensity) : 'Leves';
-  const ritmos = ritmosDe(a);
+  const ritmos = ritmosDe(a, evo);
   const perfil: PerfilEstrategia = {
     objetivo: metaDeTempo(a) ? 'tempo' : a.track === 'distance' ? 'distancia' : 'completar',
     nivel: nivelDe(a),
@@ -628,7 +703,6 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
     foco: FOCO_DA_DIFICULDADE[str(a.challenge)] ?? [],
   };
   const desafio = intensidade === 'Desafiadores';
-  const dowLongo = dowDe(0);
   const montados = new Map<number, TreinoMontado>();
   let fortes = 0;
   let longoes = 0;
@@ -652,11 +726,15 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
       const longo = freq >= 2 ? daSemana.find((x) => x.v.dow === dowLongo) : undefined;
       // quer aumentar a distância: longão com variação toda semana também no Equilibrados
       const maisLonge = a.challenge === 'Aumentar a distância';
-      const querLongao = longo && (desafio ? freq >= 2 : freq >= 3 && (maisLonge || semana % 2 === 1));
+      // provas de mais de 10 km: longão com variação toda semana também no Equilibrados
+      const querLongao = longo && (desafio ? freq >= 2 : freq >= 3 && (maisLonge || semana % 2 === 1 || distanciaKm(a) > 10));
       if (longo && querLongao && pronto(longo.i, 2000)) {
         // o longão parte do maior treino que a pessoa já faz e cresce até a prova
-        const kmBase = Math.max(alvos(longo.i)[0] / 1000, kmHabitual * (0.8 + 0.5 * ((longo.i + 1) / Math.max(1, preparacao))));
-        const km = Math.round(Math.min(kmBase * (desafio ? 1.1 : 1) * (maisLonge ? 1.1 : 1), (limite * 60) / (ritmos.easy + 20)) * 10) / 10;
+        // quem já corre sem parar: o longão da semana pelo perfil da distância; quem está começando: a progressão do protótipo
+        const kmBase = !primeirosPassos && minutosContinuos
+          ? longoDaSemana(semana)
+          : Math.max(alvos(longo.i)[0] / 1000, kmHabitual * (0.8 + 0.5 * ((longo.i + 1) / Math.max(1, preparacao))));
+        const km = Math.round(Math.min(kmBase * (desafio ? 1.05 : 1) * (maisLonge ? 1.05 : 1), (limiteLongo * 60) / (ritmos.easy + 20)) * 10) / 10;
         const r = km >= 3 ? escolher(opcoesEstrategia(catalogo, 'longao', perfil, fase).filter((x) => km >= Number(x.parametros?.km_min ?? 0) && x.modelo !== 'longao'), rodadaL++, semanaLeve, usadosL) : undefined;
         if (r) {
           montados.set(longo.i, montarLongao(r, ritmos, km));
@@ -701,7 +779,8 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
     paraSessao(final, semanas, 7),
   ];
 
-  const pico = Math.round(Math.max(0, ...treinos.flatMap(({ b }) => b.blocos.map(metrosCorrendo))));
+  const pico = Math.round(Math.max(0, ...treinos.flatMap(({ b }) => b.blocos.map(metrosCorrendo)), ...[...montados.values()].map((m) => (m.type === 'long' ? (m.distance_km ?? 0) * 1000 : 0))));
+  const continuo = !primeirosPassos && !!minutosContinuos;
   const faixa = faixaDeSemanas(a);
   const trilha = trilhaDe(a)?.nome ?? '';
   const nivel: RunnerLevel = perfil.nivel;
@@ -725,7 +804,8 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
       semanas,
       treinos: preparacao,
       picoMetros: pico,
-      preparacaoCurta: pico > 0 && pico < metaMetros * 0.8,
+      // quem já corre sem parar: o longão tem de chegar perto do que a distância pede; quem começa: 80% da prova
+      preparacaoCurta: pico > 0 && (continuo ? pico < perfilDist.longao * 1000 * 0.85 : pico < metaMetros * 0.8),
       minutosFinal: Math.round(final.total),
       limiteMin: parseInt(str(a.sessionLimit), 10) || null,
       prazoCurto: semanas < faixa[0],
@@ -733,6 +813,10 @@ export function gerarPlanoEstrategia(a: Answers, provaIso: string, agora = new D
       intensidade,
       fortes,
       longoes,
+      longaoAlvoKm: Math.round(perfilDist.longao),
+      longaoPicoKm: continuo ? Math.round(pico / 100) / 10 : 0,
+      polimento: continuo ? polimento : 0,
+      evolucao: evo,
     },
   };
 }
@@ -746,12 +830,12 @@ function nivelDe(a: Answers): NivelTreino {
   return a.recentRuns === '4 vezes ou mais' || a.recentRuns === '3 vezes' ? 'intermediate' : 'beginner';
 }
 
-/** ritmos (s/km) pela meta de tempo, pelo tempo recente ou pelo nível */
-export function ritmosDe(a: Answers): Ritmos {
+/** ritmos (s/km) pela meta de tempo, pelo tempo recente (respondido ou previsto pelas corridas no app) ou pelo nível */
+export function ritmosDe(a: Answers, evolucao: EvolucaoCorredor | null = null): Ritmos {
   const dist = distanciaKm(a);
   const clampP = (x: number) => Math.min(600, Math.max(270, x));
   const meta = metaDeTempo(a) ? segundos(a.targetTime) / dist : 0;
-  const recente = segundos(a.recentTime) / dist;
+  const recente = segundos(a.recentTime) / dist || (evolucao?.previsaoSeg ? evolucao.previsaoSeg / dist : 0);
   const porNivel = { beginner: 450, intermediate: 380, advanced: 330 }[nivelDe(a)];
   // meta mais rápida que 8% abaixo do tempo recente não é segura no ciclo: o ritmo de prova fica no limite
   const race = meta ? Math.max(meta, recente ? recente * 0.92 : 0) : recente || porNivel / 1.12;

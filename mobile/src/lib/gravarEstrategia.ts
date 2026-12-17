@@ -16,7 +16,7 @@ const meiaNoite = (d: Date) => {
   return x;
 };
 
-export async function gravarPlanoEstrategia(eventId: string, provaIso: string, userId: string, gen: PlanoEstrategia) {
+export async function gravarPlanoEstrategia(eventId: string, provaIso: string, userId: string, gen: PlanoEstrategia, motivo?: string) {
   const { data: atual } = await supabase.from('corre_training_plans').select('id,weeks').eq('event_id', eventId).eq('user_id', userId).maybeSingle();
   const plano = atual as { id: string; weeks: number } | null;
 
@@ -40,7 +40,7 @@ export async function gravarPlanoEstrategia(eventId: string, provaIso: string, u
     p_manter: manter,
     p_sessions: gen.sessions.map((s) => ({ ...s, week: s.week + desloca })),
     p_description: gen.plan.description,
-    p_motivo: t('Estratégia refeita em {d}.', { d: new Date().toLocaleDateString('pt-BR') }),
+    p_motivo: motivo ?? t('Estratégia refeita em {d}.', { d: new Date().toLocaleDateString('pt-BR') }),
   });
   if (error) throw new Error(error.message);
 }

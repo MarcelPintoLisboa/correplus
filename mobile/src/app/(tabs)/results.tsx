@@ -71,14 +71,10 @@ function ResultsScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Title>Evolução</Title>
-          <Muted numberOfLines={2}>{event ? t('Rumo à {name}', { name: event.name }) : t('Seus treinos')}</Muted>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <GradientButton small title="Treino" icon="add" onPress={() => router.push('/workout/new')} colorsPair={[accent, accent2]} />
-        </View>
+      {/* sem o botão + Treino: o registro à mão fica no atalho Registrar do treino do plano (e na Evolução vazia) */}
+      <View>
+        <Title>Evolução</Title>
+        <Muted numberOfLines={2}>{event ? t('Rumo à {name}', { name: event.name }) : t('Seus treinos')}</Muted>
       </View>
       <View style={{ height: 12 }} />
       <RaceSwitcher />

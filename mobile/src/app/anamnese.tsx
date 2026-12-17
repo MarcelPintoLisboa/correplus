@@ -29,6 +29,7 @@ import {
   VERSAO_ESTRATEGIA,
   aplicarResposta,
   avaliarSeguranca,
+  distanciaKm,
   etapasDe,
   faixaDeSemanas,
   gerarPlanoEstrategia,
@@ -45,6 +46,7 @@ import { api } from '@/lib/api';
 import { gravarPlanoEstrategia } from '@/lib/gravarEstrategia';
 import { checkRaceAccess, type RaceAccess } from '@/lib/raceAccess';
 import { supabase } from '@/lib/supabase';
+import { carregarEvolucao } from '@/lib/reajustePlano';
 import { carregarCatalogo } from '@/lib/treinosCatalogo';
 import type { EventDistance } from '@/lib/types';
 import { useAuth } from '@/providers/AuthProvider';
@@ -112,14 +114,14 @@ export default function AnamneseScreen() {
       const reaproveita: Answers = antes.versao === VERSAO_ESTRATEGIA ? { ...antes } : {};
       for (const k of ['termoAceite', 'termoAceitoEm', 'termoVersao']) delete reaproveita[k];
       if (antes.versao !== VERSAO_ESTRATEGIA && antes.frequency) reaproveita.frequency = antes.frequency;
-      // só valem os km cadastrados nesta corrida (a da inscrição já vem marcada; se houver uma só, ela)
+      // só valem os km cadastrados nesta corrida: a da inscrição vem primeiro (o plano segue os km em que a pessoa está inscrita)
       delete reaproveita.customDistance;
       delete reaproveita.distance;
       delete reaproveita.distanceKm;
       if (dists.length) {
         const daInscricao = dists.find((d) => d.id === active?.distance?.id);
         const anterior = dists.find((d) => kmDaDistancia(d) === reaproveita.distance || d.label === reaproveita.distance);
-        const escolhida = anterior ?? daInscricao ?? (dists.length === 1 ? dists[0] : undefined);
+        const escolhida = daInscricao ?? anterior ?? (dists.length === 1 ? dists[0] : undefined);
         if (escolhida) Object.assign(reaproveita, { distance: kmDaDistancia(escolhida), distanceKm: String(escolhida.distance_km) });
       }
       // continua de onde parou: o rascunho guardado no aparelho vale por cima
@@ -216,8 +218,12 @@ export default function AnamneseScreen() {
         setSalvoSemPlano(true);
         return;
       }
-      const catalogo = await carregarCatalogo();
-      const gen = gerarPlanoEstrategia(respostas, event.event_date, new Date(), catalogo);
+      // a evolução no app (corridas, treinos feitos e faltas) entra no plano junto com as respostas
+      const [catalogo, evolucao] = await Promise.all([
+        carregarCatalogo(),
+        carregarEvolucao(event.id, event.event_date, session.user.id, distanciaKm(respostas)).catch(() => null),
+      ]);
+      const gen = gerarPlanoEstrategia(respostas, event.event_date, new Date(), catalogo, evolucao);
       try {
         await gravarPlanoEstrategia(event.id, event.event_date, session.user.id, gen);
       } catch (e) {
@@ -701,6 +707,19 @@ function PlanoPronto({ gen, prova, accent, prazo }: { gen: PlanoEstrategia; prov
               ? t('Treinos leves: só corridas no ritmo de conversa.')
               : t('Os treinos fortes entram quando você já correr uns 12 minutos sem parar. Até lá, corridas leves.')}
         </Text>
+        {/* o longão segue os km da prova: até onde chega e as semanas mais leves antes dela */}
+        {r.longaoPicoKm > 0 ? (
+          <Text style={{ color: colors.text, fontSize: 11 }}>
+            {`${t('O longão cresce semana a semana até {k} km.', { k: String(r.longaoPicoKm).replace('.', ',') })} ${r.polimento > 0 ? tn(r.polimento, 'Na última semana antes da prova, os treinos ficam mais leves.', 'Nas {n} últimas semanas antes da prova, os treinos ficam mais leves.') : ''}`.trim()}
+          </Text>
+        ) : null}
+        {/* a evolução no app: o plano parte do que a pessoa já corre e cresce mais devagar para quem faltou */}
+        {r.evolucao ? (
+          <Text style={{ color: colors.text, fontSize: 11 }}>
+            {t('O plano parte do que você já corre no app: {n} corridas nas últimas 6 semanas, a maior com {k} km.', { n: r.evolucao.corridas, k: String(Math.round(r.evolucao.maiorKm * 10) / 10).replace('.', ',') })}
+            {r.evolucao.adesao !== null && r.evolucao.adesao < 0.6 ? ` ${t('Parte dos treinos do plano ficou sem fazer: o longão cresce mais devagar.')}` : ''}
+          </Text>
+        ) : null}
         {r.preparacaoCurta ? (
           <Text style={{ color: colors.warning, fontSize: 11, fontWeight: '700' }}>
             {t('Com a duração e o tempo por treino escolhidos, a preparação chega a {m} contínuos. Revise o tempo disponível por treino para uma preparação mais longa.', { m: `${String(r.picoMetros / 1000).replace('.', ',')} km` })}
