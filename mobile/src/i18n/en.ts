@@ -2853,4 +2853,13 @@ export const en: Record<string, string> = {
   'Você deixou de fazer {n} treino nas últimas 3 semanas. Reajuste o plano para chegar bem à prova: os treinos daqui para frente se adaptam ao que você tem conseguido fazer.': 'You missed {n} workout in the last 3 weeks. Readjust the plan to reach the race in good shape: the workouts ahead adapt to what you have managed to do.',
   'Você deixou de fazer {n} treinos nas últimas 3 semanas. Reajuste o plano para chegar bem à prova: os treinos daqui para frente se adaptam ao que você tem conseguido fazer.': 'You missed {n} workouts in the last 3 weeks. Readjust the plan to reach the race in good shape: the workouts ahead adapt to what you have managed to do.',
   'Reajustar meu plano': 'Readjust my plan',
+  'O que mudou no seu plano': 'What changed in your plan',
+  '{n} treino de hoje até a prova mudou com as suas respostas.': '{n} workout from today to the race changed with your answers.',
+  '{n} treinos de hoje até a prova mudaram com as suas respostas.': '{n} workouts from today to the race changed with your answers.',
+  'Os treinos de hoje até a prova continuam os mesmos.': 'The workouts from today to the race stay the same.',
+  'VOCÊ MUDOU': 'YOU CHANGED',
+  'Você manteve as respostas: o plano foi refeito com a sua evolução de hoje.': 'You kept your answers: the plan was redone with your progress as of today.',
+  'DE HOJE ATÉ A PROVA: ANTES → AGORA': 'FROM TODAY TO THE RACE: BEFORE → NOW',
+  'Maior longão': 'Longest long run',
+  'Treinos fortes até a prova': 'Hard workouts until the race',
 };

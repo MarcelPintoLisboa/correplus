@@ -47,6 +47,8 @@ import { gravarPlanoEstrategia } from '@/lib/gravarEstrategia';
 import { checkRaceAccess, type RaceAccess } from '@/lib/raceAccess';
 import { supabase } from '@/lib/supabase';
 import { carregarEvolucao } from '@/lib/reajustePlano';
+import { carregarPlanoFuturo, compararPlanos, type MudancasPlano } from '@/lib/comparacaoPlano';
+import { MudancasDoPlano } from '@/components/MudancasDoPlano';
 import { carregarCatalogo } from '@/lib/treinosCatalogo';
 import type { EventDistance } from '@/lib/types';
 import { useAuth } from '@/providers/AuthProvider';
@@ -90,6 +92,9 @@ export default function AnamneseScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   /** para qual pessoa e corrida as respostas já foram carregadas (a volta do app ao primeiro plano recarrega a corrida e não pode zerar o que foi preenchido) */
   const carregadoPara = useRef<string | null>(null);
+  // as respostas de antes (refazendo): para mostrar o que mudou no plano
+  const respostasAntes = useRef<Answers | null>(null);
+  const [mudancas, setMudancas] = useState<MudancasPlano | null>(null);
   const chaveRascunho = event && session ? `${RASCUNHO}:${session.user.id}:${event.id}` : null;
 
   // antes de preencher: a corrida está liberada para esta pessoa? (se não, explica o motivo)
@@ -110,6 +115,7 @@ export default function AnamneseScreen() {
     ]).then(([{ data: row }, dists, salvo]) => {
       setDistEvento(dists);
       const antes = (row?.answers ?? {}) as Answers;
+      respostasAntes.current = antes.versao === VERSAO_ESTRATEGIA ? antes : null;
       // refazendo a estratégia: volta com as respostas de antes (o termo é aceito de novo)
       const reaproveita: Answers = antes.versao === VERSAO_ESTRATEGIA ? { ...antes } : {};
       for (const k of ['termoAceite', 'termoAceitoEm', 'termoVersao']) delete reaproveita[k];
@@ -219,9 +225,11 @@ export default function AnamneseScreen() {
         return;
       }
       // a evolução no app (corridas, treinos feitos e faltas) entra no plano junto com as respostas
-      const [catalogo, evolucao] = await Promise.all([
+      // o plano de antes (de hoje até a prova), para comparar com o novo
+      const [catalogo, evolucao, planoAntes] = await Promise.all([
         carregarCatalogo(),
         carregarEvolucao(event.id, event.event_date, session.user.id, distanciaKm(respostas)).catch(() => null),
+        carregarPlanoFuturo(event.id, session.user.id, event.event_date).catch(() => null),
       ]);
       const gen = gerarPlanoEstrategia(respostas, event.event_date, new Date(), catalogo, evolucao);
       try {
@@ -230,6 +238,8 @@ export default function AnamneseScreen() {
         throw new Error(friendlyError((e as Error).message));
       }
       setBusy(null);
+      // sem o plano de antes (sem plano ou falha ao ler) o cartão só não aparece: ele é informativo
+      setMudancas(planoAntes ? compararPlanos(respostasAntes.current, respostas, planoAntes, gen.sessions) : null);
       setGerado(gen);
       scroll.current?.scrollTo({ y: 0, animated: false });
     } catch (e) {
@@ -306,7 +316,7 @@ export default function AnamneseScreen() {
   // ------------------------------------------------ etapas
   let content: ReactNode;
   if (gerado) {
-    content = <PlanoPronto gen={gerado} prova={event.event_date} accent={accent} prazo={viabilidadePrazo(data, event.event_date)} />;
+    content = <PlanoPronto gen={gerado} prova={event.event_date} accent={accent} prazo={viabilidadePrazo(data, event.event_date)} mudancas={mudancas} />;
   } else if (salvoSemPlano) {
     content = (
       <>
@@ -674,7 +684,7 @@ const kmDaDistancia = (d: EventDistance) => `${String(Number(d.distance_km)).rep
 
 
 /** Saída da anamnese: o plano pronto, com os números, os avisos do protótipo e a primeira semana de treinos */
-function PlanoPronto({ gen, prova, accent, prazo }: { gen: PlanoEstrategia; prova: string; accent: string; prazo: ReturnType<typeof viabilidadePrazo> }) {
+function PlanoPronto({ gen, prova, accent, prazo, mudancas }: { gen: PlanoEstrategia; prova: string; accent: string; prazo: ReturnType<typeof viabilidadePrazo>; mudancas: MudancasPlano | null }) {
   const r = gen.resumo;
   const primeiraSemana = Math.min(...gen.sessions.map((s) => s.week));
   // sem dia da semana: os treinos da primeira semana na ordem (o corredor escolhe os dias)
@@ -690,6 +700,9 @@ function PlanoPronto({ gen, prova, accent, prazo }: { gen: PlanoEstrategia; prov
         <Text style={[font.h1, { color: colors.text, marginTop: 12, textAlign: 'center' }]}>{t('Seu plano está pronto! 🏃')}</Text>
         <Text style={{ color: colors.textMuted, marginTop: 6, textAlign: 'center' }}>{t('Montado com as suas respostas, até a prova em {d}.', { d: formatDate(prova) })}</Text>
       </View>
+
+      {/* refazendo a anamnese: as respostas trocadas e o plano antes e agora */}
+      {mudancas ? <MudancasDoPlano m={mudancas} accent={accent} /> : null}
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
         <Numero valor={String(gen.plan.weeks)} rotulo={t('semanas')} cor={accent} />

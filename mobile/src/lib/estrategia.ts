@@ -570,23 +570,38 @@ export function gerarPlanoEstrategia(
 
   // ------------------------------------------------ perfil da distância (quem já corre sem parar)
   const perfilDist = perfilDaDistancia(distanciaKm(a));
+  // cada resposta muda o plano:
+  //  - corridas por semana nas últimas 4 semanas: quem já roda mais começa mais perto do que faz;
+  //  - nível: quanto o longão sobe por semana (iniciante devagar, avançado mais rápido; "Não sei", com cautela);
+  //  - "Retomar o ritmo": sobe com mais calma que os outros objetivos;
+  //  - "Aumentar a distância" (maior dificuldade): o longão vai 10% mais longe;
+  //  - tempo por treino: com 60 min ou mais os treinos leves ficam maiores; com menos de 45 min, menores.
+  const rodagem = ({ '1 vez': 0.85, '2 vezes': 0.95, '3 vezes': 1, '4 vezes ou mais': 1.1 } as Record<string, number>)[str(a.recentRuns)] ?? 0.9;
+  const ritmoDoNivel = ({ Iniciante: 0.75, 'Intermediário': 1, 'Avançado': 1.25 } as Record<string, number>)[str(a.level)] ?? 0.9;
+  const calmaDoObjetivo = a.track === 'return' ? 0.8 : 1;
+  const longaoAlvo = perfilDist.longao * (a.challenge === 'Aumentar a distância' ? 1.1 : 1);
+  const fracaoLeve = perfilDist.leve * (limite >= 90 ? 1.15 : limite >= 60 ? 1.05 : limite >= 45 ? 1 : 0.9);
   const dowLongo = dowDe(0);
   // o longão do fim de semana pode passar do tempo por treino: até 1,5× acima de 5 km e até o dobro acima de 10 km (no máximo 4 h)
   const limiteLongo = Math.min(240, limite * (distanciaKm(a) > 10 ? 2 : distanciaKm(a) > 5 ? 1.5 : 1));
   const polimento = Math.min(perfilDist.polimento, Math.max(0, semanas - 2));
   const semanasCrescendo = Math.max(1, semanas - polimento);
-  const kmInicio = Math.max(2, kmHabitual * 0.6, ((minutosContinuos * 60) / segKmLeve) * 0.7);
-  const longoInicio = Math.max(kmInicio * 1.2, kmHabitual * 0.9);
+  // ponto de partida: o treino mais longo e o tempo sem parar (a média dos dois quando há as duas respostas), ajustado pela rodagem
+  const kmDoTempo = ((minutosContinuos * 60) / segKmLeve) * 0.7;
+  const kmInicio = Math.max(2, (kmResposta && kmDoTempo ? (kmHabitual * 0.6 + kmDoTempo) / 2 : Math.max(kmHabitual * 0.6, kmDoTempo)) * rodagem);
+  // primeiro longão: o treino mais longo (pesado pela rodagem) e um pouco do tempo sem parar
+  const longoInicio = Math.max(kmInicio * 1.2, kmHabitual * 0.75 * rodagem + kmDoTempo * 0.25);
   // quanto o longão sobe por semana: mais nas provas longas e no Desafiadores; quem falta muito sobe devagar
   const faltaMuito = evo?.adesao != null && evo.adesao < 0.6;
-  const passoLongo = faltaMuito ? 1 : (distanciaKm(a) > 10 ? 2 : 1) + (a.intensity === 'Desafiadores' ? 0.5 : 0);
-  const picoLongo = Math.max(longoInicio, Math.min(perfilDist.longao, longoInicio + passoLongo * (semanasCrescendo - 1)));
+  const passoLongo = faltaMuito ? 1 : Math.max(0.75, ((distanciaKm(a) > 10 ? 2 : 1) + (a.intensity === 'Desafiadores' ? 0.5 : 0)) * ritmoDoNivel * calmaDoObjetivo);
+  const picoLongo = Math.max(longoInicio, Math.min(longaoAlvo, longoInicio + passoLongo * (semanasCrescendo - 1)));
   const POLIMENTO: Record<number, number[]> = { 1: [0.5], 2: [0.7, 0.45], 3: [0.75, 0.6, 0.4] };
   /** longão da semana (km), antes do limite de tempo */
   const longoDaSemana = (semana: number) => {
     let km: number;
     if (semana <= semanasCrescendo) {
-      km = longoInicio + (picoLongo - longoInicio) * ((semana - 1) / Math.max(1, semanasCrescendo - 1));
+      // sobe no passo da pessoa (nível, objetivo, intensidade) e, ao chegar no pico, se mantém até o polimento
+      km = Math.min(picoLongo, longoInicio + passoLongo * (semana - 1));
       if (semana % 4 === 0 && semana < semanasCrescendo) km *= 0.8; // semana mais leve
     } else {
       km = picoLongo * (POLIMENTO[polimento]?.[semana - semanasCrescendo - 1] ?? 0.5);
@@ -608,7 +623,7 @@ export function gerarPlanoEstrategia(
         return sessao('Longão em ritmo de conversa', [{ metros, rotulo: 'Corrida leve em ritmo de conversa', segKm: segKmLeve + 15 }], false, 'long');
       }
       // os outros: corrida leve proporcional ao longão da semana (nunca maior que 3/4 dele)
-      const km = Math.min(Math.max(kmInicio * 0.8, longo * perfilDist.leve), longo * 0.75, kmLeveMax);
+      const km = Math.min(Math.max(kmInicio * 0.8, longo * fracaoLeve), longo * 0.75, kmLeveMax);
       const metros = Math.max(1000, Math.round((km * 1000) / 50) * 50);
       return sessao('Corrida leve contínua', [{ metros, rotulo: 'Corrida leve em ritmo de conversa', segKm: segKmLeve }]);
     }

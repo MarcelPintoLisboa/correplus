@@ -47,6 +47,8 @@ Pronto: a tela **Plano pronto** mostra quantas semanas e quantos treinos por sem
 
 **O plano segue a distância da sua prova.** Uma vez por semana vem um **longão**, a corrida mais longa da semana, num ritmo em que dá para conversar. Ele cresce um pouco a cada semana até chegar perto do que a sua prova pede: quanto maior a prova, maior o longão. Nas últimas semanas antes da prova, os treinos ficam mais leves para você chegar descansado. O **Plano pronto** mostra até onde o longão vai chegar.
 
+**Cada resposta muda o plano.** Quantas vezes você corre por semana, o seu treino mais longo, o tempo sem caminhar, o seu nível, o objetivo, a maior dificuldade, quantos treinos cabem na semana, o tempo por treino e como você quer os treinos: mudou uma dessas respostas, o plano muda junto.
+
 **O plano também olha o que você já correu no app.** Se você já registrou corridas, o plano parte delas: começa no ponto em que você está e usa o seu ritmo de verdade. Quem tem faltado aos treinos recebe um plano que cresce mais devagar.
 
 **Os treinos não têm dia fixo.** Cada semana mostra quantos treinos você tem, em ordem: **Treino 1 de 3**, **Treino 2 de 3**… Você escolhe os dias que forem melhores para você. Faça na ordem e descanse pelo menos um dia depois dos treinos mais fortes. Só a prova tem data.
@@ -55,7 +57,7 @@ Pronto: a tela **Plano pronto** mostra quantas semanas e quantos treinos por sem
 
 **A organização também pode ajustar o seu plano.** Se você relatou um desconforto ou contou que os treinos estão pesados ou fáceis demais, a organização pode deixar os próximos treinos mais leves ou mais fortes. Na aba **Treino** aparece **Plano ajustado em** com o dia e o motivo.
 
-**Mudou alguma coisa** na rotina, no objetivo ou na saúde? Toque em **Refazer anamnese**, no Início, ou em **Refazer**, na aba **Treino**. As respostas anteriores já vêm marcadas: mude o que precisar e gere de novo. O plano muda **de hoje em diante**; o que você já fez continua registrado. A cada 15 dias o app também pergunta se você quer **rever a sua estratégia**: toque em **Refazer** ou em **Agora não**.
+**Mudou alguma coisa** na rotina, no objetivo ou na saúde? Toque em **Refazer anamnese**, no Início, ou em **Refazer**, na aba **Treino**. As respostas anteriores já vêm marcadas: mude o que precisar e gere de novo. O plano muda **de hoje em diante**; o que você já fez continua registrado. A tela **Plano pronto** mostra **O que mudou no seu plano**: as respostas que você trocou e, de hoje até a prova, os treinos por semana, os km por semana, o maior longão e os treinos fortes, antes e agora. A cada 15 dias o app também pergunta se você quer **rever a sua estratégia**: toque em **Refazer** ou em **Agora não**.
 
 **Faltou a treinos?** Se você deixar de fazer 2 treinos ou mais nas últimas 3 semanas, o Início e a aba **Treino** mostram **Seu plano precisa de reajuste**. Toque em **Reajustar meu plano**: o app refaz os treinos de hoje até a prova com o que você tem conseguido fazer, sem precisar responder a anamnese de novo. O que já passou fica como estava. Se faltar pouco tempo para a prova, o app avisa. Prefere ver depois? Toque em **Agora não**: o aviso volta se você faltar a mais um treino.
 
@@ -292,6 +294,8 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 **O GPS está demorando para começar.** Vá para um lugar aberto, longe de prédios altos e árvores fechadas, e espere alguns segundos. Se tiver pressa, toque em **Começar mesmo assim**.
 
 **O app diz que meu plano precisa de reajuste.** Você deixou de fazer alguns treinos nas últimas semanas. Toque em **Reajustar meu plano**: os próximos treinos se adaptam ao que você tem conseguido fazer, para você chegar bem à prova. Treinos feitos sem o app contam como feitos se você registrar ou marcar **Corri** na aba **Treino**.
+
+**Refiz a anamnese e quase nada mudou.** Veja o cartão **O que mudou no seu plano** na tela **Plano pronto**: ele mostra o que mudou de hoje até a prova. Algumas respostas mudam pouco quando a prova está perto (o plano já está nas últimas semanas, mais leves). E respostas como **Não sei** usam valores mais cautelosos.
 
 **Apareceu um plano diferente do que eu queria.** Toque em **Refazer anamnese** no Início e mude as respostas. O plano muda de hoje em diante.
 
