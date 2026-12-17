@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -36,6 +36,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useActiveEvent } from '@/providers/EventProvider';
 import { alpha, colors, font, onColor, radius, spacing, themed } from '@/theme';
 
+// nomes do Ionicons mais `corrida` (boneco correndo, ver components/Icone.tsx)
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 // ---------------------------------------------------------------- Screen

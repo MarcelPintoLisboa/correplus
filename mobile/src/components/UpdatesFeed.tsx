@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -30,7 +30,7 @@ const META: Record<Atualizacao['tipo'], { label: string; icon: IconName; color: 
   patrocinador: { label: 'Patrocinador', icon: 'diamond', color: colors.lime, href: '/sponsors' },
   distancia: { label: 'Distância', icon: 'trail-sign', color: colors.primary, href: '/event' },
   dica: { label: 'Dica', icon: 'bulb', color: colors.success, href: '/tips' },
-  plano: { label: 'Plano de treino', icon: 'walk', color: colors.secondary, href: '/training' },
+  plano: { label: 'Plano de treino', icon: 'corrida', color: colors.secondary, href: '/training' },
   corrida: { label: 'Corrida', icon: 'flag', color: colors.primary, href: '/event' },
 }));
 

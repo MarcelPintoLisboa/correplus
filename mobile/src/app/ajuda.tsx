@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import Constants from 'expo-constants';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';

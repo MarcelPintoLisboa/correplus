@@ -169,7 +169,7 @@ export const resources: Record<string, Resource> = {
     key: 'plans',
     table: 'corre_training_plans',
     title: 'Planos de treino',
-    icon: 'walk',
+    icon: 'corrida',
     description: 'Planos por distância e nível',
     parentKey: 'event_id',
     order: [{ column: 'name', ascending: true }],

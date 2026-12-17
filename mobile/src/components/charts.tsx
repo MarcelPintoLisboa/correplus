@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop, Line, Text as SvgText } from 'react-native-svg';
 
@@ -48,6 +48,8 @@ export function EvolutionChart({
   showLabels = true,
   textColor = colors.textDim,
   porData = false,
+  onPonto,
+  selecionado = null,
 }: {
   data: ChartPoint[];
   width: number;
@@ -60,6 +62,10 @@ export function EvolutionChart({
   textColor?: string;
   /** eixo X pela data: `x` é o dia em ms (pontos posicionados pelo tempo) e o `label` de alguns pontos aparece embaixo */
   porData?: boolean;
+  /** toque no gráfico: devolve o índice do ponto mais perto (na horizontal) do toque */
+  onPonto?: (i: number) => void;
+  /** ponto destacado (o que está aberto no popup) */
+  selecionado?: number | null;
 }) {
   const progress = useSharedValue(0);
   const key = data.map((d) => d.y).join(',');
@@ -119,8 +125,9 @@ export function EvolutionChart({
   }
 
   const ticks = [max, (max + min) / 2, min];
+  const sel = selecionado !== null && selecionado >= 0 && selecionado < pts.length ? pts[selecionado] : null;
 
-  return (
+  const grafico = (
     <Svg width={width} height={height}>
       <Defs>
         <LinearGradient id="stroke" x1="0" y1="0" x2="1" y2="0">
@@ -174,7 +181,34 @@ export function EvolutionChart({
           <Circle cx={last.x} cy={last.y} r={4} fill="#fff" />
         </>
       ) : null}
+      {/* ponto aberto no popup: linha até a base e um anel em volta */}
+      {sel ? (
+        <>
+          <Line x1={sel.x} x2={sel.x} y1={sel.y} y2={base} stroke={color} strokeOpacity={0.6} strokeDasharray="3 4" />
+          <Circle cx={sel.x} cy={sel.y} r={7} fill="none" stroke={color} strokeWidth={2.5} />
+          <Circle cx={sel.x} cy={sel.y} r={3.5} fill={color} />
+        </>
+      ) : null}
     </Svg>
+  );
+
+  if (!onPonto) return grafico;
+  // a área toda do gráfico é tocável: vale o ponto mais perto do dedo na horizontal (fácil mesmo com pontos juntos)
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('Toque num ponto do gráfico para ver a corrida daquele dia')}
+      onPress={(e) => {
+        const tx = e.nativeEvent.locationX;
+        let melhor = 0;
+        pts.forEach((p, i) => {
+          if (Math.abs(p.x - tx) < Math.abs(pts[melhor].x - tx)) melhor = i;
+        });
+        onPonto(melhor);
+      }}>
+      {/* o toque fica sempre no Pressable (locationX medido nele, não num traço do SVG) */}
+      <View pointerEvents="none">{grafico}</View>
+    </Pressable>
   );
 }
 

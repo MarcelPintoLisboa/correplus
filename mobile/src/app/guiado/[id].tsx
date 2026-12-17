@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -533,7 +533,7 @@ function TreinoGuiado() {
     return (
       <Screen bottomInset={false}>
         <IconButton icon="chevron-back" onPress={() => router.back()} />
-        <EmptyState icon="walk" title="Treino não encontrado" message="Abra o treino pelo plano para começar com voz." />
+        <EmptyState icon="corrida" title="Treino não encontrado" message="Abra o treino pelo plano para começar com voz." />
       </Screen>
     );
   }

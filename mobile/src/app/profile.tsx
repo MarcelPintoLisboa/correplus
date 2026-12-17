@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import { router } from 'expo-router';
 import { ActivityIndicator, Alert, Pressable, Switch, Text, View } from 'react-native';
 

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
@@ -41,7 +41,7 @@ export default function AdminEvent() {
     { label: 'Inscritos', value: m.registrations, icon: 'people', color: c },
     { label: 'Leads', value: m.leads_total, icon: 'magnet', color: colors.cyan, sub: t('{n} novos', { n: m.leads_new }) },
     { label: 'Conversão', value: m.leads_total ? `${Math.round((m.leads_converted / m.leads_total) * 100)}%` : '—', icon: 'trending-up', color: colors.lime },
-    { label: 'Treinos', value: m.workouts, icon: 'walk', color: colors.secondary, sub: `${formatKm(m.km_total, 0)} km` },
+    { label: 'Treinos', value: m.workouts, icon: 'corrida', color: colors.secondary, sub: `${formatKm(m.km_total, 0)} km` },
     { label: 'Posts Instagram', value: m.instagram_shares, icon: 'logo-instagram', color: '#E1306C' },
     { label: 'Impressões patroc.', value: m.sponsor_impressions, icon: 'eye', color: colors.warning },
     { label: 'Cliques patroc.', value: m.sponsor_clicks, icon: 'hand-left', color: colors.primary },

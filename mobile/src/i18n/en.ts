@@ -2803,4 +2803,12 @@ export const en: Record<string, string> = {
   'O percurso começa a ser desenhado nos primeiros passos.': 'Your route starts being drawn with your first steps.',
   'Corrida salva': 'Run saved',
   'Não foi possível marcar a largada em grupo como concluída. A corrida está no seu histórico.': "Couldn't mark the group start as finished. The run is in your history.",
+  // popup do gráfico de Evolução
+  Fechar: 'Close',
+  '{n} corridas neste dia · {km} km · {tempo}': '{n} runs this day · {km} km · {tempo}',
+  'Toque num ponto do gráfico para ver a corrida daquele dia': "Tap a point on the chart to see that day's run",
+  'Toque num ponto para ver a corrida': 'Tap a point to see the run',
+  'Ver registro': 'View record',
+  'FC média': 'Avg HR',
+  Sentiu: 'Felt',
 };

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import type { ComponentType } from 'react';
@@ -12,7 +12,7 @@ import { Screen, type IconName } from './ui';
 
 /** o que a anamnese libera (mostrado no destaque do Início): só o plano depende dela */
 const LIBERA: { icon: IconName; text: string }[] = [
-  { icon: 'walk', text: 'Seu plano de treino até o dia da prova' },
+  { icon: 'corrida', text: 'Seu plano de treino até o dia da prova' },
   { icon: 'volume-high', text: 'Treinos guiados por voz, etapa por etapa' },
   { icon: 'speedometer', text: 'Ritmos de treino calculados para você' },
 ];

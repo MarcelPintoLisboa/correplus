@@ -141,7 +141,7 @@ export const tipCategoryLabel: Record<string, { label: string; emoji: string; co
 });
 
 export const sessionTypeMeta: Record<string, { label: string; color: string; icon: string }> = translated({
-  easy: { label: 'Leve', color: '#00E676', icon: 'walk' },
+  easy: { label: 'Leve', color: '#00E676', icon: 'corrida' },
   long: { label: 'Longão', color: '#7B2FF7', icon: 'trail-sign' },
   tempo: { label: 'Ritmo', color: '#FFC400', icon: 'speedometer' },
   interval: { label: 'Tiros', color: '#F59E0B', icon: 'flash' },

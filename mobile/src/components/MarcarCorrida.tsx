@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';

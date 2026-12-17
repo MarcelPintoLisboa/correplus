@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -218,7 +218,7 @@ export default function HomeScreen() {
             <Stat label="Distância" value={formatKm(totalKm)} unit="km" color={accent} />
           </View>
           <Pressable onPress={() => router.push('/training')} style={{ backgroundColor: alpha(accent, 0.15), borderRadius: radius.pill, paddingVertical: 10, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-            <Ionicons name="walk" size={18} color={accent} />
+            <Ionicons name="corrida" size={18} color={accent} />
             <Text style={{ color: accent, fontWeight: '800' }}>{t('Ver meu plano')}</Text>
           </Pressable>
         </View>
@@ -354,7 +354,7 @@ function BotaoCorridaLivre({ accent, accent2 }: { accent: string; accent2: strin
           <Text style={{ color: onColor(accent), fontWeight: '900', fontSize: 13 }}>{t('Corrida livre')}</Text>
           <Text style={{ color: onColor(accent), opacity: 0.85, fontSize: 11, marginTop: 2 }}>{t('Com GPS e voz. No fim, você vê o seu resultado.')}</Text>
         </View>
-        <Ionicons name="walk" size={22} color={onColor(accent)} />
+        <Ionicons name="corrida" size={22} color={onColor(accent)} />
       </LinearGradient>
     </Pressable>
     {/* histórico das corridas livres: horário, km e pace de cada uma */}

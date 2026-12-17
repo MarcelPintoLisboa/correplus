@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -7,6 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 import { EvolutionChart, WeeklyBars } from '@/components/charts';
 import { Card, Chip, EmptyState, GradientButton, Loading, Muted, Screen, SectionHeader, Stat, Title } from '@/components/ui';
 import { ComecarCorrida } from '@/components/ComecarCorrida';
+import { CorridaDoDiaPopup } from '@/components/CorridaDoDiaPopup';
 import { RaceSwitcher } from '@/components/RaceSwitcher';
 import { useTraining } from '@/hooks/useTraining';
 import { CARD_INTERNO, useLarguraConteudo } from '@/hooks/useLarguraConteudo';
@@ -25,6 +26,15 @@ function ResultsScreen() {
   const { accent, accent2, event } = useActiveEvent();
   const { workouts, scheduled, loading, refreshing, refresh } = useTraining();
   const [mode, setMode] = useState<Mode>('pace');
+  // dia tocado no gráfico (meia-noite local em ms): abre o popup com as corridas desse dia
+  const [diaAberto, setDiaAberto] = useState<number | null>(null);
+  const corridasDoDia = useMemo(() => {
+    if (diaAberto === null) return [];
+    return workouts.filter((w) => {
+      const d = new Date(w.performed_at);
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() === diaAberto;
+    });
+  }, [workouts, diaAberto]);
 
   const stats = useMemo(() => {
     const total = workouts.reduce((a, w) => a + Number(w.distance_km), 0);
@@ -113,10 +123,14 @@ function ResultsScreen() {
           <Chip label="Km acumulado" active={mode === 'km'} color={accent} onPress={() => setMode('km')} />
           <Chip label="Distância" active={mode === 'distance'} color={accent} onPress={() => setMode('distance')} />
         </View>
-        <EvolutionChart data={history} width={larguraCard} height={190} color={accent} color2={accent2} invert={mode === 'pace'} formatY={fmtY} porData />
+        <EvolutionChart data={history} width={larguraCard} height={190} color={accent} color2={accent2} invert={mode === 'pace'} formatY={fmtY} porData
+          selecionado={diaAberto === null ? null : history.findIndex((p) => p.x === diaAberto)}
+          onPonto={(i) => setDiaAberto(history[i]?.x ?? null)} />
         <Muted style={{ fontSize: 10, marginTop: 6 }}>
           {t(mode === 'pace' ? 'Quanto mais alto, mais rápido ⚡' : mode === 'km' ? 'Volume acumulado até a prova' : 'Distância de cada dia')}
+          {' · '}{t('Toque num ponto para ver a corrida')}
         </Muted>
+        <CorridaDoDiaPopup dia={corridasDoDia.length ? diaAberto : null} corridas={corridasDoDia} cor={accent} cor2={accent2} onFechar={() => setDiaAberto(null)} />
       </Card>
 
       <Card delay={180}>
@@ -149,7 +163,7 @@ function ResultsScreen() {
             <Image source={w.photo_url} style={{ width: 54, height: 54, borderRadius: 14 }} />
           ) : (
             <View style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: alpha(accent, 0.15), alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={w.is_race ? 'trophy' : 'walk'} size={24} color={accent} />
+              <Ionicons name={w.is_race ? 'trophy' : 'corrida'} size={24} color={accent} />
             </View>
           )}
           <View style={{ flex: 1 }}>

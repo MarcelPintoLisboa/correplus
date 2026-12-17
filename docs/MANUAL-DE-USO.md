@@ -114,6 +114,7 @@ A organização recebe o relato e pode chamar você por telefone ou WhatsApp par
 ### 8. Evolução, marcas e acumulado
 
 - **Evolução**: gráficos de ritmo e de km, km por semana e o histórico de todas as corridas. Daqui também dá para começar a correr.
+- **Toque num ponto do gráfico** para ver a corrida daquele dia: abre uma janela com a distância, o tempo, o ritmo, como você se sentiu e as suas anotações. Toque em **Ver registro** para abrir a corrida, ou no **X** (ou fora da janela) para fechar.
 - **Melhores marcas**: o seu ranking pessoal em 1 km, 5 km, 10 km, meia maratona, maratona, corrida mais longa e melhor ritmo.
 - **Corridas livres**: cada corrida livre com dia, horário, km, tempo e ritmo.
 - **Acumulado**: os seus totais por período, com uma arte para publicar.

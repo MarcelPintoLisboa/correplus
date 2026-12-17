@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -18,7 +18,7 @@ interface Item {
   total: number;
 }
 
-const ICONE: Record<Item['grupo'], IconName> = { Cadastro: 'flag', Acesso: 'people', Planos: 'walk', Saúde: 'medkit' };
+const ICONE: Record<Item['grupo'], IconName> = { Cadastro: 'flag', Acesso: 'people', Planos: 'corrida', Saúde: 'medkit' };
 
 /**
  * Verificação da corrida (Admin → corrida): o banco confere cadastro, acesso dos corredores,

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -28,7 +28,7 @@ export default function SessionScreen() {
     return (
       <Screen bottomInset={false}>
         <IconButton icon="chevron-back" onPress={() => router.back()} />
-        <EmptyState icon="walk" title="Treino não encontrado" message="O plano pode ter sido alterado pela organização. Puxe a tela do plano para atualizar." />
+        <EmptyState icon="corrida" title="Treino não encontrado" message="O plano pode ter sido alterado pela organização. Puxe a tela do plano para atualizar." />
       </Screen>
     );
   }
@@ -58,7 +58,7 @@ export default function SessionScreen() {
     { icon: 'flame', label: 'Aquecimento', onPress: () => setShowWarmup(!showWarmup), on: showWarmup },
     { icon: 'add-circle', label: 'Registrar', onPress: () => logWorkout() },
     { icon: 'bulb', label: 'Dicas', onPress: () => router.push('/tips') },
-    { icon: 'walk', label: 'Plano', onPress: () => router.push('/training') },
+    { icon: 'corrida', label: 'Plano', onPress: () => router.push('/training') },
   ];
 
   function logWorkout() {

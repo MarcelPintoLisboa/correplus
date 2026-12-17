@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icone';
 import * as Haptics from 'expo-haptics';
 import { Redirect, Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
@@ -19,7 +19,7 @@ import { alpha, colors, getThemeMode, themed } from '@/theme';
 // exigeCorrida: aba escondida para quem ainda não tem corrida (só Início e Evolução)
 const TABS: { name: string; label: string; icon: IconName; iconActive: IconName; adminOnly?: boolean; exigeAnamnese?: boolean; exigeCorrida?: boolean }[] = [
   { name: 'index', label: 'Início', icon: 'home-outline', iconActive: 'home' },
-  { name: 'training', label: 'Treino', icon: 'walk-outline', iconActive: 'walk', exigeAnamnese: true, exigeCorrida: true },
+  { name: 'training', label: 'Treino', icon: 'corrida', iconActive: 'corrida', exigeAnamnese: true, exigeCorrida: true },
   { name: 'results', label: 'Evolução', icon: 'stats-chart-outline', iconActive: 'stats-chart' },
   { name: 'community', label: 'Mural', icon: 'people-outline', iconActive: 'people', exigeCorrida: true },
   { name: 'event', label: 'Corrida', icon: 'flag-outline', iconActive: 'flag', exigeCorrida: true },
