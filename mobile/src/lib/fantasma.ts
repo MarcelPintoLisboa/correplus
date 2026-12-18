@@ -76,16 +76,25 @@ export function escolherFantasma(workouts: readonly Workout[], aceita: (w: Worko
   return melhor?.f ?? null;
 }
 
-/** "40 m à frente" / "25 m atrás" / "lado a lado" (para a tela) */
+/**
+ * Frase da tela, sempre com "você" como sujeito: "Você está 40 m à frente do fantasma".
+ * (O antigo "Fantasma: 25 m atrás" parecia dizer que o fantasma estava atrás de você.)
+ */
 export function textoFantasma(dif: number) {
   const m = Math.round(Math.abs(dif));
-  if (m < EMPATE_M) return t('lado a lado');
-  return t(dif > 0 ? '{m} m à frente' : '{m} m atrás', { m });
+  if (m < EMPATE_M) return t('Você está lado a lado com o fantasma');
+  return t(dif > 0 ? 'Você está {m} m à frente do fantasma' : 'Você está {m} m atrás do fantasma', { m });
 }
 
-/** O que a voz diz a cada km: "Você está 40 metros à frente do seu melhor treino." */
+/**
+ * O que a voz diz a cada km: "Você está 40 metros à frente do seu melhor treino."
+ * Atrás ou lado a lado, pede para acelerar (alcançar ou passar o fantasma).
+ */
 export function falaFantasma(dif: number) {
-  const m = Math.round(Math.abs(dif) / 10) * 10;
-  if (m < EMPATE_M) return t('Você está lado a lado com o seu melhor treino.');
-  return t(dif > 0 ? 'Você está {m} metros à frente do seu melhor treino.' : 'Você está {m} metros atrás do seu melhor treino.', { m });
+  // empate pela diferença real (como na tela), antes de arredondar para dezenas
+  if (Math.abs(dif) < EMPATE_M) return t('Você está lado a lado com o seu melhor treino. Acelere para passar à frente!');
+  const m = Math.max(EMPATE_M, Math.round(Math.abs(dif) / 10) * 10);
+  return dif > 0
+    ? t('Você está {m} metros à frente do seu melhor treino.', { m })
+    : t('Você está {m} metros atrás do seu melhor treino. Acelere para alcançar!', { m });
 }

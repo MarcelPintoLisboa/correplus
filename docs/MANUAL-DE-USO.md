@@ -95,7 +95,7 @@ Quando a tela da corrida abre:
    - **Pausar** e depois **Continuar**;
    - **Próxima etapa** (treino do plano): pula para a etapa seguinte. Na última etapa, termina o treino;
    - **Encerrar**: termina a corrida. Depois, abra o app para salvar.
-7. **Correr contra o fantasma**: se você já fez um treino do mesmo tipo com o GPS (ou uma corrida livre, na corrida livre), aparece antes da largada o cartão **Correr contra o fantasma**, com o seu melhor treino desse tipo. Deixe ligado e, a cada km, a voz diz se você está à frente ou atrás dele (por exemplo, "Você está 40 metros à frente do seu melhor treino"). Na tela aparece **Fantasma: 40 m à frente**. Não quer? Desligue a chave: o app lembra da sua escolha.
+7. **Correr contra o fantasma**: se você já fez um treino do mesmo tipo com o GPS (ou uma corrida livre, na corrida livre), aparece antes da largada o cartão **Correr contra o fantasma**, com o seu melhor treino desse tipo. Deixe ligado e, a cada km, a voz diz se você está à frente ou atrás dele (por exemplo, "Você está 40 metros à frente do seu melhor treino"). Se você estiver atrás ou lado a lado, a voz pede para você acelerar. Na tela aparece **Você está 40 m à frente do fantasma** (ou atrás dele). O fantasma não para: se você parar sem pausar o treino, ele segue correndo e você vai ficando para trás. Não quer? Desligue a chave: o app lembra da sua escolha.
 8. No fim do treino, ou quando tocar em **Encerrar**, aparece o resumo com tempo, km, ritmo e o percurso.
 9. Toque em **Salvar corrida**. Você não precisa digitar nada: a distância vem do GPS.
 
@@ -316,6 +316,10 @@ Os corredores importados podem ser desativados sozinhos depois da corrida, se vo
 **A distância do GPS ficou um pouco diferente do percurso.** Todo GPS de celular tem uma pequena margem de erro. O app se ajusta sozinho ao seu celular durante a corrida, nos trechos retos com sinal bom, e, se o sinal cair (túnel, prédios, árvores), completa o trecho pelo seu ritmo. Para o melhor resultado, comece num lugar aberto e espere o **GPS pronto!**. Na prova, use **Informar meu tempo oficial** com o tempo do chip.
 
 **Corri na largada em grupo, mas não apareço em "Completaram".** Você só entra em **Completaram** quando toca em **Salvar corrida** no fim da corrida que começou pelo **Começar agora**. Uma corrida começada pelo Início não conta para a largada.
+
+**Parei e o fantasma continuou se afastando.** É assim mesmo: o fantasma é o seu melhor treino, e ele não para. Enquanto o cronômetro corre, ele segue em frente e a tela mostra **Você está 30 m atrás do fantasma**, com a diferença crescendo. Para ele esperar por você, toque em **Pausar**.
+
+**Andei de carro, ônibus ou moto com o treino ligado e a distância não contou.** O Corre+ mede só corrida a pé. Os trechos acima de 43 km/h não contam. No fim da corrida, se 300 m ou mais ficaram de fora, o app avisa quantos km foram. Abaixo dessa velocidade (trânsito lento, semáforo), parte do caminho pode contar: por isso, não use o treino dentro de um veículo.
 
 **O cartão "Correr contra o fantasma" não aparece.** Ele só aparece quando você já tem um treino do mesmo tipo feito com o GPS, com pelo menos 1 km. Faça um treino desse tipo com o GPS ligado; no próximo, o fantasma já estará lá.
 

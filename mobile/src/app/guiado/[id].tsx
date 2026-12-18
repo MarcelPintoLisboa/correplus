@@ -1059,7 +1059,7 @@ function TreinoGuiado() {
                 {difAgora != null ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
                     <Ionicons name="stopwatch" size={14} color={difAgora >= 0 ? colors.success : colors.warning} />
-                    <Text style={{ color: difAgora >= 0 ? colors.success : colors.warning, fontWeight: '800', fontSize: 12 }}>{t('Fantasma: {d}', { d: textoFantasma(difAgora) })}</Text>
+                    <Text style={{ flexShrink: 1, color: difAgora >= 0 ? colors.success : colors.warning, fontWeight: '800', fontSize: 12 }}>{textoFantasma(difAgora)}</Text>
                   </View>
                 ) : null}
               </View>
